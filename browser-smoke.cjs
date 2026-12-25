@@ -2,6 +2,7 @@
 const {spawn}=require('node:child_process'),fs=require('node:fs'),path=require('node:path'),os=require('node:os')
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'iqra-smoke-'))
 // IQRA_TEST_MIC_FILE: a 16-bit PCM WAV of one Al-Fatihah ayah, fed to Chrome as the microphone.
+// With IQRA_TEST_MIC_SCAN=1 the file may be any practice ayah and is recorded in Scan mode instead.
 const micFile=process.env.IQRA_TEST_MIC_FILE
 const micFlags=micFile?['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--use-file-for-fake-audio-capture='+micFile+'%noloop']:[]
 const chrome=spawn(process.env.CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -61,7 +62,11 @@ async function main(){
        document.querySelector('#authSubmit,nav button')?.textContent.trim()==='${expected}'`})
      ready=state.result?.value
    }
-   if(!ready)throw Error('Language persistence '+path)
+   if(!ready){
+     const seen=await send('Runtime.evaluate',{returnByValue:true,expression:`JSON.stringify([location.pathname,document.documentElement.lang,
+       document.querySelector('[data-ui-language] select')?.value,document.querySelector('#authSubmit,nav button')?.textContent.trim()])`})
+     throw Error('Language persistence '+path+' '+seen.result?.value)
+   }
  }
  const bilingual=await send('Runtime.evaluate',{awaitPromise:true,returnByValue:true,expression:`(async()=>{
    const assert=(value,message)=>{if(!value)throw Error(message)}
@@ -206,7 +211,31 @@ async function main(){
      if(mic.exceptionDetails)throw Error(mic.exceptionDetails.exception.description)
      console.log(mic.result.value)
    }
-   if(micFile){
+   if(micFile&&process.env.IQRA_TEST_MIC_SCAN){
+     // Scan mode: the same recording, identified from all 164 practice ayat without choosing one first.
+     const seconds=+(process.env.IQRA_TEST_MIC_SECONDS||8)
+     const scan=await send('Runtime.evaluate',{awaitPromise:true,returnByValue:true,expression:`(async()=>{
+       const wait=ms=>new Promise(r=>setTimeout(r,ms))
+       go('Check')
+       $('testType').value='scan'
+       changeTest()
+       await loadServiceCoverage()
+       if(!serviceMode())throw Error('Scan needs the speech service: '+$('micStatus').textContent)
+       speak()
+       for(let i=0;i<50&&!serviceRecording();i++)await wait(100)
+       if(!serviceRecording())throw Error('Recording did not start: '+$('micStatus').textContent)
+       await wait(${seconds}*1000)
+       speak()
+       const done=()=>$('micStatus').textContent.includes('Identified ayah')||$('results').querySelector('.scanChoices')
+       for(let i=0;i<900&&!done();i++)await wait(100)
+       if($('results').querySelector('.scanChoices'))
+         return 'Scan ambiguous ('+lastScan.result.reason+'): '+lastScan.result.candidates.map(c=>c.ayah_id).join(', ')
+       if(!done())throw Error('No scan result: '+$('micStatus').textContent)
+       return 'Scan identified '+$('surah').value+':'+$('verse').value+' · '+lastScan.result.status+' · '+lastScan.result.model_version
+     })()`})
+     if(scan.exceptionDetails)throw Error(scan.exceptionDetails.exception.description)
+     console.log(scan.result.value)
+   }else if(micFile){
      const ayah=+(process.env.IQRA_TEST_MIC_AYAH||1),seconds=+(process.env.IQRA_TEST_MIC_SECONDS||8)
      const live=await send('Runtime.evaluate',{awaitPromise:true,returnByValue:true,expression:`(async()=>{
        const wait=ms=>new Promise(r=>setTimeout(r,ms))

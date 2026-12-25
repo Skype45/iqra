@@ -2,6 +2,17 @@
 
 Speech-service changes are listed in [speech/CHANGELOG.md](../speech/CHANGELOG.md).
 
+## Phase 4 — Scan: identify any practice ayah (2026-12-25)
+
+- Check page: new test type "Scan · identify any ayah". The learner recites without choosing an ayah; `POST /speech/scan` (routes/speech.php, same validation, error mapping and 10-per-minute throttle as `/speech/check`) returns the identified ayah or a choice list.
+- A clear match switches to an ordinary ayah test for that ayah and shows "Identified ayah". Al-Fatihah gets the server word check from the same recording; other ayat are scored from the scan transcript with the existing word check. Ambiguous results (repeated or contained texts, close scores, partial recitation) show every candidate, and IQRA does not choose for the learner. Server-checked attempts from Scan are saved with `scan: true`.
+- Scan needs the speech service; without it the page says so instead of falling back to browser recognition. The privacy line covers Scan. New strings have Malay translations.
+- Service worker cache bumped to v37.
+- Tests: Scan unavailable/available, the choice list and choosing a candidate in journey.test.cjs; `IQRA_TEST_MIC_SCAN=1` in browser-smoke.cjs records a WAV in Scan mode through Chrome's fake microphone.
+- Measured accuracy and limits: see speech/README.md ("Scan").
+
+Rollback: `git revert` the Phase 4 commit. Choosing an ayah keeps working without Scan.
+
 ## Phase 3 — Laravel recitation check wired to the speech service (2026-12-25)
 
 - `GET /speech/coverage` and `POST /speech/check` in routes/speech.php. The service URL and timeout come from `IQRA_SPEECH_URL` and `IQRA_SPEECH_TIMEOUT` (added to .env.example). Service error codes and messages pass through: 422 for unusable audio, 503 when unavailable or busy. The existing `/speech` route is unchanged apart from the configurable URL.

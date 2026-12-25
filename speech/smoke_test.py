@@ -45,6 +45,9 @@ def main():
     bad = client.post('/check', data={'ayah': '001001'}, files={'audio': b'not audio'})
     assert bad.status_code == 415, bad.text
     print('reject    ok (415 for non-audio)')
+    bad = client.post('/scan', data={'mode': 'check'}, files={'audio': b'not audio'})
+    assert bad.status_code == 415, bad.text
+    print('scan      ok (415 for non-audio)')
     return 0
 
 

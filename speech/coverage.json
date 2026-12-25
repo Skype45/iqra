@@ -128,8 +128,8 @@
     },
     {
       "id": "scan",
-      "status": "planned",
-      "note": "Ranked ayah candidates from audio (Phase 4)."
+      "status": "experimental",
+      "note": "Identifies the recited ayah among the 164 practice ayat from the ASR transcript (text only). On 326 published single-ayah recitations by 2 expert reciters: 297 matched correctly, 0 matched to a wrong ayah, 26 ambiguous with the true ayah offered every time (14 repeated texts, 6 close scores, 6 partial), 3 no match. Repeated texts are never assigned to one ayah. Learners, partial recitation and noise not tested. See speech/README.md."
     },
     {
       "id": "mad_duration",

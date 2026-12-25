@@ -244,6 +244,41 @@ assert.match($('results').innerHTML,/Background noise is high/)
 assert.match($('results').innerHTML,/Not calibrated and not a pronunciation score/)
 assert.doesNotMatch($('results').innerHTML,/<br>wrong/)
 assert.throws(()=>showServiceResult({...serviceResult,transcript:{text:''}},true),/No Arabic speech/)
+// Scan: needs the service, offers every ambiguous candidate, and a chosen ayah becomes an ordinary ayah test.
+const pageBeforeScan=page
+page='Check'
+$('testType').value='scan'
+serviceAvailable=false
+assert.equal(scanUnavailable(),true)
+assert.match($('micStatus').textContent,/Scan needs the IQRA speech service/)
+window.MediaRecorder=function(){}
+globalThis.navigator={mediaDevices:{getUserMedia(){}}}
+serviceAvailable=true
+assert.equal(serviceMode(),true)
+assert.equal(scanUnavailable(),false)
+const scanCandidate=(surah,ayah)=>({ayah_id:String(surah).padStart(3,'0')+String(ayah).padStart(3,'0'),surah,ayah,text:Q.text[surah-1][ayah-1],assessable:false})
+const scanResult={status:'ambiguous',reason:'repeated_text',candidates:[scanCandidate(109,3),scanCandidate(109,5)],
+ transcript:{text:norm(Q.text[108][2])}}
+const choices=scanChoices(scanResult)
+assert.equal((choices.match(/chooseScan\\(/g)||[]).length,2)
+assert.match(choices,/chooseScan\\('109003'\\)/)
+assert.match(choices,/will not choose for you/)
+lastScan={pcm:'',persist:true,result:scanResult}
+document.createElement=()=>({})
+$('micStatus').replaceChildren=(...parts)=>$('micStatus').parts=parts
+chooseScan('999999')
+assert.equal($('testType').value,'scan')
+$('recBar').children=Array.from({length:6},()=>({classList:{contains:()=>false}}))
+chooseScan('109005')
+assert.equal($('testType').value,'ayah')
+assert.equal(+$('surah').value,109)
+assert.equal(+$('verse').value,5)
+assert.equal($('micStatus').parts[0].textContent,'Identified ayah')
+assert.equal($('micStatus').parts[1].translate,false)
+assert.match($('micStatus').parts[1].textContent,/ · 5$/)
+serviceAvailable=false
+delete window.MediaRecorder
+page=pageBeforeScan
 serviceAyat=null
 const beforeFull=journey().xp
 $('surah').value='112'

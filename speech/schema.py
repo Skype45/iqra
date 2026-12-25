@@ -4,7 +4,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 API_VERSION = '1'
-SERVICE_VERSION = '1.2.0'
+SERVICE_VERSION = '1.3.0'
 
 
 class ApiWarning(BaseModel):
@@ -124,6 +124,35 @@ class CheckResponse(BaseModel):
     acoustic: dict[str, Any]
     distance: float | None
     comparisons: list[dict[str, Any]]
+
+
+class ScanCandidate(BaseModel):
+    ayah_id: str
+    surah: int
+    ayah: int
+    text: str = Field(description='Canonical Uthmani text, verbatim (Basmala prefix removed)')
+    similarity: float = Field(description='Folded-letter similarity of the whole transcript; not a probability')
+    partial_similarity: float = Field(description='Similarity when the transcript may be part of this ayah')
+    ayah_coverage: float = Field(description='Approximate share of the ayah covered by the transcript')
+    repeated_in: list[str] = Field(description='Other ayat in scope whose text equals or contains this one')
+    assessable: bool = Field(description='Within assessment coverage, so /check can run')
+
+
+class ScanResponse(BaseModel):
+    api_version: str = API_VERSION
+    request_id: str
+    status: Literal['match', 'ambiguous', 'no_match']
+    reason: Literal['repeated_text', 'close_scores', 'partial', 'low_similarity', 'no_speech'] | None
+    needs_confirmation: bool
+    message: str | None
+    model_version: str
+    models: Models
+    audio_quality: AudioQuality
+    transcript: Transcript
+    candidates: list[ScanCandidate]
+    scope: dict[str, Any]
+    check: CheckResponse | None = Field(None, description='Check result when one assessable ayah matched clearly')
+    warnings: list[ApiWarning]
 
 
 class ErrorBody(BaseModel):

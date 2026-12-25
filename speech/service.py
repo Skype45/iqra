@@ -9,6 +9,7 @@ import os
 import numpy as np
 import wave
 from speech import acoustic, arabic, asr, coverage, quran, schema
+from speech import scan as scanner
 from speech.asr import load, model_id
 from speech.acoustic import compare
 from speech.audio import AudioError, load as load_audio
@@ -172,18 +173,31 @@ def check(audio: UploadFile = File(..., description="WAV, 0.1-30 s, up to 5 MB")
                          license="supplied by user", audio=custom))
     if not refs:
         fail(404, "reference_not_found", "No reference recitation is available for this ayah.", request_id)
+    return assess(request_id, ayah, mode, signal, quality, refs, transcribe)
+
+
+def run_asr(signal, quality):
+    """(heard, transcript): heard is None when recognition is unavailable."""
+    try:
+        heard = asr.transcribe(signal, offset_ms=quality.get("leading_trim_ms", 0))
+    except (OSError, RuntimeError, ImportError, ValueError):
+        logging.warning("Transcription unavailable")
+        return None, dict(status="unavailable", text="", model=model_id, confidence=None)
+    return heard, dict(status="ok" if heard["text"] else "empty", text=heard["text"], model=heard["model"],
+                       confidence=None)
+
+
+def assess(request_id, ayah, mode, signal, quality, refs, transcribe, heard=None):
+    """The check engine, shared by /check and /scan. heard reuses a transcript of this signal."""
     transcript = alignment = None
     with busy(request_id):
         report = compare(signal, [(r["name"], r["audio"]) for r in refs])
-        if transcribe:
-            try:
-                heard = asr.transcribe(signal, offset_ms=quality.get("leading_trim_ms", 0))
-                transcript = dict(status="ok" if heard["text"] else "empty", text=heard["text"],
-                                  model=heard["model"], confidence=None)
-            except (OSError, RuntimeError, ImportError, ValueError):
-                logging.warning("Transcription unavailable")
-                transcript = dict(status="unavailable", text="", model=model_id, confidence=None)
-    if transcript and transcript["status"] != "unavailable":
+        if transcribe and heard is None:
+            heard, transcript = run_asr(signal, quality)
+    if heard is not None and transcript is None:
+        transcript = dict(status="ok" if heard["text"] else "empty", text=heard["text"], model=heard["model"],
+                          confidence=None)
+    if heard is not None:
         expected = quran.ayah(ayah)
         alignment = arabic.align_ayah(expected["text"], arabic.heard_letters(heard["chars"]),
                                       expected["optional_basmala"])
@@ -213,7 +227,7 @@ def check(audio: UploadFile = File(..., description="WAV, 0.1-30 s, up to 5 MB")
     trimmed_ms = round(report["seconds"]*1000)
     return dict(
         request_id=request_id, ayah_id=ayah, mode=mode, status="uncalibrated", model_version=MODEL_VERSION,
-        models=dict(acoustic=acoustic.VERSION, asr=model_id if transcribe else None),
+        models=dict(acoustic=acoustic.VERSION, asr=transcript["model"] if transcript else None),
         audio_quality=quality, transcript=transcript,
         word_alignment=alignment["rows"] if alignment else None,
         word_summary=arabic.summary(alignment["rows"]) if alignment else None,
@@ -242,6 +256,52 @@ def findings(rows):
     return [dict(position=r["position"], word=r["expected"] or r["heard"], start_ms=r["start_ms"],
                  end_ms=r["end_ms"], type=r["status"], confidence=None, explanation=EXPLAIN[r["status"]])
             for r in rows if r["status"] != "match"]
+
+
+SCAN_REASONS = {
+    "repeated_text": "This text also appears in another ayah. Choose the ayah you recited.",
+    "close_scores": "More than one ayah matches closely. Choose the ayah you recited.",
+    "partial": "Only part of an ayah was recognised. Choose the ayah you recited.",
+    "low_similarity": "No practice ayah matched the recording.",
+    "no_speech": "No Arabic speech was recognised.",
+}
+
+
+@app.post("/scan", response_model=schema.ScanResponse, responses=ERRORS)
+def scan_audio(audio: UploadFile = File(..., description="WAV, 0.1-30 s, up to 5 MB; one ayah"),
+               mode: str = Form("check")):
+    """Identify the recited ayah within the practice set from the transcript, with ranked candidates.
+
+    Ambiguous results (repeated or contained texts, close scores, partial recitation) need the user's
+    confirmation. A clear match on an assessable ayah also runs the check engine on the same audio."""
+    request_id = uuid4().hex
+    if mode not in ("check", "hafazan"):
+        fail(400, "invalid_mode", "Mode must be check or hafazan.", request_id)
+    signal, quality = uploaded(audio, request_id)
+    with busy(request_id):
+        heard, transcript = run_asr(signal, quality)
+    if heard is None:
+        fail(503, "asr_unavailable", "Speech recognition is unavailable.", request_id)
+    status, reason, shown = scanner.decide(scanner.rank(heard["text"]))
+    for candidate in shown:
+        candidate["assessable"] = coverage.supported(candidate["ayah_id"])
+        candidate["text"] = quran.ayah(candidate["ayah_id"])["text"]
+    warnings = [dict(code="scan_text_only",
+                     message="The ayah is identified from the speech-recognition transcript only.")]
+    result = None
+    if status == "match" and shown[0]["assessable"]:
+        refs = load_references(shown[0]["ayah_id"])
+        if refs:
+            result = assess(request_id, shown[0]["ayah_id"], mode, signal, quality, refs, True, heard=heard)
+        else:
+            warnings.append(dict(code="reference_not_found",
+                                 message="No reference recitation is available to check this ayah."))
+    return dict(request_id=request_id, status=status, reason=reason, needs_confirmation=status == "ambiguous",
+                message=SCAN_REASONS.get(reason), model_version=MODEL_VERSION,
+                models=dict(acoustic=acoustic.VERSION, asr=heard["model"]), audio_quality=quality,
+                transcript=transcript, candidates=shown,
+                scope=dict(ayat=len(scanner.index()[0]), assessable=coverage.ayah_ids()),
+                check=result, warnings=warnings)
 
 
 @app.post("/evaluate")

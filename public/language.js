@@ -569,6 +569,19 @@ Your recording is a little distorted. Move slightly back from the microphone.|Ra
 The recording is very short.|Rakaman terlalu pendek.
 Your pace differs a lot from the reference reciters, so the similarity values are less reliable.|Kelajuan bacaan anda sangat berbeza daripada qari rujukan, jadi nilai persamaan kurang tepat.
 A Basmala before the ayah was recognised and skipped.|Basmalah sebelum ayat dikesan dan diabaikan.
+Scan · identify any ayah|Imbas · kenal pasti mana-mana ayat
+IQRA identifies the ayah from your recording, then checks it.|IQRA mengenal pasti ayat daripada rakaman anda, kemudian menyemaknya.
+Recite one complete ayah from the practice surahs.|Baca satu ayat lengkap daripada surah latihan.
+Scan needs the IQRA speech service, which is unavailable right now. Choose an ayah instead.|Imbasan memerlukan perkhidmatan suara IQRA, yang tidak tersedia sekarang. Pilih ayat secara manual.
+Which ayah did you recite?|Ayat manakah yang anda baca?
+Several ayat match this recording, so IQRA will not choose for you.|Beberapa ayat sepadan dengan rakaman ini, jadi IQRA tidak akan memilih untuk anda.
+Identified ayah|Ayat dikenal pasti
+This text also appears in another ayah. Choose the ayah you recited.|Teks ini juga terdapat dalam ayat lain. Pilih ayat yang anda baca.
+More than one ayah matches closely. Choose the ayah you recited.|Lebih daripada satu ayat hampir sepadan. Pilih ayat yang anda baca.
+Only part of an ayah was recognised. Choose the ayah you recited.|Hanya sebahagian ayat dikenal pasti. Pilih ayat yang anda baca.
+No practice ayah matched the recording.|Tiada ayat latihan yang sepadan dengan rakaman.
+No Arabic speech was recognised.|Tiada pertuturan bahasa Arab dikenal pasti.
+Speech recognition is unavailable.|Pengecaman suara tidak tersedia.
 `.trim().split('\n').map(line=>line.split('|')))
 
 const original=new WeakMap()

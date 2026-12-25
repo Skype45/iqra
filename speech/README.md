@@ -39,7 +39,7 @@ Copy speech/metadata.example.csv to speech/dataset/metadata.csv. Use pseudonymou
 
 Run python -m speech.calibrate with fixed local references. Each ayah requires both classes in validation and test. The script minimizes the sum of validation false positive and false negative rates, then reports held-out confusion counts, precision, recall and F1. It excludes training rows, checks speaker separation and reports rejected clips. Thresholds are experimental and never applied in the app.
 
-Run `python -m unittest speech.test_arabic speech.test_service` and `node journey.test.cjs` from the project root. With Laravel on port 8123 and FastAPI on 8765, set `IQRA_TEST_SPEECH=1` for `node browser-smoke.cjs`. IQRA_TEST_MIC=1 adds a simulated browser-recognition check on Al-Ikhlas. Set `IQRA_TEST_MIC_FILE` to a 16-bit PCM WAV of one Al-Fatihah ayah (and optionally `IQRA_TEST_MIC_AYAH`, `IQRA_TEST_MIC_SECONDS`) to record it through Chrome's fake microphone and the full Laravel → FastAPI path; with `IQRA_PREVIEWS=1` the result screen is saved as iqra-Check-service-result.png in the temp folder. Requests share the 10-per-minute throttle, so wait a minute between runs. These probes check integration only. Validate speech with independent speakers and teacher labels before using thresholds.
+Run `python -m unittest speech.test_scan speech.test_arabic speech.test_service` and `node journey.test.cjs` from the project root. With Laravel on port 8123 and FastAPI on 8765, set `IQRA_TEST_SPEECH=1` for `node browser-smoke.cjs`. IQRA_TEST_MIC=1 adds a simulated browser-recognition check on Al-Ikhlas. Set `IQRA_TEST_MIC_FILE` to a 16-bit PCM WAV of one Al-Fatihah ayah (and optionally `IQRA_TEST_MIC_AYAH`, `IQRA_TEST_MIC_SECONDS`) to record it through Chrome's fake microphone and the full Laravel → FastAPI path; with `IQRA_PREVIEWS=1` the result screen is saved as iqra-Check-service-result.png in the temp folder. Requests share the 10-per-minute throttle, so wait a minute between runs. These probes check integration only. Validate speech with independent speakers and teacher labels before using thresholds.
 
 ## Research workflow
 
@@ -78,3 +78,26 @@ Compare engines with `python -m speech.evaluate_alignment --engine <engine> [--p
 \* The one miss (As-Sudais 1:7) had cut points taken from a garbled wav2vec2 transcript, so the cut probably removed part of the next word, which whisper did flag. Whisper also produced one repetition glitch (Al-Muaiqly 1:3, a run of repeated letters).
 
 Limits: the recitations are published murattal tracks of expert reciters and are presumed correct; their licences are unverified. The probe is a synthetic edit. Neither measures how well real learner mistakes (substituted letters, wrong vowels, skipped words in natural speech) are caught. A model with a strong language prior may still turn a mispronounced word into the correct one. That needs teacher-labelled learner recordings to test. Word findings remain experimental with either engine.
+
+## Scan (experimental)
+
+`POST /scan` (Laravel: `POST /speech/scan`) identifies which of the 164 practice ayat was recited, without the learner choosing one first. [scan.py](scan.py) works on the ASR transcript only: a letter-trigram shortlist, then folded-letter similarity against each ayah, plus a partial score for a transcript that covers only part of an ayah. The result is one of:
+
+- `match`: one ayah is clearly best. If it is in assessment coverage (Al-Fatihah), the same audio and transcript also go through the ordinary check and the result is embedded, so the learner sees one result. Other ayat are scored in the app with the ordinary word check.
+- `ambiguous`: the learner must choose, with reason `repeated_text` (identical text, or text contained in another ayah, e.g. Al-Kafirun 109:3/109:5, Al-Qariah 101:1–3), `close_scores` (runner-up within 0.15, e.g. Ash-Sharh 94:5/94:6, Az-Zalzalah 99:7/99:8) or `partial`. IQRA never picks a repeated text for the learner.
+- `no_match`: nothing reaches the similarity floor, or no speech was recognised.
+
+The thresholds (`MATCH_MIN` 0.6, `MARGIN` 0.15, `PARTIAL_MIN` 0.85, `PARTIAL_COVERAGE` 0.6) are engineering defaults, not calibrated.
+
+`python -m speech.evaluate_scan [--cached]` transcribes the EveryAyah tracks of Al-Hussary and Al-Ghamdi for all 164 ayat and writes CSV and transcript files to speech/output/. Results on 2026-12-25 with faster-whisper-small (about 25 minutes on the development laptop, CPU):
+
+| | Clips |
+|---|---|
+| Scored (Al-Hussary 98:5 and 98:8 failed to decode) | 326 |
+| Match, correct ayah | 297 (91.1%) |
+| Match, **wrong** ayah | 0 |
+| Ambiguous, true ayah offered | 26 / 26 (14 repeated text, 6 close scores, 6 partial) |
+| No match | 3 (two misheard transcripts, one whisper hallucination of counting digits) |
+| Repeated-text ayat matched to a single ayah | 0 / 14 |
+
+Limits: these are correct, complete, studio-quality recitations by expert reciters with unverified licences, so they show the method works under easy conditions only. Learners' recitation, mistakes, partial ayat, background noise and other microphones are not covered, and a confident wrong match is still possible there. Identification is from text only; it says nothing about pronunciation.

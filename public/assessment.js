@@ -9,6 +9,7 @@ function testPicker(){
  return `<label class="recPick"><span>Assessment</span><select id="testType" onchange="changeTest()">
  <option value="ayah">Ayah test</option><option value="full">Full surah</option>
  <option value="continue">Continue the ayah</option><option value="random">Random · studied ayat</option>
+ <option value="scan">Scan · identify any ayah</option>
  </select></label><div id="testCue"></div>`
 }
 function changeTest(){
@@ -32,19 +33,19 @@ function prepareTest(n,i){
  const upload=document.querySelector('.audioUpload')
  if(upload?.matches?.('details'))upload.outerHTML=audioUpload()
  const mode=$('testType').value
- $('surah').disabled=mode==='random'
- $('ayahPicker').hidden=mode==='full'||mode==='random'
+ $('surah').disabled=mode==='random'||mode==='scan'
+ $('ayahPicker').hidden=mode==='full'||mode==='random'||mode==='scan'
  $('scope').options[0].disabled=mode==='continue'
  if(mode==='continue'&&i===1){
    $('verse').value=2
    return choose(false)
  }
  const full=mode==='full'
- $('micStatus').textContent='IQRA compares the Arabic transcript with the selected Quran text.'
+ $('micStatus').textContent=mode==='scan'?'IQRA identifies the ayah from your recording, then checks it.':'IQRA compares the Arabic transcript with the selected Quran text.'
  if(full)$('reference').textContent=Q.text[n-1].map((_,k)=>learnVerse(n,k+1)).join(' ')
  $('testCue').innerHTML=mode==='continue'?`<article>Continue after Ayah ${i-1}<div class="arabic" dir="rtl">${esc(learnVerse(n,i-1))}</div></article>`:
  mode==='random'?`<button onclick="changeTest()">Shuffle · Ayah ${i}</button>`:''
- $('promptText').textContent=full?'Recite the entire surah in order. Press Stop when finished.':'Recite Ayah '+i+' from memory.'
+ $('promptText').textContent=mode==='scan'?'Recite one complete ayah from the practice surahs.':full?'Recite the entire surah in order. Press Stop when finished.':'Recite Ayah '+i+' from memory.'
  if(typeof micNotice==='function')micNotice()
 }
 // Use exact verse locations for order, with partial matches reported as uncertain.
@@ -116,13 +117,10 @@ async function analyzeClip(control,file,target=null){
    }
    const persist=panel?.querySelector('.persist').checked
    if(target===null && serviceMode()){
-     // Covered ayat use the same server analysis as the microphone.
+     // Covered ayat and Scan use the same server analysis as the microphone.
      status.textContent='Analysing recording…'
-     const result=await serviceCheck(await encodeClip(file,30),currentAyahId())
-     if(!current())return
      keepClip(file)
-     status.textContent='Transcript received.'
-     return showServiceResult(result,persist)
+     return await analysePcm(await encodeClip(file,30),persist,current,status)
    }
    const payload={pcm:await encodeClip(file,120),target}
    if(!current())return

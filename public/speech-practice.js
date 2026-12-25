@@ -23,6 +23,7 @@ function speak(browserOnly=false){
  // Ayat covered by the IQRA speech service are recorded and analysed there (recitation-service.js).
  if(typeof serviceRecording==='function' && serviceRecording())return finishServiceRecording()
  if(!browserOnly && typeof serviceMode==='function' && serviceMode())return recordForService()
+ if(typeof scanUnavailable==='function' && scanUnavailable())return
  const button = $('mic'), status = $('micStatus')
  if(recognition){
    button.disabled = true

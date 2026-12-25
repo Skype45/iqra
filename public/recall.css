@@ -139,3 +139,6 @@
 .recall .serviceEvidence audio{width:100%;margin-top:6px}
 .recall .serviceFindings{margin:0 0 10px;padding-left:18px;font-size:13px}
 .recall .serviceFindings [lang=ar]{font-family:var(--quran,inherit);font-size:18px}
+.recall .scanChoices{display:grid;gap:10px;text-align:center}
+.recall .scanChoices button{display:grid;gap:4px;width:100%;padding:12px;border-radius:16px}
+.recall .scanChoices .arabic{font-size:20px;line-height:1.8}

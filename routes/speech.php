@@ -68,22 +68,18 @@ Route::get('/speech/coverage', function () {
         'detectors'=>$result->json('detectors') ?? []]);
 })->middleware('throttle:30,1');
 
-// One recorded ayah: 16 kHz mono signed 16-bit PCM from the browser, forwarded as WAV. Nothing is stored.
-Route::post('/speech/check', function (Request $request) {
-    $payload = $request->validate([
-        'pcm' => 'required|string|max:1280000',
-        'ayah' => ['required', 'string', 'regex:/^\d{6}$/'],
-        'mode' => 'sometimes|in:check,hafazan',
-    ]);
-    $data = base64_decode($payload['pcm'], true);
+// Forward one recorded ayah (16 kHz mono signed 16-bit PCM, base64) to the service as WAV. Nothing is stored.
+// Service errors keep their code and message: 422 for unusable input, 503 when unavailable or busy.
+function iqraForwardRecording(string $pcm, string $path, array $fields)
+{
+    $data = base64_decode($pcm, true);
     if ($data === false || strlen($data)%2 || strlen($data) < 3200 || strlen($data) > 960000) {
         return response()->json(['message'=>'Record one ayah of up to 30 seconds.', 'code'=>'invalid_audio'], 422);
     }
     try {
         $result = Http::connectTimeout(2)->timeout((int) env('IQRA_SPEECH_TIMEOUT', 90))
             ->attach('audio', iqraWav($data), 'recording.wav', ['Content-Type'=>'audio/wav'])
-            ->post(iqraSpeechUrl('/check'), ['ayah'=>$payload['ayah'], 'transcribe'=>'true',
-                'mode'=>$payload['mode'] ?? 'check']);
+            ->post(iqraSpeechUrl($path), $fields);
     } catch (ConnectionException $e) {
         return response()->json(['message'=>'Speech service unavailable. Use browser recognition or the keyboard.',
             'code'=>'service_unavailable'], 503);
@@ -101,4 +97,23 @@ Route::post('/speech/check', function (Request $request) {
     }
     $body['message'] ??= 'Unable to process audio. Try a clearer recording.';
     return response()->json($body, 422);
+}
+
+Route::post('/speech/check', function (Request $request) {
+    $payload = $request->validate([
+        'pcm' => 'required|string|max:1280000',
+        'ayah' => ['required', 'string', 'regex:/^\d{6}$/'],
+        'mode' => 'sometimes|in:check,hafazan',
+    ]);
+    return iqraForwardRecording($payload['pcm'], '/check',
+        ['ayah'=>$payload['ayah'], 'transcribe'=>'true', 'mode'=>$payload['mode'] ?? 'check']);
+})->middleware('throttle:10,1');
+
+// Identify the recited ayah within the practice set; ambiguous results need the learner's choice.
+Route::post('/speech/scan', function (Request $request) {
+    $payload = $request->validate([
+        'pcm' => 'required|string|max:1280000',
+        'mode' => 'sometimes|in:check,hafazan',
+    ]);
+    return iqraForwardRecording($payload['pcm'], '/scan', ['mode'=>$payload['mode'] ?? 'check']);
 })->middleware('throttle:10,1');

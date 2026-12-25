@@ -1,5 +1,13 @@
 # Speech service changelog
 
+## 1.3.0 — Phase 4: Scan (2026-12-25)
+
+- New `POST /scan`: identifies the recited ayah among the 164 practice ayat from the ASR transcript and returns `status` (`match`, `ambiguous`, `no_match`), `reason`, `needs_confirmation`, ranked `candidates` (with `assessable` and canonical text), `scope` and a `scan_text_only` warning. A clear match on an assessable ayah embeds the ordinary check result, reusing the same transcript (one ASR pass).
+- New `speech/scan.py`: trigram shortlist, folded-letter similarity and partial (infix) score; ayat whose text is identical to or contained in another are always offered together, never matched alone.
+- `/check` and `/scan` share one check engine (`assess()`); response models `ScanCandidate` and `ScanResponse` in schema.py.
+- New `python -m speech.evaluate_scan`: on 326 published single-ayah recitations (Al-Hussary, Al-Ghamdi), 297 correct matches, 0 wrong matches, 26 ambiguous with the true ayah always offered, 3 no match. The scan detector is `experimental` in coverage.json.
+- `smoke_test.py` also checks `/scan` rejects non-audio. 11 new tests (54 in total).
+
 ## 1.2.0 — ASR engine comparison (2026-12-25)
 
 - `speech/asr.py` now has two engines behind the same adapter: `faster-whisper` (**new default**) and `wav2vec2` (faster-whisper-small, int8 CPU, word timings), chosen with `IQRA_ASR_ENGINE`. `/health` reports the engine. The letter classifier and `/evaluate` features keep using wav2vec2 explicitly.
