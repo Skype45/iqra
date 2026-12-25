@@ -2,6 +2,18 @@
 
 Speech-service changes are listed in [speech/CHANGELOG.md](../speech/CHANGELOG.md).
 
+## Phase 6 (part 2) — Segment measurements, research only (2026-12-25)
+
+- Offline measurements for two of the spec's Semester 2 items: mad duration relative to tempo, and competing-letter evidence for ḥā/hā, ʿayn/hamza, qāf/kāf and ṣād/sīn. They come from rule-based tajwid context and forced alignment with the wav2vec2 model. Not used by the app or `/check`.
+- Reference sanity check and synthetic probe results are in the speech README ("Segment measurements") and the model card. The experiment runner can calibrate both measurements once teacher labels exist.
+- Not done, by design:
+  - 23-surah assessment, which the spec allows only after validation;
+  - ghunnah, qalqalah and tafkhim/tarqiq detectors;
+  - any threshold or score shown to learners.
+- Gate status: **open.** It needs expert-labelled validation and test results (see docs/data-collection/).
+
+Rollback: `git revert` this commit; nothing outside speech/ research tooling depends on it.
+
 ## Phase 6 (part 1) — Data-collection kit (2026-12-25)
 
 Phase 6 (detectors, calibration, 23-surah assessment) needs teacher-labelled learner recordings, which do not exist yet. This part builds what is needed to collect them. Nothing in the app changes.

@@ -63,7 +63,7 @@ Result on 2026-12-25 (35 Al-Fatihah references, 5 reciters, leave-one-reciter-ou
 
 The distance mostly reflects voice and style, so it stays uncalibrated and descriptive. No participant recordings or teacher labels exist yet, so the Phase 5 gate (a demonstration on real authorized learner audio) is still open.
 
-Run `python -m unittest speech.test_collection speech.test_dataset speech.test_scan speech.test_arabic speech.test_service` and `node journey.test.cjs` from the project root. With Laravel on port 8123 and FastAPI on 8765, set `IQRA_TEST_SPEECH=1` for `node browser-smoke.cjs`. IQRA_TEST_MIC=1 adds a simulated browser-recognition check on Al-Ikhlas. Set `IQRA_TEST_MIC_FILE` to a 16-bit PCM WAV of one Al-Fatihah ayah (and optionally `IQRA_TEST_MIC_AYAH`, `IQRA_TEST_MIC_SECONDS`) to record it through Chrome's fake microphone and the full Laravel → FastAPI path; with `IQRA_PREVIEWS=1` the result screen is saved as iqra-Check-service-result.png in the temp folder. With `IQRA_TEST_MIC_SCAN=1` the file may be any practice ayah and is recorded in Scan mode instead. Requests share the 10-per-minute throttle, so wait a minute between runs. These probes check integration only. Validate speech with independent speakers and teacher labels before using thresholds.
+Run `python -m unittest speech.test_segments speech.test_collection speech.test_dataset speech.test_scan speech.test_arabic speech.test_service` and `node journey.test.cjs` from the project root. With Laravel on port 8123 and FastAPI on 8765, set `IQRA_TEST_SPEECH=1` for `node browser-smoke.cjs`. IQRA_TEST_MIC=1 adds a simulated browser-recognition check on Al-Ikhlas. Set `IQRA_TEST_MIC_FILE` to a 16-bit PCM WAV of one Al-Fatihah ayah (and optionally `IQRA_TEST_MIC_AYAH`, `IQRA_TEST_MIC_SECONDS`) to record it through Chrome's fake microphone and the full Laravel → FastAPI path; with `IQRA_PREVIEWS=1` the result screen is saved as iqra-Check-service-result.png in the temp folder. With `IQRA_TEST_MIC_SCAN=1` the file may be any practice ayah and is recorded in Scan mode instead. Requests share the 10-per-minute throttle, so wait a minute between runs. These probes check integration only. Validate speech with independent speakers and teacher labels before using thresholds.
 
 ## Research workflow
 
@@ -125,3 +125,35 @@ The thresholds (`MATCH_MIN` 0.6, `MARGIN` 0.15, `PARTIAL_MIN` 0.85, `PARTIAL_COV
 | Repeated-text ayat matched to a single ayah | 0 / 14 |
 
 Limits: these are correct, complete, studio-quality recitations by expert reciters with unverified licences, so they show the method works under easy conditions only. Learners' recitation, mistakes, partial ayat, background noise and other microphones are not covered, and a confident wrong match is still possible there. Identification is from text only; it says nothing about pronunciation.
+
+## Segment measurements (research only)
+
+[tajwid.py](tajwid.py) reads the expected context from the Uthmani marks:
+- **Mad letters and their type:** ṭabīʿī, muttaṣil, munfaṣil, lāzim, ʿāriḍ before the stop, and mads dropped before hamzat al-waṣl.
+- **Confusable letters:** the spec's pairs ḥā/hā, ʿayn/hamza, qāf/kāf and ṣād/sīn.
+- **Alignment spelling:** alef wasla and the dagger alef are spelled as alef; a final dotless yā' after kasra is spelled as yā'.
+
+Silah after hā' al-kināyah is only flagged, and other riwayat are ignored. A teacher should check the rules before they are used beyond Al-Fatihah.
+
+[align.py](align.py) force-aligns those letters to the character posteriors of the wav2vec2 Arabic CTC model (20 ms frames, Viterbi in numpy) and derives two measurements:
+- **Mad duration ratio:** mad frames divided by the recording's median letter frames, so it is relative to the reciter's own tempo.
+- **Letter evidence:** the peak log-posterior of the expected letter minus that of its competitor inside the letter's segment.
+
+Forced alignment places every expected letter somewhere, even one that was not said. These are measurements, not detectors. They are not used by `/check` or the app, and `mad_duration` and `makhraj_phoneme` stay `unsupported` in coverage.json.
+
+`python -m speech.evaluate_segments [--probe]` runs them on the reference library. Results on 2026-12-25 (35 Al-Fatihah references, 5 reciters):
+
+| | Result |
+|---|---|
+| Natural mad (ṭabīʿī), ratio | median 1.56, range 1.07–2.62 (n=50) |
+| Mad lāzim (ٱلضَّآلِّينَ), ratio | 15.6–19.5 (n=5); longer than every natural mad in its recording 5/5 |
+| Mad ʿāriḍ, ratio | 1.2–22 (n=35): the reciter's choice of 2, 4 or 6 counts |
+| Letter evidence, expected letter wins | 139/140; the one false alarm is Al-Minshawi, ʿayn in عَلَيْهِمْ |
+| Shortened-mad probe (middle half of one natural mad cut out, scored against the other reciters) | 50/50 edited mads measured shorter; AUC 0.965 against unedited recordings |
+
+**Limits:**
+- These are correct expert recitations, and the probe is a synthetic edit.
+- Natural mads already vary from 1.07 to 2.62 among experts, so a learner's short mad may fall inside normal variation.
+- The letter evidence comes from a general Arabic model, not a Quran phoneme model, and has not seen a single real substitution.
+
+`python -m speech.experiment` includes both measurements as the methods `mad` and `letters`, so they are calibrated on validation and tested on held-out speakers once teacher labels exist.

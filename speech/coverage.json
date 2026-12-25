@@ -134,7 +134,7 @@
     {
       "id": "mad_duration",
       "status": "unsupported",
-      "note": "Needs segment alignment and teacher labels."
+      "note": "Research measurement only (speech/align.py): mad letter duration relative to the recording's median letter, from wav2vec2 CTC forced alignment and rule-based mad types (speech/tajwid.py). On 35 Al-Fatihah references: natural mad 1.07-2.62x, mad lazim 15.6-19.5x, lazim longer than every natural mad 5/5; synthetic shortened-mad probe AUC 0.965 (50 edits). Not calibrated on teacher labels; not shown in the app."
     },
     {
       "id": "ghunnah",
@@ -154,7 +154,7 @@
     {
       "id": "makhraj_phoneme",
       "status": "unsupported",
-      "note": "Needs a Quran phoneme model and expert-verified phonetic representation."
+      "note": "Needs a Quran phoneme model and expert-verified phonetic representation. Research measurement only: competing-letter evidence from the general Arabic wav2vec2 character model for ha/ha, ayn/hamza, qaf/kaf, sin/sad (speech/align.py). On 35 correct Al-Fatihah references the expected letter won 139/140 times. No learner substitutions tested; not shown in the app."
     }
   ]
 }

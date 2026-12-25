@@ -23,7 +23,9 @@ Scan identifies which of the 164 practice ayat was recited. Every output uses th
 | Word alignment | Letter-level alignment of the transcript to canonical words (speech/arabic.py). Fixed engineering thresholds. | experimental |
 | Acoustic distance | MFCC-13 (25 ms / 10 ms, per-utterance normalized) + DTW with a 25% Sakoe-Chiba band, against up to 5 reference reciters. | uncalibrated |
 | Scan | Trigram shortlist + folded-letter similarity over the transcript; repeated texts are never assigned to one ayah. | experimental |
-| Mad, ghunnah, qalqalah, tafkhim/tarqiq, makhraj | Not implemented. | unsupported |
+| Mad duration (research) | Mad letter duration relative to the recording's tempo, from wav2vec2 CTC forced alignment and rule-based mad types (speech/tajwid.py, speech/align.py). Offline only. | unsupported in the app |
+| Letter evidence (research) | Expected vs competing letter posterior for ḥā/hā, ʿayn/hamza, qāf/kāf, ṣād/sīn from the general Arabic wav2vec2 model. Offline only. | unsupported in the app |
+| Ghunnah, qalqalah, tafkhim/tarqiq, makhraj | Not implemented. | unsupported |
 
 ## Evidence so far
 
@@ -37,13 +39,17 @@ None of the results below come from learners or teacher labels. All come from pu
 | Scan identification | 326 single-ayah clips, 2 reciters, all 164 ayat | 297 correct, **0 wrong**, 26 ambiguous (true ayah always offered), 3 no match | Partial, noisy or incorrect recitation |
 | Reference spread (MFCC+DTW) | 35 Al-Fatihah references, 5 reciters, leave-one-reciter-out | Same ayah by another reciter closer than any other ayah for 28/35. Median distance 3.31 (same ayah) vs 3.46 (nearest other ayah). | Error detection. This is ayah discrimination. |
 
+| Mad duration ratio | same 35 references | Natural mad 1.07–2.62× median letter; mad lāzim 15.6–19.5×, longer than every natural mad 5/5 | Detection of a learner's subtly short mad |
+| Shortened-mad probe (synthetic cut of half a natural mad) | 50 edits of the 35 references | All 50 measured shorter; AUC 0.965 against unedited recordings | Real learner mad errors |
+| Letter evidence | 140 confusable letters in the 35 references | Expected letter wins 139/140 (1 false alarm) | Detection of real substitutions; none were tested |
+
 The reference spread is the most important caution for the acoustic distance. Correct recitations of the **same** ayah by different expert reciters are almost as far apart as **different** ayat, so the distance mostly measures voice and style. A learner's distance must not be read as an error signal unless it has been calibrated against teacher labels.
 
 Reproduce the last result with `python -m speech.experiment --reference-spread`.
 
 ## Planned evaluation (blocked on data)
 
-`python -m speech.experiment` compares STT-only, MFCC+DTW and a hybrid (STT or DTW) on the same held-out test speakers. It reports:
+`python -m speech.experiment` compares STT-only, MFCC+DTW, a hybrid (STT or DTW), mad duration and letter evidence on the same held-out test speakers. It reports:
 - precision, recall, F1 and false-positive rate;
 - the confusion counts;
 - the rejection rate;
@@ -65,4 +71,5 @@ Thresholds are chosen on the validation speakers only and applied unchanged to t
 - **Model version:** service version + acoustic version, e.g. `iqra-speech-1.3.1+mfcc13-dtw-band25-v2`. It is saved with every service-checked attempt, together with the ASR model id.
 - **Feature cache:** keyed by `features-v1+mfcc13-dtw-band25-v2` and the file's checksum.
 - **Error-type taxonomy:** `error-types-v1`.
+- **Segment measurements:** `ctc-align-v1+tajwid-rules-v1`, recorded in each experiment run and in its cache.
 - **Experiment runs:** each run in speech/output/experiments/ records the git commit, the manifest checksum, the feature configuration and the thresholds.

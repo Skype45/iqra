@@ -8,6 +8,9 @@ Error detection (participant clips labelled correct or incorrect by a teacher):
   stt     number of words the ASR word alignment does not mark "match" (higher = more likely error)
   dtw     minimum MFCC+DTW distance to the fixed local references of the ayah
   hybrid  error if stt >= its threshold OR dtw > its threshold
+  mad     largest |log| deviation of a mad's duration ratio (speech.align) from the references'
+          median at the same position; arid mads are skipped (their length is the reciter's choice)
+  letters strongest evidence for a competitor letter at the confusable positions (speech.align)
 Thresholds are chosen on the validation split only (minimum false-positive rate + miss rate), then
 applied unchanged to the test split. Train rows are not used yet (no trained model). A method
 reports "insufficient_labels" instead of numbers unless both splits contain correct and incorrect
@@ -35,12 +38,12 @@ from pathlib import Path
 
 import numpy as np
 
-from speech import acoustic, arabic, features, manifest, quran
+from speech import acoustic, align, arabic, features, manifest, quran
 from speech.audio import AudioError, load
 from speech.calibrate import metrics
 
 OUT = Path(__file__).parent/'output'/'experiments'
-METHODS = ('stt', 'dtw', 'hybrid')
+METHODS = ('stt', 'dtw', 'hybrid', 'mad', 'letters')
 
 
 def ayah_id(row):
@@ -108,8 +111,8 @@ def evaluate(method, clips):
                                                  rejected=len(split[s])-len(usable[s])) for s in split})
     test = split['test']
     result['rejection_rate'] = round(1-len(usable['test'])/len(test), 4) if test else None
-    latencies = [sum(v for k, v in c['latency_ms'].items() if v is not None and (method == 'hybrid' or k == method))
-                 for c in test]
+    parts = ('stt', 'dtw') if method == 'hybrid' else (method,)
+    latencies = [sum(c['latency_ms'].get(k) or 0 for k in parts) for c in test]
     result['latency_ms'] = dict(median=round(statistics.median(latencies)) if latencies else None,
                                 p90=round(float(np.percentile(latencies, 90))) if latencies else None)
     if any(len({c['label'] for c in usable[s]}) != 2 for s in usable):
@@ -160,6 +163,24 @@ class Scorer:
                 self.refs[ayah].append((row['file'], features.cached(self.cache, digest, lambda s=signal: s)['mfcc']))
         return self.refs[ayah]
 
+    def reference_mads(self, ayah):
+        """{letter index: [mad duration ratios]} over the reference rows of the ayah."""
+        key = 'mads:' + ayah
+        if key not in self.refs:
+            ratios = defaultdict(list)
+            for row in self.library[ayah]:
+                try:
+                    signal, _ = load(str(self.root/row['file']))
+                    result = align.cached(self.cache, row['sha256'] or manifest.sha256(self.root/row['file']),
+                                          quran.ayah(ayah)['text'], lambda s=signal: s)
+                except (AudioError, OSError, RuntimeError, ImportError, ValueError):
+                    continue
+                for m in result['mads']:
+                    if m['ratio']:
+                        ratios[m['letter']].append(m['ratio'])
+            self.refs[key] = dict(ratios)
+        return self.refs[key]
+
     def transcript(self, digest, signal, quality):
         from speech import asr
         model = asr.WHISPER_ID if asr.ENGINE == 'faster-whisper' else asr.WAV2VEC2_ID
@@ -178,7 +199,8 @@ class Scorer:
         ayah = ayah_id(first)
         clip = dict(file=first['file'], speaker_id=first['speaker_id'], split=first['split'], ayah_id=ayah,
                     label=manifest.clip_label(rows), error_types={r['error_type'] for r in rows if r['error_type']},
-                    scores=dict(stt=None, dtw=None), latency_ms=dict(stt=None, dtw=None), notes=[])
+                    scores={m: None for m in METHODS if m != 'hybrid'},
+                    latency_ms={m: None for m in METHODS if m != 'hybrid'}, notes=[])
         try:
             signal, quality = load(str(self.root/first['file']))
         except AudioError as error:
@@ -202,6 +224,20 @@ class Scorer:
                 clip['transcript'] = heard['text']
             elif heard:
                 clip['notes'].append('empty_transcript')
+        if self.methods & {'mad', 'letters'}:
+            start = time.perf_counter()
+            try:
+                result = align.cached(self.cache, digest, quran.ayah(ayah)['text'], lambda: signal)
+            except (OSError, RuntimeError, ImportError, ValueError) as error:
+                clip['notes'].append(f'alignment_unavailable:{type(error).__name__}')
+                result = None
+            if result:
+                elapsed = round((time.perf_counter()-start)*1000)
+                clip['scores']['letters'] = align.letter_score(result['evidence'])
+                clip['scores']['mad'] = align.mad_score(result['mads'], self.reference_mads(ayah))
+                clip['latency_ms']['mad'] = clip['latency_ms']['letters'] = elapsed
+                if clip['scores']['mad'] is None:
+                    clip['notes'].append('no_comparable_mad')
         if self.methods & {'dtw', 'hybrid'}:
             refs = self.references(ayah)
             if refs:
@@ -386,8 +422,9 @@ def main(argv=None):
                        wer=round(statistics.mean(c['wer'] for c in correct), 4) if correct else None,
                        cer=round(statistics.mean(c['cer'] for c in correct), 4) if correct else None,
                        note='folded text, teacher-labelled correct clips of validation and test')
-    config.update(methods=sorted(methods), train_clips_unused=train, include_scripted=args.include_scripted, references={a: [r for r, _ in v]
-                                                                                for a, v in scorer.refs.items()})
+    config.update(methods=sorted(methods), train_clips_unused=train, include_scripted=args.include_scripted,
+                  align_version=align.VERSION,
+                  references={a: [r for r, _ in v] for a, v in scorer.refs.items() if not a.startswith('mads:')})
     write_csv(run/'clips.csv', [{k: v for k, v in c.items()} for c in clips])
     write_csv(run/'summary.csv', [dict(method=r['method'], status=r['status'], threshold=r.get('threshold'),
                                        **{f'test_{k}': v for k, v in (r.get('test') or {}).items()},

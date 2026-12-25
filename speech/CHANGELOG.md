@@ -1,5 +1,16 @@
 # Speech service changelog
 
+## Phase 6 (part 2): segment measurements (2026-12-25, no service change)
+
+- New `speech/tajwid.py` (`tajwid-rules-v1`): expected mad letters and types (ṭabīʿī, muttaṣil, munfaṣil, lāzim, ʿāriḍ, dropped before waṣl), confusable letters, and the alignment spelling, read from the Uthmani marks.
+- New `speech/align.py` (`ctc-align-v1`): CTC Viterbi forced alignment to wav2vec2 character posteriors (numpy). Derives mad duration ratios relative to tempo and competing-letter evidence, with a checksum-keyed cache, plus `mad_score` and `letter_score`.
+- New `python -m speech.evaluate_segments [--probe]`. On 35 Al-Fatihah references:
+  - natural mad 1.07–2.62×, mad lāzim 15.6–19.5× (longer than every natural mad 5/5);
+  - expected letter wins 139/140;
+  - synthetic shortened-mad probe: AUC 0.965.
+- `speech.experiment` adds the methods `mad` and `letters`, thresholded on validation like the others.
+- `mad_duration` and `makhraj_phoneme` stay `unsupported`; their coverage notes record these research results. 10 new tests (92 in total).
+
 ## Phase 6 (part 1): data-collection tooling (2026-12-25, no service change)
 
 - New `speech/session.py`: pseudonymous speaker registry (speakers.csv, IDs only). Splits are assigned at registration (60/20/20, balanced within an optional group) and never move. `ingest` handles `<ayah_id>_take<n>` files, keeping originals, deriving untrimmed 16 kHz PCM16 WAV, reporting quality and adding unlabelled manifest rows. `withdraw --confirm` deletes audio, rows and cached features and transcripts. `status` reports progress toward the 420-clip pilot and experiment readiness.
