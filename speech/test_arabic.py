@@ -1,7 +1,11 @@
 """Alignment and normalization tests. Text-only; they test software behaviour, not ASR accuracy."""
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 
-from speech import arabic, quran
+import numpy as np
+
+from speech import arabic, asr, quran
 
 
 def heard(text, start=0):
@@ -91,6 +95,21 @@ class TestAlignment(unittest.TestCase):
         _, result = statuses('001004', 'مالك يوم قل هو الدين')
         summary = arabic.summary(result['rows'])
         self.assertEqual((summary['expected_words'], summary['match'], summary['possible_addition']), (3, 3, 1))
+
+
+class TestWhisperAdapter(unittest.TestCase):
+    def test_word_timings_become_letter_timings(self):
+        words = [SimpleNamespace(word=' الحمد', start=.1, end=.6, probability=.9),
+                 SimpleNamespace(word=' لله', start=.7, end=1.0, probability=.8)]
+        segment = SimpleNamespace(text=' الحمد لله', words=words)
+        model = SimpleNamespace(transcribe=lambda audio, **options: ([segment], None))
+        with patch.object(asr, 'load_whisper', return_value=model):
+            result = asr.transcribe_whisper(np.zeros(1600), offset_ms=200)
+        self.assertEqual(result['text'], 'الحمد لله')
+        rows = arabic.align(['ٱلْحَمْدُ', 'لِلَّهِ'], arabic.heard_letters(result['chars']))[0]
+        self.assertEqual([(r['status'], r['start_ms'], r['end_ms']) for r in rows],
+                         [('match', 300, 800), ('match', 900, 1200)])
+        self.assertEqual(rows[1]['asr_probability'], .8)
 
 
 class TestQuranText(unittest.TestCase):

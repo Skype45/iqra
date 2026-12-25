@@ -12,7 +12,7 @@ Setup (Windows CMD, from the Laravel project root; Python 3.11 or 3.12):
 
 With the service running, `python -m speech.smoke_test --url http://127.0.0.1:8765` checks the live API. FFmpeg is not needed: WAV and MP3 are decoded by libsndfile, and the browser decodes its own recordings before upload.
 
-The current development machine has the model cached. For a fresh machine, provision the Hugging Face model jonatasgrosman/wav2vec2-large-xlsr-53-arabic including processor, vocabulary and weights, or set IQRA_ASR to its local directory before starting the service. Model loading runs offline on first use. Review the model licence before distribution. Use one worker to limit RAM. Uploaded files are decoded on the client. The app sends up to 120 seconds of PCM and processes it in memory. Disable request-body logging and debug dumps on production servers. The browser's own speech recognizer may use its provider's cloud service.
+The current development machine has the models cached. For a fresh machine, provision the Hugging Face models Systran/faster-whisper-small (default transcription engine) and jonatasgrosman/wav2vec2-large-xlsr-53-arabic (alternative engine and sound-classifier features), or set IQRA_WHISPER and IQRA_ASR to local directories before starting the service. Model loading runs offline on first use. Review the model licence before distribution. Use one worker to limit RAM. Uploaded files are decoded on the client. The app sends up to 120 seconds of PCM and processes it in memory. Disable request-body logging and debug dumps on production servers. The browser's own speech recognizer may use its provider's cloud service.
 
 ## Al-Fatihah acoustic prototype
 
@@ -55,4 +55,22 @@ Evaluate ASR separately against human transcripts using word edit distance divid
 
 [arabic.py](arabic.py) aligns the unconstrained transcript to the canonical Tanzil words letter by letter, so ASR word splits and merges are not counted as errors. Matching uses a loose folding: diacritics, Quranic marks and every alef form are removed, and hamza, ya and ta marbuta spellings are unified. Long vowels (mad) and hamza on alef are therefore invisible to it. Among minimum-edit alignments, the one with the fewest separate insertion or deletion runs is chosen, so a skipped or extra word stays together. A Basmala recited before ayah 1 of other surahs is accepted and reported. The per-word thresholds (`UNCERTAIN_MAX_CER`, `OMISSION_MIN_DELETED`, `ADDITION_MIN_LETTERS`) are engineering defaults, not calibrated.
 
-Measure it with `python -m speech.evaluate_alignment` (add `--cached` to re-align saved transcripts). It transcribes the published Al-Fatihah tracks of 7 reciters and writes speech/output/alignment_eval.csv. Result on 2026-12-25: 49 clips, 203 words, **77 flagged (37.9%; 21–72% per reciter)**, folded CER 17.8%, folded WER 61.6%. These recitations are presumed correct, so the flags are presumed ASR errors. That makes word findings from the general model unsuitable as error reports. The evaluation contains no incorrect recitations, so it says nothing about recall. A Quran-specific ASR model should be compared with this script before word findings are shown to learners.
+Choose the engine with `IQRA_ASR_ENGINE`: `faster-whisper` (default since 1.2.0; Systran/faster-whisper-small, int8 on CPU; override the model with `IQRA_WHISPER`) or `wav2vec2`. Both load offline from the Hugging Face cache, so provision the model files on a new machine before starting the service. `/check` and `/evaluate` transcription use the selected engine. Whisper is run unconstrained, with no prompt, no carried context and deterministic decoding.
+
+Compare engines with `python -m speech.evaluate_alignment --engine <engine> [--probe] [--cached]`. It transcribes the published Al-Fatihah tracks of 7 reciters (49 clips, 203 words) and writes CSV files to speech/output/. `--probe` cuts one interior word out of each clip (cut points from the wav2vec2 alignment, identical for every engine) and checks whether that word is flagged. Results on 2026-12-25, development laptop, CPU:
+
+| | wav2vec2-large-xlsr-53-arabic | faster-whisper-small |
+|---|---|---|
+| Words flagged on presumed-correct recitations | 77 / 203 (37.9%) | 28 / 203 (13.8%) |
+| Range per reciter | 21–72% | 0–31% |
+| Clips with every word matched | 11 / 49 | 32 / 49 |
+| Folded letter error rate (CER) | 17.8% | 6.2% |
+| Folded word error rate (WER) | 61.6% | 20.2% |
+| Deleted-word probe: target flagged | 34 / 34 | 33 / 34 * |
+| Deleted-word probe: reported as possible_omission | 26 | 30 |
+| Neighbouring words also flagged in the probe | 21 | 12 |
+| Median transcription time per ayah | 1.0 s | 2.6 s |
+
+\* The one miss (As-Sudais 1:7) had cut points taken from a garbled wav2vec2 transcript, so the cut probably removed part of the next word, which whisper did flag. Whisper also produced one repetition glitch (Al-Muaiqly 1:3, a run of repeated letters).
+
+Limits: the recitations are published murattal tracks of expert reciters and are presumed correct; their licences are unverified. The probe is a synthetic edit. Neither measures how well real learner mistakes (substituted letters, wrong vowels, skipped words in natural speech) are caught. A model with a strong language prior may still turn a mispronounced word into the correct one. That needs teacher-labelled learner recordings to test. Word findings remain experimental with either engine.

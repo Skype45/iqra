@@ -7,7 +7,8 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from speech.service import infer, model_id, preprocess
+from speech.asr import WAV2VEC2_ID
+from speech.service import infer, preprocess
 
 
 def load_rows(manifest, target):
@@ -69,7 +70,7 @@ def train(manifest, target, threshold):
         probabilities = torch.sigmoid(head(test).flatten()).numpy()
         print(metrics(labels.numpy(), probabilities, threshold))
         np.savez(f"candidate-{target}.npz", weights=head.weight[0].numpy(),
-                 bias=head.bias.item(), encoder=model_id, threshold=threshold, approved=False)
+                 bias=head.bias.item(), encoder=WAV2VEC2_ID, threshold=threshold, approved=False)
 
 
 if __name__=="__main__":

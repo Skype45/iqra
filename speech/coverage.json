@@ -119,12 +119,12 @@
     {
       "id": "transcript",
       "status": "experimental",
-      "note": "General Arabic wav2vec2 ASR. Folded-letter CER 17.8% and WER 61.6% on the same 49 recitations. May auto-correct or garble; not proof of correct recitation."
+      "note": "Replaceable ASR (IQRA_ASR_ENGINE). On 49 published Al-Fatihah recitations: wav2vec2-large-xlsr-53-arabic folded CER 17.8% / WER 61.6%; faster-whisper-small CER 6.2% / WER 20.2%. May auto-correct or garble; not proof of correct recitation."
     },
     {
       "id": "word_alignment",
       "status": "experimental",
-      "note": "Letter-level alignment of the general ASR transcript to the canonical words. On 49 published, presumed-correct Al-Fatihah recitations (7 reciters) 37.9% of words (77 of 203) were flagged (21-72% per reciter); since the reciters are experts, these are presumed ASR errors. Review prompts only; do not present as recitation errors. See speech/evaluate_alignment.py."
+      "note": "Letter-level alignment of the ASR transcript to the canonical words. Words flagged on 49 presumed-correct published recitations: wav2vec2 37.9%, faster-whisper-small 13.8%. Deleted-word probe flagged 34/34 and 33/34. No teacher-labelled learner errors tested yet. Review prompts only. See speech/README.md."
     },
     {
       "id": "scan",

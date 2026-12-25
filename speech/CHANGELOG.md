@@ -1,5 +1,11 @@
 # Speech service changelog
 
+## 1.2.0 — ASR engine comparison (2026-12-25)
+
+- `speech/asr.py` now has two engines behind the same adapter: `faster-whisper` (**new default**) and `wav2vec2` (faster-whisper-small, int8 CPU, word timings), chosen with `IQRA_ASR_ENGINE`. `/health` reports the engine. The letter classifier and `/evaluate` features keep using wav2vec2 explicitly.
+- `evaluate_alignment.py` takes `--engine`, records transcription time, writes per-engine files and adds a deleted-word probe (`--probe`) with cut points shared across engines.
+- Measured on 49 published Al-Fatihah recitations: words flagged 37.9% (wav2vec2) vs 13.8% (faster-whisper-small); folded CER 17.8% vs 6.2%; deleted words flagged 34/34 vs 33/34; median time 1.0 s vs 2.6 s. faster-whisper-small becomes the default for `/check` and `/evaluate` transcription; set `IQRA_ASR_ENGINE=wav2vec2` to roll back.
+
 ## 1.1.0 — Phase 2: server-side word alignment (2026-12-25)
 
 - New `speech/asr.py`: replaceable ASR adapter. Returns the verbatim transcript plus timed characters (20 ms CTC frames, offset to the uploaded recording) and an uncalibrated per-character model probability.

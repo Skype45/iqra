@@ -136,7 +136,7 @@ def health():
         issues.append("no_references" if offline() else "online_references_unverified_license")
     return dict(status="degraded" if "no_references" in issues else "ok", model_version=MODEL_VERSION,
                 models=dict(acoustic=acoustic.VERSION, asr=model_id),
-                asr=dict(model_id=model_id, cached=cached, loaded=load.cache_info().currsize > 0),
+                asr=dict(engine=asr.ENGINE, model_id=model_id, cached=cached, loaded=asr.loaded()),
                 references=dict(local_ayat=local, online_fallback=not offline()),
                 busy=lock.locked(), issues=issues)
 
@@ -253,8 +253,11 @@ def evaluate(clip: Clip):
         if clip.target is None:
             result = {}
             if not clip.compare_only:
-                text = " ".join(infer(audio[i:i+240000]) for i in range(0,len(audio),240000)
-                                if len(audio)-i>=3200)
+                if asr.ENGINE == "faster-whisper":
+                    text = asr.transcribe(audio)["text"]  # whisper windows long audio itself
+                else:
+                    text = " ".join(infer(audio[i:i+240000]) for i in range(0,len(audio),240000)
+                                    if len(audio)-i>=3200)
                 result["text"] = text.strip()
             if clip.fatihah and len(audio) <= 480000:
                 result["acoustic"] = compare(preprocess(clip.pcm, trim=True), references(clip))
@@ -263,7 +266,7 @@ def evaluate(clip: Clip):
         if len(audio)>96000 or not path.exists():
             return {"assessment": "unavailable"}
         with np.load(path, allow_pickle=False) as head:
-            if not head["approved"].item() or head["encoder"].item()!=model_id:
+            if not head["approved"].item() or head["encoder"].item()!=asr.WAV2VEC2_ID:
                 return {"assessment": "unavailable"}
             vector = infer(audio, True)
             z = float(vector @ head["weights"] + head["bias"])

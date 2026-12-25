@@ -288,7 +288,8 @@ class TestLegacy(unittest.TestCase):
             self.assertEqual(result.json(), {"assessment": "unavailable"})
 
     def test_evaluate_transcript(self):
-        with patch("speech.service.infer", return_value="الحمد"):
+        with patch("speech.asr.transcribe", return_value=dict(text="الحمد", chars=[], model="test")), \
+                patch("speech.service.infer", return_value="الحمد"):
             result = client.post("/evaluate", json={"pcm": pcm(np.sin(np.arange(16000))*5000)})
             self.assertEqual(result.json()["text"], "الحمد")
 
