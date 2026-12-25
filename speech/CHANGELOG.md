@@ -1,5 +1,14 @@
 # Speech service changelog
 
+## 1.1.0 — Phase 2: server-side word alignment (2026-12-25)
+
+- New `speech/asr.py`: replaceable ASR adapter. Returns the verbatim transcript plus timed characters (20 ms CTC frames, offset to the uploaded recording) and an uncalibrated per-character model probability.
+- New `speech/quran.py`: canonical Tanzil Uthmani text for expected words (verbatim; Basmala prefix handled for ayah 1 of surahs other than 1 and 9).
+- New `speech/arabic.py`: matching-only folding with a mapping back to canonical words; letter-level alignment that tolerates ASR word splits and merges and keeps extra or skipped speech in single runs; per-word statuses `match`, `uncertain`, `possible_substitution`, `possible_omission`, `possible_addition`. `letters()` reproduces the app's `norm()`.
+- `/check` with `transcribe=true` now returns `word_alignment`, `word_summary` and `findings` (confidence null), plus an `asr_unvalidated` warning. The word-alignment detector is `experimental` in coverage.json.
+- New `python -m speech.evaluate_alignment`: on 49 presumed-correct published recitations, 37.9% of words were flagged, so word findings from the general ASR are review prompts, not error reports.
+- 18 new tests for alignment, text handling and the /check word fields (42 in total).
+
 ## 1.0.0 — Phase 1: API contract (2026-12-25)
 
 - Added `GET /health` (readiness without loading the ASR model) and `GET /coverage`.

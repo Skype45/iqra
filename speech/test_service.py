@@ -101,17 +101,45 @@ class TestCheck(unittest.TestCase):
         self.assertEqual(first, second)
 
     @patch('speech.service.load_references')
-    def test_transcript(self, load_refs):
+    def test_transcript_and_alignment(self, load_refs):
         load_refs.return_value = refs(TONE)
-        with patch('speech.service.infer', return_value=' الحمد '):
-            body = self.post(wav(TONE), transcribe='true').json()
-        self.assertEqual(body['transcript']['text'], 'الحمد')
+        text = 'الحمد لله رب العلمين'
+        chars = [dict(char=c, start_ms=100+20*k, end_ms=120+20*k, probability=.9) for k, c in enumerate(text)]
+        heard = dict(text=text, chars=chars, model='test-asr')
+        with patch('speech.asr.transcribe', return_value=heard) as run:
+            body = self.post(wav(TONE), ayah='001002', transcribe='true').json()
+        self.assertEqual(run.call_args.kwargs['offset_ms'], body['audio_quality']['leading_trim_ms'])
+        self.assertEqual(body['transcript']['text'], text)
         self.assertIsNone(body['transcript']['confidence'])
-        self.assertEqual(body['text'], 'الحمد')
-        with patch('speech.service.infer', side_effect=OSError):
+        self.assertEqual(body['text'], text)
+        self.assertEqual([w['status'] for w in body['word_alignment']], ['match']*4)
+        self.assertEqual(body['word_summary']['match'], 4)
+        self.assertEqual(body['findings'], [])
+        self.assertEqual(body['word_alignment'][0]['start_ms'], 100)
+        codes = {w['code'] for w in body['warnings']}
+        self.assertIn('asr_unvalidated', codes)
+        self.assertNotIn('word_alignment_unavailable', codes)
+        self.assertIsNone(body['scores'])
+
+    @patch('speech.service.load_references')
+    def test_alignment_findings(self, load_refs):
+        load_refs.return_value = refs(TONE)
+        heard = dict(text='الحمد لله', chars=[dict(char=c) for c in 'الحمد لله'], model='test-asr')
+        with patch('speech.asr.transcribe', return_value=heard):
+            body = self.post(wav(TONE), ayah='001002', transcribe='true').json()
+        self.assertEqual([f['type'] for f in body['findings']], ['possible_omission']*2)
+        self.assertEqual([f['position'] for f in body['findings']], [3, 4])
+        self.assertTrue(all(f['confidence'] is None for f in body['findings']))
+
+    @patch('speech.service.load_references')
+    def test_transcript_unavailable(self, load_refs):
+        load_refs.return_value = refs(TONE)
+        with patch('speech.asr.transcribe', side_effect=OSError):
             body = self.post(wav(TONE), transcribe='true').json()
         self.assertEqual(body['transcript']['status'], 'unavailable')
-        self.assertIn('transcript_unavailable', {w['code'] for w in body['warnings']})
+        self.assertIsNone(body['word_alignment'])
+        codes = {w['code'] for w in body['warnings']}
+        self.assertTrue({'transcript_unavailable', 'word_alignment_unavailable'} <= codes)
 
     @patch('speech.service.load_references')
     def test_tempo_warning(self, load_refs):

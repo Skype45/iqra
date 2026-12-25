@@ -1,7 +1,6 @@
 """IQRA speech service: audio checks, uncalibrated acoustic comparison, local Arabic ASR
 and optional expert-approved sound classifiers. Results are descriptive learning aids."""
 from contextlib import contextmanager
-from functools import lru_cache
 from pathlib import Path
 from threading import Lock
 from uuid import uuid4
@@ -9,7 +8,8 @@ import base64
 import os
 import numpy as np
 import wave
-from speech import acoustic, coverage, schema
+from speech import acoustic, arabic, asr, coverage, quran, schema
+from speech.asr import load, model_id
 from speech.acoustic import compare
 from speech.audio import AudioError, load as load_audio
 from fastapi import FastAPI, File, HTTPException, UploadFile, Form
@@ -22,7 +22,6 @@ from pydantic import BaseModel, Field
 app = FastAPI(title="IQRA speech service", version=schema.SERVICE_VERSION,
               description="Experimental recitation evidence for learning. Not a substitute for a qualified teacher.")
 lock = Lock()
-model_id = os.getenv("IQRA_ASR", "jonatasgrosman/wav2vec2-large-xlsr-53-arabic")
 models = Path(__file__).parent / "validated"
 MODEL_VERSION = f"iqra-speech-{schema.SERVICE_VERSION}+{acoustic.VERSION}"
 BUSY_TIMEOUT = float(os.getenv("IQRA_BUSY_TIMEOUT", "60"))
@@ -102,16 +101,6 @@ def references(clip):
         yield "Practice sample", preprocess(clip.reference, trim=True)
 
 
-@lru_cache
-def load():
-    import torch
-    from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
-    torch.set_num_threads(min(4, os.cpu_count() or 1))
-    processor = Wav2Vec2Processor.from_pretrained(model_id, local_files_only=True)
-    model = Wav2Vec2ForCTC.from_pretrained(model_id, local_files_only=True).eval()
-    return processor, model
-
-
 def infer(audio, features=False):
     import torch
     processor, model = load()
@@ -183,16 +172,21 @@ def check(audio: UploadFile = File(..., description="WAV, 0.1-30 s, up to 5 MB")
                          license="supplied by user", audio=custom))
     if not refs:
         fail(404, "reference_not_found", "No reference recitation is available for this ayah.", request_id)
-    transcript = None
+    transcript = alignment = None
     with busy(request_id):
         report = compare(signal, [(r["name"], r["audio"]) for r in refs])
         if transcribe:
             try:
-                text = infer(signal).strip()
-                transcript = dict(status="ok" if text else "empty", text=text, model=model_id, confidence=None)
+                heard = asr.transcribe(signal, offset_ms=quality.get("leading_trim_ms", 0))
+                transcript = dict(status="ok" if heard["text"] else "empty", text=heard["text"],
+                                  model=heard["model"], confidence=None)
             except (OSError, RuntimeError, ImportError, ValueError):
                 logging.warning("Transcription unavailable")
                 transcript = dict(status="unavailable", text="", model=model_id, confidence=None)
+    if transcript and transcript["status"] != "unavailable":
+        expected = quran.ayah(ayah)
+        alignment = arabic.align_ayah(expected["text"], arabic.heard_letters(heard["chars"]),
+                                      expected["optional_basmala"])
     distances = [dict(reference_id=ref["id"], name=ref["name"], source=ref["source"], license=ref["license"],
                       distance=row["dtw"], duration_ms=round(row["seconds"]*1000),
                       duration_ratio=row["duration_ratio"])
@@ -200,7 +194,12 @@ def check(audio: UploadFile = File(..., description="WAV, 0.1-30 s, up to 5 MB")
     warnings = [dict(code="acoustic_distance_uncalibrated",
                      message="Acoustic distance is descriptive. No threshold has been validated against teacher labels."),
                 dict(code="word_alignment_unavailable",
-                     message="Word-level findings are not available in this version.")]
+                     message="Word-level findings need transcribe=true.") if alignment is None else
+                dict(code="asr_unvalidated",
+                     message="Word findings come from a general Arabic speech recogniser that also mishears "
+                             "correct recitation. Treat them as prompts to listen again, not as errors.")]
+    if alignment and alignment["basmala_recited"]:
+        warnings.append(dict(code="basmala_recited", message="A Basmala before the ayah was recognised and skipped."))
     warnings += [dict(code=issue, message=NOTICES[issue]) for issue in quality["issues"]]
     if any(d["license"] == "unverified" for d in distances):
         warnings.append(dict(code="reference_license_unverified",
@@ -215,16 +214,34 @@ def check(audio: UploadFile = File(..., description="WAV, 0.1-30 s, up to 5 MB")
     return dict(
         request_id=request_id, ayah_id=ayah, mode=mode, status="uncalibrated", model_version=MODEL_VERSION,
         models=dict(acoustic=acoustic.VERSION, asr=model_id if transcribe else None),
-        audio_quality=quality, transcript=transcript, word_alignment=None,
+        audio_quality=quality, transcript=transcript,
+        word_alignment=alignment["rows"] if alignment else None,
+        word_summary=arabic.summary(alignment["rows"]) if alignment else None,
         acoustic_distance=dict(status="uncalibrated", minimum=report["distance"], references=distances,
                                feature_config=report["feature_config"]),
         reference_ids=[d["reference_id"] for d in distances], duration_ms=trimmed_ms,
         timing=dict(recording_ms=quality.get("duration_ms"), trimmed_ms=trimmed_ms,
                     pause_count=report["pauses"], pause_ms=round(report["pause_seconds"]*1000)),
-        scores=None, findings=[], warnings=warnings,
+        scores=None, findings=findings(alignment["rows"]) if alignment else [], warnings=warnings,
         ayah=ayah, text=transcript["text"] if transcript else "", acoustic=report, distance=report["distance"],
         comparisons=[dict(name=d["name"], distance=d["distance"], user_seconds=report["seconds"],
                           reference_seconds=d["duration_ms"]/1000) for d in distances])
+
+
+EXPLAIN = {
+    "uncertain": "The transcript differs slightly from this word. It may be a recognition error or a small "
+                 "pronunciation difference. Listen to the reference and compare.",
+    "possible_substitution": "The transcript shows different letters for this word. Check it with the reference.",
+    "possible_omission": "This word was not found in the transcript. It may have been skipped or not recognised.",
+    "possible_addition": "Extra speech was recognised here that is not part of this ayah.",
+}
+
+
+def findings(rows):
+    """One finding per word that did not match. Evidence only; no confidence is claimed."""
+    return [dict(position=r["position"], word=r["expected"] or r["heard"], start_ms=r["start_ms"],
+                 end_ms=r["end_ms"], type=r["status"], confidence=None, explanation=EXPLAIN[r["status"]])
+            for r in rows if r["status"] != "match"]
 
 
 @app.post("/evaluate")

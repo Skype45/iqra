@@ -4,7 +4,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 API_VERSION = '1'
-SERVICE_VERSION = '1.0.0'
+SERVICE_VERSION = '1.1.0'
 
 
 class ApiWarning(BaseModel):
@@ -59,7 +59,30 @@ class Timing(BaseModel):
     pause_ms: int
 
 
+class WordAlignment(BaseModel):
+    position: int | None = Field(description='1-based canonical word position; null for extra speech')
+    after_position: int | None = Field(None, description='For possible_addition: number of words before it')
+    expected: str | None = Field(description='Canonical Uthmani word, verbatim')
+    heard: str = Field(description='Folded transcript letters aligned to this word')
+    status: Literal['match', 'uncertain', 'possible_substitution', 'possible_omission', 'possible_addition']
+    char_errors: int
+    cer: float | None = Field(description='Folded-letter error rate for this word')
+    start_ms: int | None = None
+    end_ms: int | None = None
+    asr_probability: float | None = Field(None, description='Mean ASR softmax maximum; uncalibrated model score')
+
+
+class WordSummary(BaseModel):
+    expected_words: int
+    match: int
+    uncertain: int
+    possible_substitution: int
+    possible_omission: int
+    possible_addition: int
+
+
 class Finding(BaseModel):
+    position: int | None = None
     word: str | None = None
     phoneme: str | None = None
     start_ms: int | None = None
@@ -85,7 +108,9 @@ class CheckResponse(BaseModel):
     models: Models
     audio_quality: AudioQuality
     transcript: Transcript | None
-    word_alignment: list[dict[str, Any]] | None = Field(None, description='Planned for Phase 2; null for now')
+    word_alignment: list[WordAlignment] | None = Field(
+        None, description='Transcript aligned to the canonical words; null unless transcribe=true. Experimental')
+    word_summary: WordSummary | None = Field(None, description='Counts only; not a score')
     acoustic_distance: AcousticDistance
     reference_ids: list[str]
     duration_ms: int = Field(description='Learner recording after edge trimming')

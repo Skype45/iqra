@@ -4,27 +4,157 @@
   "riwayah": "Hafs 'an 'Asim",
   "numbering": "Tanzil (Al-Fatihah 1 = Basmala)",
   "assessment": [
-    {"surah": 1, "name": "Al-Fatihah", "ayat": 7}
+    {
+      "surah": 1,
+      "name": "Al-Fatihah",
+      "ayat": 7
+    }
   ],
   "planned_note": "23 surahs. Tanzil counts give 7 + 157 = 164 ayat; the step-by-step guide's '163 (7 + 156)' undercounts by one.",
   "planned": [
-    {"surah": 1, "ayat": 7}, {"surah": 93, "ayat": 11}, {"surah": 94, "ayat": 8}, {"surah": 95, "ayat": 8},
-    {"surah": 96, "ayat": 19}, {"surah": 97, "ayat": 5}, {"surah": 98, "ayat": 8}, {"surah": 99, "ayat": 8},
-    {"surah": 100, "ayat": 11}, {"surah": 101, "ayat": 11}, {"surah": 102, "ayat": 8}, {"surah": 103, "ayat": 3},
-    {"surah": 104, "ayat": 9}, {"surah": 105, "ayat": 5}, {"surah": 106, "ayat": 4}, {"surah": 107, "ayat": 7},
-    {"surah": 108, "ayat": 3}, {"surah": 109, "ayat": 6}, {"surah": 110, "ayat": 3}, {"surah": 111, "ayat": 5},
-    {"surah": 112, "ayat": 4}, {"surah": 113, "ayat": 5}, {"surah": 114, "ayat": 6}
+    {
+      "surah": 1,
+      "ayat": 7
+    },
+    {
+      "surah": 93,
+      "ayat": 11
+    },
+    {
+      "surah": 94,
+      "ayat": 8
+    },
+    {
+      "surah": 95,
+      "ayat": 8
+    },
+    {
+      "surah": 96,
+      "ayat": 19
+    },
+    {
+      "surah": 97,
+      "ayat": 5
+    },
+    {
+      "surah": 98,
+      "ayat": 8
+    },
+    {
+      "surah": 99,
+      "ayat": 8
+    },
+    {
+      "surah": 100,
+      "ayat": 11
+    },
+    {
+      "surah": 101,
+      "ayat": 11
+    },
+    {
+      "surah": 102,
+      "ayat": 8
+    },
+    {
+      "surah": 103,
+      "ayat": 3
+    },
+    {
+      "surah": 104,
+      "ayat": 9
+    },
+    {
+      "surah": 105,
+      "ayat": 5
+    },
+    {
+      "surah": 106,
+      "ayat": 4
+    },
+    {
+      "surah": 107,
+      "ayat": 7
+    },
+    {
+      "surah": 108,
+      "ayat": 3
+    },
+    {
+      "surah": 109,
+      "ayat": 6
+    },
+    {
+      "surah": 110,
+      "ayat": 3
+    },
+    {
+      "surah": 111,
+      "ayat": 5
+    },
+    {
+      "surah": 112,
+      "ayat": 4
+    },
+    {
+      "surah": 113,
+      "ayat": 5
+    },
+    {
+      "surah": 114,
+      "ayat": 6
+    }
   ],
   "detectors": [
-    {"id": "audio_quality", "status": "available", "note": "Silence, clipping, duration and an SNR estimate. Thresholds are engineering defaults, not validated."},
-    {"id": "acoustic_distance", "status": "uncalibrated", "note": "MFCC-13 + banded DTW against reference reciters. Descriptive only; no threshold has been validated against teacher labels."},
-    {"id": "transcript", "status": "experimental", "note": "General Arabic wav2vec2 ASR. May auto-correct mispronunciations; not proof of correct recitation."},
-    {"id": "word_alignment", "status": "planned", "note": "Server-side omission/addition/substitution findings (Phase 2)."},
-    {"id": "scan", "status": "planned", "note": "Ranked ayah candidates from audio (Phase 4)."},
-    {"id": "mad_duration", "status": "unsupported", "note": "Needs segment alignment and teacher labels."},
-    {"id": "ghunnah", "status": "unsupported", "note": "Conditional Semester 2 milestone."},
-    {"id": "qalqalah", "status": "unsupported", "note": "Conditional Semester 2 milestone."},
-    {"id": "tafkhim_tarqiq", "status": "unsupported", "note": "Conditional Semester 2 milestone."},
-    {"id": "makhraj_phoneme", "status": "unsupported", "note": "Needs a Quran phoneme model and expert-verified phonetic representation."}
+    {
+      "id": "audio_quality",
+      "status": "available",
+      "note": "Silence, clipping, duration and an SNR estimate. Thresholds are engineering defaults, not validated."
+    },
+    {
+      "id": "acoustic_distance",
+      "status": "uncalibrated",
+      "note": "MFCC-13 + banded DTW against reference reciters. Descriptive only; no threshold has been validated against teacher labels."
+    },
+    {
+      "id": "transcript",
+      "status": "experimental",
+      "note": "General Arabic wav2vec2 ASR. Folded-letter CER 17.8% and WER 61.6% on the same 49 recitations. May auto-correct or garble; not proof of correct recitation."
+    },
+    {
+      "id": "word_alignment",
+      "status": "experimental",
+      "note": "Letter-level alignment of the general ASR transcript to the canonical words. On 49 published, presumed-correct Al-Fatihah recitations (7 reciters) 37.9% of words (77 of 203) were flagged (21-72% per reciter); since the reciters are experts, these are presumed ASR errors. Review prompts only; do not present as recitation errors. See speech/evaluate_alignment.py."
+    },
+    {
+      "id": "scan",
+      "status": "planned",
+      "note": "Ranked ayah candidates from audio (Phase 4)."
+    },
+    {
+      "id": "mad_duration",
+      "status": "unsupported",
+      "note": "Needs segment alignment and teacher labels."
+    },
+    {
+      "id": "ghunnah",
+      "status": "unsupported",
+      "note": "Conditional Semester 2 milestone."
+    },
+    {
+      "id": "qalqalah",
+      "status": "unsupported",
+      "note": "Conditional Semester 2 milestone."
+    },
+    {
+      "id": "tafkhim_tarqiq",
+      "status": "unsupported",
+      "note": "Conditional Semester 2 milestone."
+    },
+    {
+      "id": "makhraj_phoneme",
+      "status": "unsupported",
+      "note": "Needs a Quran phoneme model and expert-verified phonetic representation."
+    }
   ]
 }

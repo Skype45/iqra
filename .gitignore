@@ -19,3 +19,4 @@ __pycache__/
 /candidate-*.npz
 
 /storage/app/retired-features/
+/speech/output/
