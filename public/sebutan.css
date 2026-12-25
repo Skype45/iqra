@@ -1,0 +1,28 @@
+@font-face{font-family:Amiri;src:url('/AmiriQuran.ttf')}
+:root{--bg:#f6f9f8;--card:#fff;--ink:#173832;--muted:#526a64;--line:#d5e2dd;--accent:#176b59;--on:#fff;--warn:#fff1d6;--warnInk:#6b4309;--mark:#a85b00;color-scheme:light}
+[data-scheme=dark]{--bg:#0f1e1b;--card:#182b27;--ink:#e4f0ec;--muted:#a5bcb5;--line:#34504a;--accent:#7fd0b8;--on:#0f1e1b;--warn:#40310f;--warnInk:#ffe0a6;--mark:#ffc266;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",sans-serif}
+main{max-width:720px;margin:auto;padding:20px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:28px;line-height:1.25;margin:20px 0 4px}
+h2{font-size:20px;margin:0 0 8px}
+a{color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:16px 0}
+.pick{display:grid;grid-template-columns:2fr 1fr;gap:12px}
+label span{display:block;font-weight:600;margin-bottom:4px}
+select,button{font:inherit;min-height:44px;border-radius:12px;padding:9px 16px}
+select{width:100%;background:var(--card);color:inherit;border:1px solid var(--line)}
+button{background:var(--accent);color:var(--on);border:0;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+.plain{background:transparent;color:var(--accent);border:1px solid var(--line)}
+:focus-visible{outline:3px solid #cf913f;outline-offset:2px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.muted{color:var(--muted);font-size:14px}
+.demo,.notice{background:var(--warn);color:var(--warnInk);border-radius:12px;padding:10px 14px}
+audio{width:100%;margin-top:14px}
+.ayah{font:30px/2.3 Amiri,serif;text-align:right;margin:8px 0}
+.ayah .check{color:var(--mark);text-decoration:underline wavy 2px;text-underline-offset:12px}
+.findings{padding-left:20px}
+.findings [lang=ar]{font:22px/1.8 Amiri,serif}

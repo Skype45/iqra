@@ -72,6 +72,7 @@ Daily missions|Misi harian
 Read # ayat|Baca # ayat
 Memorize or review # ayat|Hafal atau ulang kaji # ayat
 Check a recitation|Semak bacaan
+Pronunciation check (experimental)|Semakan sebutan (percubaan)
 Read a translation|Baca terjemahan
 Recitation +# XP per ayah daily|Bacaan +# XP bagi setiap ayat sehari
 Last 7 days|7 hari terkini
