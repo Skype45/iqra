@@ -15,6 +15,7 @@ We are testing whether a computer program can help learners notice possible mist
 
 - Recite each of the 7 ayat of Al-Fatihah, one at a time, three times each, in a quiet room. This takes about [20] minutes.
 - Recite as you normally do. Mistakes are expected and useful for the study; you will not be corrected or judged during the session.
+- Say the 29 Arabic letters, each with the three short vowels (for example "tha", "thi", "thu"), one short recording each. This takes about [10] minutes.
 - [Optional, only if you agree: recite a few ayat with mistakes that we describe to you. These recordings are kept separate from your natural recitation.]
 
 ## What happens to my recordings?
@@ -52,7 +53,7 @@ Personal data is handled under the Personal Data Protection Act 2010 (Malaysia) 
 Please tick each box.
 
 - ☐ I have read (or had read to me) the information above and have been able to ask questions.
-- ☐ I agree to be audio-recorded reciting Surah Al-Fatihah.
+- ☐ I agree to be audio-recorded reciting Surah Al-Fatihah and saying the Arabic letters.
 - ☐ I understand my recordings will be heard by the research team and up to [number] Quran teachers, under a code and not my name.
 - ☐ I understand my recordings will not be uploaded to outside companies or cloud services.
 - ☐ I understand I can stop at any time, and can withdraw my recordings until [date] without giving a reason.
@@ -68,4 +69,4 @@ Please tick each box.
 | Parent/guardian name and signature (if under 18) | |
 | Researcher name and signature | |
 
-Consent form version: v1 ([date]). The researcher records this version with `--consent-version v1`.
+Consent form version: v2 ([date]); v2 adds the letter recordings. The researcher records this version with `--consent-version v2`.

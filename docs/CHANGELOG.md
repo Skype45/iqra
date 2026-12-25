@@ -2,6 +2,28 @@
 
 Speech-service changes are listed in [speech/CHANGELOG.md](../speech/CHANGELOG.md).
 
+## Letter check for adult learners (2026-12-25)
+
+IQRA's learners are adults learning on their own: first the letters, then recitation. This release builds the letter-first path. Its accuracy is not yet validated.
+
+- **Learn → Practice:**
+  - harakat tabs, so the learner records ثَ, ثِ or ثُ;
+  - for letters with a reliable competitor, "Check letter (experimental)" sends the clip to the speech service (`/speech/letter`);
+  - the result is tentative: clear, possible confusion naming the other letter, unclear, or not checked;
+  - it shows both letters' articulation tips, the example and the learner's recording side by side, a "Practise the difference" link, and practice ayat that contain the letter (assessable ayat first).
+- The old "Send to IQRA for sound assessment" button is replaced. Its classifier was never approved, so it always answered "unavailable".
+- **Check → Recording analysis:** flagged words now list "Letters to practise", linking to the drill of each confusable letter they contain. This is worded as a suggestion, not a diagnosis.
+- Contrast pairs add خ/ح/ك, ث/س and غ/ر, the substitutions Malay-speaking learners commonly make. They still need teacher confirmation.
+- Letter checks are saved locally (`letterChecks`: date, letter, harakah, status, competitor). No audio is stored.
+- **Data kit:**
+  - [letter_protocol.md](data-collection/letter_protocol.md): 29 letters × 3 harakat, about 10 minutes per participant, with the teacher sheet and the pairs to confirm;
+  - consent forms v2 add letter recordings;
+  - ingest refuses letter clips under consent v1.
+- All new strings have Malay translations; service worker cache `iqra-shell-v38`.
+- Gate status: **open.** The letter pilot (10–20 adult learners, two teachers) has to report validation and test numbers before the thresholds are replaced or the check is described as more than experimental.
+
+Rollback: `git revert` this commit. The `item` manifest column is ignored by earlier code.
+
 ## Phase 6 (part 2) — Segment measurements, research only (2026-12-25)
 
 - Offline measurements for two of the spec's Semester 2 items: mad duration relative to tempo, and competing-letter evidence for ḥā/hā, ʿayn/hamza, qāf/kāf and ṣād/sīn. They come from rule-based tajwid context and forced alignment with the wav2vec2 model. Not used by the app or `/check`.

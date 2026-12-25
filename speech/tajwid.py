@@ -11,7 +11,10 @@ letters(text) splits an ayah into letters with their marks and annotates:
       far_i     other maddah
       arid      in the last word, one letter before the stop: 2, 4 or 6 counts (choice of reciter)
       dropped   mad letter before alef wasla: not lengthened in connected reading
-  * letters from the specification's confusable pairs (ح/ه, ع/hamza, ق/ك, ص/س).
+  * letters with a likely competitor: the specification's pairs (ح/ه, ع/hamza, ق/ك, ص/س) and the
+    substitutions Malay-speaking adult learners are commonly reported to make (ث→س, ذ→ز, ظ→ز/ذ,
+    ض→د, ط→ت, خ→ك/ح, غ→ر). The learner pairs are a teaching hypothesis that a qualified teacher must
+    confirm on pilot recordings (LEARNER_PAIRS_CONFIRMED stays False until then).
 
 These are textbook rules applied to the written marks. They do not cover every case (for example
 silah after hā' al-kināyah is only flagged, sakt and other riwayat are ignored); a qualified teacher
@@ -25,11 +28,16 @@ WASLA = '\u0671'
 SILENT = '\u06df'          # small high rounded zero: letter not pronounced
 SILAH = {'\u06e5': 'و', '\u06e6': 'ي'}
 HAMZA = ('ء', 'أ', 'إ', 'ؤ', 'ئ', 'آ')
-CONFUSABLE = {'ح': ('ه',), 'ه': ('ح',), 'ع': HAMZA, 'ق': ('ك',), 'ك': ('ق',), 'ص': ('س',), 'س': ('ص',),
+SPEC_PAIRS = {'ح': ('ه',), 'ه': ('ح',), 'ع': HAMZA, 'ق': ('ك',), 'ك': ('ق',), 'ص': ('س',), 'س': ('ص',),
               **{h: ('ع',) for h in HAMZA}}
+# Target letter -> the easier letter a Malay-speaking learner may say instead (directional).
+LEARNER_PAIRS = {'ث': ('س',), 'ذ': ('ز',), 'ظ': ('ز', 'ذ'), 'ض': ('د',), 'ط': ('ت',), 'خ': ('ك', 'ح'),
+                 'غ': ('ر',)}
+LEARNER_PAIRS_CONFIRMED = False
+CONFUSABLE = {**SPEC_PAIRS, **LEARNER_PAIRS}
 COUNTS = dict(tabii=(2, 2), muttasil=(4, 5), munfasil=(4, 5), lazim=(6, 6), far_i=(4, 6), arid=(2, 6))
 VOWEL_FOR = {'ا': FATHA, 'ى': FATHA, 'و': DAMMA, 'ي': KASRA}
-VERSION = 'tajwid-rules-v1'
+VERSION = 'tajwid-rules-v2'
 
 
 def _is_letter(ch):

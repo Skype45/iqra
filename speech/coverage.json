@@ -132,6 +132,11 @@
       "note": "Identifies the recited ayah among the 164 practice ayat from the ASR transcript (text only). On 326 published single-ayah recitations by 2 expert reciters: 297 matched correctly, 0 matched to a wrong ayah, 26 ambiguous with the true ayah offered every time (14 repeated texts, 6 close scores, 6 partial), 3 no match. Repeated texts are never assigned to one ayah. Learners, partial recitation and noise not tested. See speech/README.md."
     },
     {
+      "id": "letter_check",
+      "status": "experimental",
+      "note": "Learn drills only: one letter with a harakah, compared with the letters it is commonly confused with (spec pairs plus Malay-speaker pairs ث→س ذ→ز ظ→ز/ذ ض→د ط→ت خ→ك/ح غ→ر, not yet teacher-confirmed). Peak wav2vec2 CTC posteriors, provisional thresholds, uncalibrated; harakah not checked. Probe on 110 correct expert syllables cut from the 35 Al-Fatihah references: 73 clear, 31 unclear, 1 false possible confusion (غ); ض excluded (model prefers د on correct ض). ث خ ظ not in the probe. No learner recordings tested yet. See speech/README.md."
+    },
+    {
       "id": "mad_duration",
       "status": "unsupported",
       "note": "Research measurement only (speech/align.py): mad letter duration relative to the recording's median letter, from wav2vec2 CTC forced alignment and rule-based mad types (speech/tajwid.py). On 35 Al-Fatihah references: natural mad 1.07-2.62x, mad lazim 15.6-19.5x, lazim longer than every natural mad 5/5; synthetic shortened-mad probe AUC 0.965 (50 edits). Not calibrated on teacher labels; not shown in the app."

@@ -406,7 +406,7 @@ def main(argv=None):
         return 0
     groups = defaultdict(list)
     for row in rows:
-        if row['split'] in ('validation', 'test') and row['consent'] == 'yes' and (
+        if row['split'] in ('validation', 'test') and row['consent'] == 'yes' and not row['item'] and (
                 args.include_scripted or 'elicitation=scripted' not in row['source']):
             groups[row['file']].append(row)
     train = len({r['file'] for r in rows if r['split'] == 'train'})

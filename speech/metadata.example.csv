@@ -1,6 +1,7 @@
-file,speaker_id,surah,ayah,riwayah,reciter,source,license,split,label,error_type,start_ms,end_ms,expected_phoneme,observed_phoneme,waqaf_context,reviewer_id,review_status,sha256,consent,word_position,severity,notes
-reference/001002/Al-Hussary.wav,Al-Hussary,1,2,Hafs 'an 'Asim,Al-Hussary,https://everyayah.com/data/Husary_128kbps/,unverified,reference,unknown,,,,,,unknown,,unreviewed,,,,,
-participants/p001/001002_take1.wav,p001,1,2,Hafs 'an 'Asim,,IQRA pilot session 2027-01-10; elicitation=natural,consented research use (consent v1),train,correct,,,,,,waqaf,t01,reviewed,,yes,,,
-participants/p002/001002_take1.wav,p002,1,2,Hafs 'an 'Asim,,IQRA pilot session 2027-01-10; elicitation=natural,consented research use (consent v1),validation,incorrect,mad,,,aa,a,waqaf,t01,reviewed,,yes,4,,natural mad shortened
-participants/p002/001002_take1.wav,p002,1,2,Hafs 'an 'Asim,,IQRA pilot session 2027-01-10; elicitation=natural,consented research use (consent v1),validation,incorrect,substitution,,,ḥ,h,waqaf,t01,reviewed,,yes,1,jali,
-participants/p003/001005_take2.wav,p003,1,5,Hafs 'an 'Asim,,IQRA pilot session 2027-01-11; elicitation=natural,consented research use (consent v1),test,unknown,,,,,,waqaf,,unreviewed,,yes,,,
+file,speaker_id,surah,ayah,riwayah,reciter,source,license,split,label,error_type,start_ms,end_ms,expected_phoneme,observed_phoneme,waqaf_context,reviewer_id,review_status,sha256,consent,word_position,severity,notes,item
+reference/001002/Al-Hussary.wav,Al-Hussary,1,2,Hafs 'an 'Asim,Al-Hussary,https://everyayah.com/data/Husary_128kbps/,unverified,reference,unknown,,,,,,unknown,,unreviewed,,,,,,
+participants/p001/001002_take1.wav,p001,1,2,Hafs 'an 'Asim,,IQRA pilot session 2027-01-10; elicitation=natural,consented research use (consent v1),train,correct,,,,,,waqaf,t01,reviewed,,yes,,,,
+participants/p002/001002_take1.wav,p002,1,2,Hafs 'an 'Asim,,IQRA pilot session 2027-01-10; elicitation=natural,consented research use (consent v1),validation,incorrect,mad,,,aa,a,waqaf,t01,reviewed,,yes,4,,natural mad shortened,
+participants/p002/001002_take1.wav,p002,1,2,Hafs 'an 'Asim,,IQRA pilot session 2027-01-10; elicitation=natural,consented research use (consent v1),validation,incorrect,substitution,,,ḥ,h,waqaf,t01,reviewed,,yes,1,jali,,
+participants/p003/001005_take2.wav,p003,1,5,Hafs 'an 'Asim,,IQRA pilot session 2027-01-11; elicitation=natural,consented research use (consent v1),test,unknown,,,,,,waqaf,,unreviewed,,yes,,,,
+participants/p002/letter_tha_fathah_take1.wav,p002,,,Hafs 'an 'Asim,,IQRA pilot session 2027-01-10; elicitation=natural,consented research use (consent v1),validation,incorrect,makhraj,,,ث,س,unknown,t01,reviewed,,yes,,,tongue tip behind the teeth,letter:tha:fathah

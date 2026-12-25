@@ -7,7 +7,7 @@ alignment:
   mad duration ratio   frames of each expected mad letter / median frames of the ordinary letters
                        of the same recording. Relative to the reciter's own tempo, so fast and slow
                        recitation are comparable. A ratio, not a count of harakat.
-  letter evidence      for letters in a confusable pair (ح/ه, ع/hamza, ق/ك, ص/س): peak log-posterior
+  letter evidence      for letters with a likely competitor (speech.tajwid.CONFUSABLE): peak log-posterior
                        of the expected letter minus the peak log-posterior of its competitor within
                        the letter's segment (natural log). Positive favours the expected letter.
 

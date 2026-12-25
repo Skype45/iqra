@@ -3,6 +3,7 @@
 // server analyses it in memory, and the learner's copy stays on this device as an object URL.
 let serviceAyat=null
 let serviceAvailable=false
+let serviceDetectors=null
 let lastScan=null
 let serviceAyatLoading=null
 let recording=null
@@ -13,8 +14,8 @@ function loadServiceCoverage(){
  if(typeof fetch!=='function'){serviceAyat=new Set();return}
  serviceAyatLoading??=fetch('/speech/coverage',{cache:'no-store',headers:{Accept:'application/json'}})
    .then(r=>r.ok?r.json():{ayah_ids:[]})
-   .then(c=>{serviceAyat=new Set(c.ayah_ids||[]);serviceAvailable=!!c.available})
-   .catch(()=>{serviceAyat=new Set();serviceAvailable=false})
+   .then(c=>{serviceAyat=new Set(c.ayah_ids||[]);serviceAvailable=!!c.available;serviceDetectors=c.detectors||[]})
+   .catch(()=>{serviceAyat=new Set();serviceAvailable=false;serviceDetectors=[]})
    .finally(()=>{serviceAyatLoading=null;micNotice()})
  return serviceAyatLoading
 }
@@ -259,6 +260,13 @@ const SERVICE_WARNINGS={
 function seconds(ms){
  return ms==null?'':(ms/1000).toFixed(1)
 }
+// Drill letters in the words to review: a prompt to practise, not a diagnosis of which letter was wrong.
+function letterLinks(words){
+ if(typeof lettersToPractise!=='function')return ''
+ const found=lettersToPractise(words).slice(0,4)
+ return found.length?`<h4>Letters to practise</h4><p>These words contain letters that learners often confuse. Practising them may help.</p>
+ <div class="row">${found.map(i=>`<button onclick="practiseLetter(${i})"><b lang="ar">${alphabet[i]}</b> ${letterNames[i]}</button>`).join('')}</div>`:''
+}
 function evidencePanel(result){
  const labels={uncertain:'Uncertain',possible_substitution:'Possible substitution',possible_omission:'Possibly missed',possible_addition:'Possible extra'}
  const notes=result.warnings.filter(w=>SERVICE_WARNINGS[w.code]).map(w=>SERVICE_WARNINGS[w.code])
@@ -268,6 +276,7 @@ function evidencePanel(result){
  ${lastClip?`<p><small>Your recording (kept on this device only)</small><br><audio controls src="${lastClip}"></audio></p>`:''}
  <h4>Words to review</h4>
  ${result.findings.length?`<ul class="serviceFindings">${result.findings.map(f=>`<li><span lang="ar" dir="rtl">${esc(f.word||'')}</span> · <span>${labels[f.type]||f.type}</span>${f.start_ms!=null?` · ${seconds(f.start_ms)}–${seconds(f.end_ms)} s`:''}</li>`).join('')}</ul>`:'<p>No words to review.</p>'}
+ ${letterLinks(result.findings.filter(f=>f.type!=='possible_addition').map(f=>f.word))}
  <h4>Audio quality</h4><p>${result.audio_quality.status==='ok'?'Good':'Usable with warnings'}</p>
  ${notes.map(note=>`<p>${note}</p>`).join('')}
  ${references.length?`<h4>Similarity to reference reciters</h4>

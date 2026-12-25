@@ -2,12 +2,15 @@
 
 This kit produces the data that the Phase 5 and Phase 6 gates need: consented learner recordings of Al-Fatihah, independently labelled by qualified teachers. The pilot target from the specification is 20 participants × 7 ayat × 3 takes = **420 clips**. That is a starting point, not proof that the data is sufficient.
 
+IQRA's learners are adults who first learn to pronounce the letters, then recite. The **letter pilot** ([letter_protocol.md](letter_protocol.md)) is shorter, about 10 minutes and 87 clips per participant, and its labels are cheaper. It is the first gate for the experimental letter check in the Learn page.
+
 | Document | For |
 |---|---|
 | [participant_information_and_consent.md](participant_information_and_consent.md) | Participants (English). A template: adapt it and get ethics approval first. |
 | [participant_information_and_consent_ms.md](participant_information_and_consent_ms.md) | Participants (Bahasa Melayu). The same template. |
 | [recording_protocol.md](recording_protocol.md) | Whoever runs the recording sessions |
 | [annotation_guide.md](annotation_guide.md) | Teachers who label the recordings |
+| [letter_protocol.md](letter_protocol.md) | The letter pilot: 29 letters × 3 harakat per participant, the teacher sheet for letter clips and the confusion pairs to confirm |
 
 ## Before the first session
 
@@ -24,7 +27,7 @@ This kit produces the data that the Phase 5 and Phase 6 gates need: consented le
 ## For each participant
 
 ```
-python -m speech.session add --consent-date 2027-01-10 [--group "beginner"]
+python -m speech.session add --consent-date 2027-01-10 --consent-version v2 [--group "beginner"]
     -> p007 -> validation      (write p007 on the signed form; never write the name in the dataset)
 ```
 
@@ -60,6 +63,7 @@ Rules for the sheets:
 ```
 python -m speech.session status
 python -m speech.experiment          # runs only when validation and test each have correct and incorrect clips
+python -m speech.evaluate_letters    # the same rule, for letter clips
 ```
 
 **Do not change thresholds, settings or code after looking at test-split results.** If something has to change, re-run on validation and record why. Report every result with its sample counts, the reviewer agreement and the limitations (see [model_card.md](../../model_card.md)).

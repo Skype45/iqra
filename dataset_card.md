@@ -29,7 +29,7 @@ speech/dataset/
   manifest.csv
 ```
 
-**Columns.** The manifest has the spec's columns: `file`, `speaker_id`, `surah`, `ayah`, `riwayah`, `reciter`, `source`, `license`, `split`, `label`, `error_type`, `start_ms`, `end_ms`, `expected_phoneme`, `observed_phoneme`, `waqaf_context`, `reviewer_id` and `review_status`. Added columns: `sha256`, `consent`, `word_position` (the 1-based word a teacher's finding refers to), `severity` (jali/khafi, optional) and `notes`. [speech/metadata.example.csv](speech/metadata.example.csv) is a sample.
+**Columns.** The manifest has the spec's columns: `file`, `speaker_id`, `surah`, `ayah`, `riwayah`, `reciter`, `source`, `license`, `split`, `label`, `error_type`, `start_ms`, `end_ms`, `expected_phoneme`, `observed_phoneme`, `waqaf_context`, `reviewer_id` and `review_status`. Added columns: `sha256`, `consent`, `word_position` (the 1-based word a teacher's finding refers to), `severity` (jali/khafi, optional), `notes` and `item`. `item` is empty for ayah recordings. For a letter-drill clip it is `letter:<name>:<harakah>`, for example `letter:tha:fathah`: such a row has no surah or ayah, `expected_phoneme` is the letter, and `observed_phoneme` is the letter the teacher heard (see [docs/data-collection/letter_protocol.md](docs/data-collection/letter_protocol.md)). [speech/metadata.example.csv](speech/metadata.example.csv) is a sample.
 
 **Rows and labels.**
 - A recording with several errors gets one row per labelled segment.

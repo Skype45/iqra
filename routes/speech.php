@@ -117,3 +117,14 @@ Route::post('/speech/scan', function (Request $request) {
     ]);
     return iqraForwardRecording($payload['pcm'], '/scan', ['mode'=>$payload['mode'] ?? 'check']);
 })->middleware('throttle:10,1');
+
+// Experimental single-letter check for the Learn drills: the letter against its common substitutes.
+Route::post('/speech/letter', function (Request $request) {
+    $payload = $request->validate([
+        'pcm' => 'required|string|max:256000',
+        'letter' => 'required|integer|min:0|max:28',
+        'harakah' => 'required|in:fathah,kasrah,dammah',
+    ]);
+    return iqraForwardRecording($payload['pcm'], '/letter',
+        ['letter_index'=>$payload['letter'], 'harakah'=>$payload['harakah']]);
+})->middleware('throttle:10,1');

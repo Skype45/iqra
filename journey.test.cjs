@@ -244,6 +244,12 @@ assert.match($('results').innerHTML,/Background noise is high/)
 assert.match($('results').innerHTML,/Not calibrated and not a pronunciation score/)
 assert.doesNotMatch($('results').innerHTML,/<br>wrong/)
 assert.throws(()=>showServiceResult({...serviceResult,transcript:{text:''}},true),/No Arabic speech/)
+// Flagged words link to drills of letters learners often confuse.
+assert.match($('results').innerHTML,/Letters to practise/)
+assert.match($('results').innerHTML,/practiseLetter\\(5\\)/)
+assert.deepEqual(lettersToPractise(['ٱلرَّحْمَٰنِ','أَعُوذُ']),[5,28,17,8])
+assert.deepEqual(lettersToPractise(['بِسْمِ']),[11])
+assert.equal(letterLinks(['مِن']),'')
 // Scan: needs the service, offers every ambiguous candidate, and a chosen ayah becomes an ordinary ayah test.
 const pageBeforeScan=page
 page='Check'
@@ -308,5 +314,52 @@ for(let i=0;i<29;i++){
 }
 showFoundation(3,17)
 assert.match($('lessonBody').innerHTML,/Record sound/)
+// Experimental letter check: harakat choice, availability from coverage, tentative result wording.
+assert.match($('lessonBody').innerHTML,/Check letter \\(experimental\\)/)
+assert.match($('lessonBody').innerHTML,/Dammah/)
+assert.equal(drillPrompt(17,0),'عَ')
+assert.equal(drillPrompt(0,1),'إِ')
+assert.equal(letterCheckAvailable(),false)
+window.MediaRecorder=function(){}
+serviceAvailable=true
+serviceDetectors=[{id:'letter_check',status:'experimental'}]
+assert.equal(letterCheckAvailable(),true)
+serviceDetectors=[{id:'letter_check',status:'unsupported'}]
+assert.equal(letterCheckAvailable(),false)
+assert.ok(!checkedLetters.includes('ض') && !checkedLetters.includes('ب') && checkedLetters.includes('ث'))
+const confused=letterResult({status:'possible_confusion',competitor:'ء',model_version:'iqra-test+letter-peak-v1'},17,0)
+assert.match(confused,/Possibly heard as/)
+assert.match(confused,/showFoundation\\(3,28,0\\)/)
+assert.match(confused,/Practise this letter in an ayah/)
+assert.doesNotMatch(confused,/%|score/i)
+assert.match(letterResult({status:'clear',competitor:'ء',model_version:''},17,0),/does not confirm correct makhraj/)
+assert.match(letterResult({status:'unsupported',competitor:null,model_version:''},14,0),/cannot check this letter yet/)
+const withTha=ayatWithLetter('ث')
+assert.ok(withTha.length>0 && withTha.every(([n,i])=>learnVerse(n,i).includes('ث')))
+assert.ok(ayatWithLetter('ء').every(([n,i])=>/[ءأإؤئ]/.test(learnVerse(n,i))))
+serviceAyat=new Set(['001007'])
+assert.deepEqual(ayatWithLetter('غ')[0],[1,7])
+serviceAyat=null
 console.log('Journey, lessons, daily quiz, goals, review and recitation tests passed')
+`,context)
+// Letter check request: saved locally with the server's tentative status, never a score.
+vm.runInContext(`
+;(async()=>{
+ const sent=[]
+ servicePost=async(url,data)=>{sent.push([url,data]);return {status:'possible_confusion',competitor:'س',model_version:'t'}}
+ encodeClip=async()=>'AAAA'
+ showFoundation(3,3,0)
+ captureBlob={}
+ $('letterResult').replaceChildren=()=>{}
+ $('letterResult').isConnected=true
+ await checkLetter({},3,0)
+ assert.deepEqual(sent,[['/speech/letter',{pcm:'AAAA',letter:3,harakah:'fathah'}]])
+ assert.deepEqual(get('letterChecks',[]).at(-1),{date:day(),letter:3,vowel:0,status:'possible_confusion',competitor:'س'})
+ assert.match($('letterResult').innerHTML,/Possibly heard as/)
+ assert.match($('soundStatus').textContent,/uncalibrated/)
+ servicePost=async()=>{throw Error('The letter model is unavailable.')}
+ await checkLetter({},3,0)
+ assert.equal($('soundStatus').textContent,'The letter model is unavailable.')
+ console.log('Letter check tests passed')
+})()
 `,context)

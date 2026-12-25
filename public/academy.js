@@ -8,7 +8,9 @@ const regions=[
  ['Ash-Shafatayn','Lips','فبمو','Bring both lips together for Ba and Mim. Touch the lower lip to the upper teeth for Fa. Round the lips for Waw.'],
  ['Al-Khayshum','Nasal passage','نم','Listen for the nasal resonance of ghunnah in a doubled Nun or Mim.']
 ]
-const contrasts=['ءع','حه','سص','تط','دض','قك','ذزظ']
+// Spec pairs plus the substitutions Malay-speaking learners commonly make (teacher confirmation pending).
+const contrasts=['ءع','حه','خحك','سصث','تط','دض','قك','ذزظ','غر']
+const harakat=['fathah','kasrah','dammah']
 const hints=[
  'Lengthen the preceding fathah. Alif carries a long ā sound.',
  'Close both lips, then release.','Touch the upper front gum line with the tongue tip.',
@@ -76,15 +78,17 @@ function exampleFor(letter,vowel){
 }
 function showFoundation(section,index,vowel,area){
  stopRecording()
+ letterJob=null
  $('sample')?.pause?.()
  const state=get('foundation',{})
  section??=state.section??0
  index??=state.index??0
  vowel??=state.vowel??0
  if(section===1&&index===0)index=1
- const letter=alphabet[index],sound=letter+(section===1?marks[vowel]:'')
+ if(section===3)letterCheckAvailable()
+ const letter=alphabet[index],sound=section===3?drillPrompt(index,vowel):letter+(section===1?marks[vowel]:'')
  area??=index===0?0:regions[1][2].includes(letter)?1:regions[3][2].includes(letter)?3:2
- const zone=regions[area],example=exampleFor(letter,section===1?marks[vowel]:'')
+ const zone=regions[area],example=exampleFor(letter,section===1||section===3?marks[vowel]:'')
  const lessonKey=i=>[section,i,section===1?vowel:0,section===2?area:0].join('-')
  const key=lessonKey(index)
  save('foundation',{...state,section,index,vowel})
@@ -95,8 +99,8 @@ function showFoundation(section,index,vowel,area){
  ${section===2?`<div class="regionChoice">${regions.map(([name],k)=>`<button aria-pressed="${area===k}" onclick="showFoundation(2,${alphabet.indexOf(regions[k][2][0])},0,${k})">${name}</button>`).join('')}</div>
  <div class="regionMap">${regionMap(area)}<div><strong>${zone[1]}</strong><p>${zone[3]}</p></div></div>`:''}
 
- ${section===1?`<div class="tabs">${vowels.map((v,k)=>`<button aria-pressed="${vowel===k}" onclick="showFoundation(1,${index},${k})">${v}</button>`).join('')}</div>`:''}
- <section class="soundCard"><div class="glyph" lang="ar">${sound}</div><div><strong>${letterNames[index]}${section===1?' · '+vowels[vowel]+' /'+['a','i','u'][vowel]+'/':''}</strong>
+ ${section===1||section===3?`<div class="tabs">${vowels.map((v,k)=>`<button aria-pressed="${vowel===k}" onclick="showFoundation(${section},${index},${k})">${v}</button>`).join('')}</div>`:''}
+ <section class="soundCard"><div class="glyph" lang="ar">${sound}</div><div><strong>${letterNames[index]}${section===1||section===3?' · '+vowels[vowel]+' /'+['a','i','u'][vowel]+'/':''}</strong>
  <p>${area===4||area===0&&index!==0?zone[3]:hints[index]}</p>
  ${example?`<button onclick="startAudio($('sample'))">${icon('Listen')} <bdi lang="ar">${esc(example.word)}</bdi>${example.ref?' · '+example.ref:''}</button>
  <audio id="sample" src="${example.src}" preload="none"></audio>`:'No matching example in the practice surahs.'}</div></section>
@@ -104,7 +108,8 @@ function showFoundation(section,index,vowel,area){
  <div class="pairs">${contrasts.map(pair=>`<div>${[...pair].map(button).join('')}</div>`).join('')}</div>
  <button id="capture" onclick="recordSound()">${icon('Check')} Record sound</button>
  <audio id="playback" controls hidden></audio>
- <button hidden id="assessSound" onclick="analyzeClip(this,captureBlob,${index})">Send to IQRA for sound assessment</button><p role="status" id="soundStatus">Recordings stay on this device unless you send them. Feedback requires a validated sound model.</p>`:''}
+ <button hidden id="assessSound" onclick="checkLetter(this,${index},${vowel})">Check letter (experimental)</button><p role="status" id="soundStatus">Recordings stay on this device unless you send them.</p>
+ <div id="letterResult"></div>`:''}
  <div class="row"><button onclick="completeFoundation('${key}',this)" ${state.done?.[key]?'disabled':''}>${state.done?.[key]?'✓ Completed':'Mark complete'}</button>
  <button onclick="showFoundation(${section},${section===2?alphabet.indexOf(zone[2][(zone[2].indexOf(letter)+1)%zone[2].length]):(index+1)%alphabet.length},${vowel},${section===2?area:'undefined'})">Next letter →</button></div>
  <h3 class="letterHeading">Choose a letter</h3>
@@ -144,6 +149,8 @@ async function recordSound(){
  $('playback').hidden=true
  $('assessSound').hidden=true
  $('assessSound').disabled=false
+ $('letterResult').replaceChildren()
+ letterJob=null
  let stream
  try{
    stream=await navigator.mediaDevices.getUserMedia({audio:true})
@@ -155,11 +162,11 @@ async function recordSound(){
      capture=null
      captureBlob=new Blob(chunks,{type:recorder.mimeType})
      clip=URL.createObjectURL(captureBlob)
-     $('assessSound').hidden=false
+     $('assessSound').hidden=!letterCheckAvailable()||!checkedLetters.includes(alphabet[get('foundation',{}).index??0])
      $('playback').src=clip
      $('playback').hidden=false
      btn.textContent='Record again'
-     status.textContent='Compare your recording with the example. Pronunciation is unscored.'
+     status.textContent=!$('assessSound').hidden?'Compare your recording with the example, or ask IQRA to check the letter.':'Compare your recording with the example. Pronunciation is unscored.'
    }
    recorder.start()
    btn.textContent='Stop'
@@ -172,3 +179,86 @@ async function recordSound(){
  }finally{btn.disabled=false}
 }
 window.addEventListener('pagehide',stopRecording)
+
+// ---- Experimental letter check (speech service /letter) and links between letters and ayat.
+let letterJob=null
+// Letters with a known competitor; the check reports others as unsupported.
+const drillTargets='ءأإعحهخقكصسثذظضطغ'
+// Checked letters: those with a competitor, without ض (the model prefers د even for experts).
+const checkedLetters='اءعحهخقكصسثذظطغ'
+function drillPrompt(index,vowel){
+ return (index===0?(vowel===1?'إ':'أ'):alphabet[index])+marks[vowel]
+}
+function letterCheckAvailable(){
+ if(!window.MediaRecorder||typeof serviceDetectors==='undefined')return false
+ if(serviceDetectors===null&&typeof loadServiceCoverage==='function')loadServiceCoverage()
+ return serviceAvailable&&!!serviceDetectors?.some(d=>d.id==='letter_check'&&d.status!=='unsupported')
+}
+async function checkLetter(button,index,vowel){
+ if(!captureBlob)return
+ const status=$('soundStatus'),panel=$('letterResult'),job={}
+ letterJob=job
+ button.disabled=true
+ status.textContent='Checking letter…'
+ panel.replaceChildren()
+ try{
+   const result=await servicePost('/speech/letter',{pcm:await encodeClip(captureBlob,6),letter:index,harakah:harakat[vowel]})
+   if(letterJob!==job||!panel.isConnected)return
+   save('letterChecks',[...get('letterChecks',[]),{date:day(),letter:index,vowel,status:result.status,competitor:result.competitor||null}].slice(-300))
+   panel.innerHTML=letterResult(result,index,vowel)
+   status.textContent='Experimental and uncalibrated. A teacher decides whether a letter is correct.'
+ }catch(error){
+   if(letterJob===job)status.textContent=error.message
+ }finally{button.disabled=false}
+}
+function letterResult(result,index,vowel){
+ const rival=result.competitor?alphabet.indexOf(result.competitor==='ء'?'ء':result.competitor):-1
+ const heading={clear:'Clear',possible_confusion:'Possible confusion',unclear:'Unclear',unsupported:'Not checked'}[result.status]
+ const text={
+   clear:'IQRA heard this letter more strongly than the letter it is often confused with.',
+   possible_confusion:'This may have sounded closer to another letter. Listen to the example and try again.',
+   unclear:'IQRA could not tell. Record again, closer to the microphone, saying the letter once.',
+   unsupported:'IQRA cannot check this letter yet. Compare your recording with the example.'
+ }[result.status]
+ const example=$('sample')?.getAttribute?.('src')
+ const ayat=ayatWithLetter(alphabet[index])
+ return `<section class="letterCheck" data-status="${result.status}"><h4>${heading}</h4><p>${text}</p>
+ ${result.status==='possible_confusion'&&rival>=0?`<p><span>Possibly heard as</span> <b lang="ar">${alphabet[rival]}</b> (${letterNames[rival]})</p>
+ <ul><li><b lang="ar">${alphabet[index]}</b> ${hints[index]}</li><li><b lang="ar">${alphabet[rival]}</b> ${hints[rival]}</li></ul>
+ <button onclick="showFoundation(3,${rival},${vowel})">Practise the difference</button>`:''}
+ ${result.status==='clear'?`<p><small>Keep practising. Clear here does not confirm correct makhraj.</small></p>`:''}
+ <div class="compare">${example?`<div><small>Example</small><audio controls preload="none" src="${esc(example)}"></audio></div>`:''}
+ ${clip?`<div><small>Your recording</small><audio controls src="${clip}"></audio></div>`:''}</div>
+ ${ayat.length?`<h4>Practise this letter in an ayah</h4><div class="row">${ayat.map(([n,i])=>`<button onclick="checkAyahWithLetter(${n},${i})"><span translate="no">${esc(Q.chapters[n-1].tr)}</span> ${n}:${i}</button>`).join('')}</div>`:''}
+ <p><small translate="no">${esc(result.model_version||'')}</small></p></section>`
+}
+// Practice ayat containing the letter, assessable ones first.
+function ayatWithLetter(letter,limit=3){
+ const forms=letter==='ا'||letter==='ء'?['ء','أ','إ','ؤ','ئ']:[letter]
+ const found=[]
+ for(const {id:n} of practiceSurahs())for(let i=1;i<=Q.text[n-1].length;i++){
+   const verse=learnVerse(n,i)
+   if(forms.some(f=>verse.includes(f)))found.push([n,i])
+ }
+ const assessable=([n,i])=>!!serviceAyat?.has(String(n).padStart(3,'0')+String(i).padStart(3,'0'))
+ return [...found.filter(assessable),...found.filter(a=>!assessable(a))].slice(0,limit)
+}
+function checkAyahWithLetter(n,i){
+ go('Check')
+ if($('testType'))$('testType').value='ayah'
+ $('surah').value=n
+ choose()
+ $('verse').value=i
+ choose(false)
+}
+// Drill letters found in words flagged by an ayah check (spec pairs and learner pairs only).
+function lettersToPractise(words){
+ const seen=new Set()
+ for(const word of words)for(const ch of word||'')if(drillTargets.includes(ch))seen.add('أإ'.includes(ch)?'ء':ch)
+ return [...seen].map(ch=>alphabet.indexOf(ch)).filter(i=>i>=0)
+}
+function practiseLetter(index){
+ go('Learn')
+ openFoundations()
+ showFoundation(3,index,0)
+}

@@ -389,6 +389,35 @@ Compare similar letters. Listen, record yourself, then play both sounds back.|Ba
 Record sound|Rakam bunyi
 Send to IQRA for sound assessment|Hantar kepada IQRA untuk semakan sebutan
 Recordings stay on this device unless you send them. Feedback requires a validated sound model.|Rakaman kekal pada peranti ini kecuali jika anda menghantarnya. Maklum balas memerlukan model bunyi yang disahkan.
+Recordings stay on this device unless you send them.|Rakaman kekal pada peranti ini kecuali jika anda menghantarnya.
+Check letter (experimental)|Semak huruf (percubaan)
+Checking letter…|Menyemak huruf…
+Compare your recording with the example. Pronunciation is unscored.|Bandingkan rakaman anda dengan contoh. Sebutan tidak diberi skor.
+Compare your recording with the example, or ask IQRA to check the letter.|Bandingkan rakaman anda dengan contoh, atau minta IQRA menyemak huruf ini.
+Recording on this device|Merakam pada peranti ini
+up to 6 seconds|sehingga 6 saat
+Experimental and uncalibrated. A teacher decides whether a letter is correct.|Percubaan dan belum ditentukur. Guru yang menentukan sama ada sebutan huruf itu betul.
+Clear|Jelas
+Possible confusion|Mungkin tertukar
+Unclear|Tidak pasti
+Not checked|Tidak disemak
+IQRA heard this letter more strongly than the letter it is often confused with.|IQRA mendengar huruf ini lebih jelas daripada huruf yang sering tertukar dengannya.
+This may have sounded closer to another letter. Listen to the example and try again.|Sebutan ini mungkin lebih hampir kepada huruf lain. Dengar contoh dan cuba lagi.
+IQRA could not tell. Record again, closer to the microphone, saying the letter once.|IQRA tidak dapat memastikan. Rakam semula lebih dekat dengan mikrofon dan sebut huruf itu sekali.
+IQRA cannot check this letter yet. Compare your recording with the example.|IQRA belum dapat menyemak huruf ini. Bandingkan rakaman anda dengan contoh.
+Possibly heard as|Mungkin kedengaran seperti
+Practise the difference|Latih perbezaannya
+Keep practising. Clear here does not confirm correct makhraj.|Teruskan berlatih. "Jelas" di sini tidak mengesahkan makhraj yang betul.
+Example|Contoh
+Your recording|Rakaman anda
+Practise this letter in an ayah|Latih huruf ini dalam ayat
+Letters to practise|Huruf untuk dilatih
+These words contain letters that learners often confuse. Practising them may help.|Perkataan ini mengandungi huruf yang sering tertukar. Melatihnya mungkin membantu.
+The letter model is unavailable.|Model huruf tidak tersedia.
+Say one letter: keep the recording under 6 seconds.|Sebut satu huruf: pastikan rakaman kurang daripada 6 saat.
+Fathah|Fathah
+Kasrah|Kasrah
+Dammah|Dammah
 No matching example in the practice surahs.|Tiada contoh sepadan dalam surah latihan.
 Mouth and throat cavity|Rongga mulut dan tekak
 Throat|Tekak

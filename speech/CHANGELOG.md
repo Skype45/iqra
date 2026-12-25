@@ -1,5 +1,20 @@
 # Speech service changelog
 
+## 1.4.0 — Letter check for adult learners (2026-12-25)
+
+- `tajwid-rules-v2`: the confusable table adds the substitutions Malay-speaking learners are commonly reported to make (ث→س, ذ→ز, ظ→ز/ذ, ض→د, ط→ت, خ→ك/ح, غ→ر). They are kept apart from the spec pairs and flagged as unconfirmed by a teacher. On the 35 references, the expected letter wins 172/175 (v1: 139/140).
+- New `speech/letter.py` (`letter-peak-v1`) and `POST /letter`: one drill syllable against its competitors. States are clear / possible_confusion / unclear / unsupported. Provisional thresholds, `calibrated: false`, harakah not checked. ض is reported unsupported because the model prefers د even for experts.
+- New detector `letter_check` (experimental) in coverage.json.
+- Letter clips in the data kit:
+  - `letter_<name>_<harakah>_take<n>.wav` session files;
+  - manifest column `item` (`letter:<name>:<harakah>`, with no surah or ayah);
+  - validator rules;
+  - blind sheets showing the prompt;
+  - letter progress in `session status`;
+  - consent v2, without which letter clips are refused.
+- New `python -m speech.evaluate_letters [--probe]`. The probe on 110 expert syllables gave 73 clear, 31 unclear, 1 false alarm and 5 unsupported.
+- 10 new tests (102 in total).
+
 ## Phase 6 (part 2): segment measurements (2026-12-25, no service change)
 
 - New `speech/tajwid.py` (`tajwid-rules-v1`): expected mad letters and types (ṭabīʿī, muttaṣil, munfaṣil, lāzim, ʿāriḍ, dropped before waṣl), confusable letters, and the alignment spelling, read from the Uthmani marks.

@@ -4,7 +4,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 API_VERSION = '1'
-SERVICE_VERSION = '1.3.1'
+SERVICE_VERSION = '1.4.0'
 
 
 class ApiWarning(BaseModel):
@@ -152,6 +152,34 @@ class ScanResponse(BaseModel):
     candidates: list[ScanCandidate]
     scope: dict[str, Any]
     check: CheckResponse | None = Field(None, description='Check result when one assessable ayah matched clearly')
+    warnings: list[ApiWarning]
+
+
+class LetterCompetitor(BaseModel):
+    letter: str
+    peak: float = Field(description='Peak log-posterior of this letter in the clip (natural log)')
+    evidence: float = Field(description='Expected-letter peak minus this peak; positive favours the expected letter')
+
+
+class LetterResponse(BaseModel):
+    api_version: str = API_VERSION
+    request_id: str
+    status: Literal['clear', 'possible_confusion', 'unclear', 'unsupported']
+    reason: Literal['competitor_stronger', 'too_close', 'letter_not_heard', 'no_competitor',
+                    'model_unreliable'] | None
+    calibrated: bool = Field(False, description='Always false until teacher-labelled letter clips set the thresholds')
+    letter: str
+    harakah: Literal['fathah', 'kasrah', 'dammah']
+    prompt: str
+    harakah_checked: bool = Field(description='False: the vowel is not assessed, only the consonant')
+    competitor: str | None = Field(description='Strongest competing letter, when one is defined')
+    evidence: float | None = Field(description='Expected minus strongest competitor; uncalibrated')
+    competitors: list[LetterCompetitor]
+    strongest_other: str | None = Field(description='Research only: strongest other consonant in the clip')
+    thresholds: dict[str, Any]
+    message: str
+    model_version: str
+    audio_quality: AudioQuality
     warnings: list[ApiWarning]
 
 

@@ -24,7 +24,7 @@ from pathlib import Path
 
 import soundfile as sf
 
-from speech import quran
+from speech import letter, quran
 
 ROOT = Path(__file__).parent/'dataset'
 COLUMNS = ['file', 'speaker_id', 'surah', 'ayah', 'riwayah', 'reciter', 'source', 'license', 'split', 'label',
@@ -33,7 +33,9 @@ COLUMNS = ['file', 'speaker_id', 'surah', 'ayah', 'riwayah', 'reciter', 'source'
 # sha256: checksum of the file. consent: yes is required for participant rows. word_position: 1-based
 # expected word a teacher's finding refers to (teachers mark words, not milliseconds). severity: jali
 # (clear error, may change meaning) or khafi (subtle), optional, incorrect rows only. notes: free text.
-EXTRA = ['sha256', 'consent', 'word_position', 'severity', 'notes']
+# item: empty for ayah recordings; letter:<name>:<harakah> for a single-letter drill clip (speech.letter),
+# which has no surah/ayah, uses expected_phoneme for the letter and observed_phoneme for what was heard.
+EXTRA = ['sha256', 'consent', 'word_position', 'severity', 'notes', 'item']
 SEVERITY = ('jali', 'khafi')
 RIWAYAH = "Hafs 'an 'Asim"
 SPLITS = ('train', 'validation', 'test')
@@ -142,7 +144,17 @@ def validate(root, rows, columns=COLUMNS, audio=True):
         elif kind(row) == 'participant' and not name.replace('\\', '/').startswith('participants/'):
             report('error', row, 'misplaced_participant', 'Participant rows must point under participants/.')
         surah, ayah = _int(row['surah']), _int(row['ayah'])
-        if not surah or not 1 <= surah <= len(surahs) or not ayah or not 1 <= ayah <= len(surahs[surah-1]):
+        drill = letter.parse_item(row['item'])
+        if row['item'] and not drill:
+            report('error', row, 'invalid_item', f"item must be empty or letter:<name>:<harakah> (got {row['item']!r}).")
+        elif drill:
+            if row['surah'] or row['ayah'] or row['word_position']:
+                report('error', row, 'letter_with_ayah', 'Letter clips have no surah, ayah or word_position.')
+            if row['expected_phoneme'] and row['expected_phoneme'] != drill[0]:
+                report('error', row, 'expected_phoneme', f'expected_phoneme must be {drill[0]} for {row["item"]}.')
+            if kind(row) == 'reference':
+                report('error', row, 'letter_reference', 'Letter clips are participant recordings.')
+        elif not surah or not 1 <= surah <= len(surahs) or not ayah or not 1 <= ayah <= len(surahs[surah-1]):
             report('error', row, 'invalid_ayah', f"No ayah {row['surah']}:{row['ayah']} in the Tanzil text.")
         if row['riwayah'] != RIWAYAH:
             report('warning', row, 'riwayah', f"Riwayah is '{row['riwayah']}', expected {RIWAYAH}.")
@@ -187,7 +199,7 @@ def validate(root, rows, columns=COLUMNS, audio=True):
             report('error', row, 'segment_bounds', 'Give both start_ms and end_ms, or neither.')
         elif start and not (_int(start) is not None and _int(end) is not None and 0 <= _int(start) < _int(end)):
             report('error', row, 'segment_bounds', 'Need integer 0 <= start_ms < end_ms.')
-        if row['word_position']:
+        if row['word_position'] and not drill:
             position = _int(row['word_position'])
             try:
                 count = len(quran.ayah(f'{surah:03d}{ayah:03d}')['words']) if surah and ayah else 0

@@ -56,3 +56,7 @@ If a mistake fits two types, choose the one you would correct first. A mistake t
 ## Questions
 
 Ask the researcher about how to fill in the sheet, not about what IQRA found. If you change your mind about a recording after returning the sheet, tell the researcher; you will get a new sheet and your new answer replaces the old one.
+
+## Letter clips
+
+Some clips are a single letter with a harakah (the sheet shows, for example, ثَ instead of an ayah). Label them as described in [letter_protocol.md](letter_protocol.md#teacher-sheet): judge the letter, write the letter you actually heard in `observed_phoneme` when it was another letter, and leave `word_position` empty.

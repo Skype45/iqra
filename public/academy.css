@@ -238,3 +238,10 @@
 
 .grid.quickAccess{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:620px){.grid.quickAccess button{flex-direction:column;justify-content:center;text-align:center}.grid.quickAccess button>svg{display:none}.grid.quickAccess i{margin:0}}
+.letterCheck{margin:14px 0;padding:14px;border-radius:16px;background:var(--wash)}
+.letterCheck h4{margin:0 0 6px}
+.letterCheck[data-status=possible_confusion]{outline:2px solid var(--accent,currentColor);outline-offset:-2px}
+.letterCheck b[lang=ar]{font:24px/1.4 Amiri,serif}
+.letterCheck .compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}
+.letterCheck audio{width:100%}
+.serviceEvidence b[lang=ar]{font:22px/1.4 Amiri,serif}

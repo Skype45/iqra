@@ -11,6 +11,10 @@ the dataset folder); labels are typed into the CSV (Excel or LibreOffice, saved 
 
 One sheet row per clip. For several errors in one clip, copy the row once per error. Leave
 label empty to skip a clip for now. See docs/data-collection/annotation_guide.md.
+
+Letter drill clips (manifest item letter:<name>:<harakah>) show the prompted letter with its harakah
+in place of the ayah. For them the teacher writes the letter actually heard in observed_phoneme
+when it differs, and never a word_position.
 """
 import argparse
 import csv
@@ -21,7 +25,7 @@ import time
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from speech import manifest, quran
+from speech import letter, manifest, quran
 
 SHEET = ['file', 'ayah_id', 'ayah_text', 'words', 'label', 'error_type', 'word_position', 'severity', 'start_ms',
          'end_ms', 'expected_phoneme', 'observed_phoneme', 'notes']
@@ -29,6 +33,15 @@ SHEET = ['file', 'ayah_id', 'ayah_text', 'words', 'label', 'error_type', 'word_p
 
 def ayah_id(row):
     return f"{int(row['surah']):03d}{int(row['ayah']):03d}"
+
+
+def shown(row):
+    """(id, Arabic text, numbered words) shown for a clip: the ayah, or the prompted letter."""
+    drill = letter.parse_item(row['item'])
+    if drill:
+        return row['item'], letter.prompt(*drill), ''
+    verse = quran.ayah(ayah_id(row))
+    return ayah_id(row), verse['text'], ' '.join(f'{i}:{w}' for i, w in enumerate(verse['words'], 1))
 
 
 def participant_clips(rows):
@@ -52,15 +65,14 @@ def export(root, reviewer, include_reviewed=False, seed=None):
     first = {r['file']: r for r in rows}
     entries = []
     for name in clips:
-        verse = quran.ayah(ayah_id(first[name]))
-        words = ' '.join(f'{i}:{w}' for i, w in enumerate(verse['words'], 1))
-        entries.append(dict(file=name, ayah_id=ayah_id(first[name]), ayah_text=verse['text'], words=words))
+        item, text, words = shown(first[name])
+        entries.append(dict(file=name, ayah_id=item, ayah_text=text, words=words))
     with open(path, 'w', encoding='utf-8-sig', newline='') as f:  # BOM so Excel shows Arabic correctly
         writer = csv.DictWriter(f, fieldnames=SHEET)
         writer.writeheader()
         writer.writerows(entries)
     items = '\n'.join(
-        f'<li><p><b>{n}.</b> <code>{html.escape(e["file"])}</code> · ayah {e["ayah_id"]}</p>'
+        f'<li><p><b>{n}.</b> <code>{html.escape(e["file"])}</code> · {html.escape(e["ayah_id"])}</p>'
         f'<p class="ar" lang="ar" dir="rtl">{html.escape(e["ayah_text"])}</p>'
         f'<p class="ar" lang="ar" dir="rtl">{html.escape(e["words"])}</p>'
         f'<audio controls preload="none" src="../{html.escape(e["file"])}"></audio></li>'
@@ -104,8 +116,13 @@ def import_sheet(root, path, reviewer, write=True):
             errors.append(f"line {line}: error_type, word_position and severity only belong to incorrect rows")
         if entry.get('severity') and entry['severity'] not in manifest.SEVERITY:
             errors.append(f"line {line}: severity must be jali or khafi (or empty)")
-        words = len(quran.ayah(ayah_id(clips[name][0]))['words'])
-        if entry.get('word_position') and not (entry['word_position'].isdigit()
+        drill = letter.parse_item(clips[name][0]['item'])
+        words = 0 if drill else len(quran.ayah(ayah_id(clips[name][0]))['words'])
+        if drill and entry.get('word_position'):
+            errors.append(f'line {line}: letter clips have no word_position')
+        elif drill and entry.get('expected_phoneme', '') not in ('', drill[0]):
+            errors.append(f'line {line}: expected_phoneme for this clip is {drill[0]}')
+        elif entry.get('word_position') and not (entry['word_position'].isdigit()
                                                and 1 <= int(entry['word_position']) <= words):
             errors.append(f'line {line}: word_position must be 1 to {words}')
         if bool(entry.get('start_ms')) != bool(entry.get('end_ms')) or (
@@ -131,7 +148,9 @@ def import_sheet(root, path, reviewer, write=True):
             row.update(label=entry['label'], error_type=entry.get('error_type', ''),
                        word_position=entry.get('word_position', ''), severity=entry.get('severity', ''),
                        start_ms=entry.get('start_ms', ''),
-                       end_ms=entry.get('end_ms', ''), expected_phoneme=entry.get('expected_phoneme', ''),
+                       end_ms=entry.get('end_ms', ''),
+                       expected_phoneme=entry.get('expected_phoneme', '') or (drill[0] if (drill := letter.parse_item(
+                           base['item'])) else ''),
                        observed_phoneme=entry.get('observed_phoneme', ''), reviewer_id=reviewer,
                        review_status='reviewed',
                        notes='; '.join(ingest_notes + ([entry['notes']] if entry.get('notes') else [])))

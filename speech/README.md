@@ -130,7 +130,7 @@ Limits: these are correct, complete, studio-quality recitations by expert recite
 
 [tajwid.py](tajwid.py) reads the expected context from the Uthmani marks:
 - **Mad letters and their type:** ṭabīʿī, muttaṣil, munfaṣil, lāzim, ʿāriḍ before the stop, and mads dropped before hamzat al-waṣl.
-- **Confusable letters:** the spec's pairs ḥā/hā, ʿayn/hamza, qāf/kāf and ṣād/sīn.
+- **Confusable letters:** the spec's pairs ḥā/hā, ʿayn/hamza, qāf/kāf and ṣād/sīn, plus (from `tajwid-rules-v2`) the substitutions Malay-speaking learners are commonly reported to make: ث→س, ذ→ز, ظ→ز/ذ, ض→د, ط→ت, خ→ك/ح, غ→ر. The learner pairs are a hypothesis until teachers confirm them (`LEARNER_PAIRS_CONFIRMED = False`).
 - **Alignment spelling:** alef wasla and the dagger alef are spelled as alef; a final dotless yā' after kasra is spelled as yā'.
 
 Silah after hā' al-kināyah is only flagged, and other riwayat are ignored. A teacher should check the rules before they are used beyond Al-Fatihah.
@@ -148,7 +148,7 @@ Forced alignment places every expected letter somewhere, even one that was not s
 | Natural mad (ṭabīʿī), ratio | median 1.56, range 1.07–2.62 (n=50) |
 | Mad lāzim (ٱلضَّآلِّينَ), ratio | 15.6–19.5 (n=5); longer than every natural mad in its recording 5/5 |
 | Mad ʿāriḍ, ratio | 1.2–22 (n=35): the reciter's choice of 2, 4 or 6 counts |
-| Letter evidence, expected letter wins | 139/140; the one false alarm is Al-Minshawi, ʿayn in عَلَيْهِمْ |
+| Letter evidence, expected letter wins | v1 pairs: 139/140; the one false alarm is Al-Minshawi, ʿayn in عَلَيْهِمْ. v2 pairs: 172/175; the other two false alarms are ḍād heard as dāl (ٱلْمَغْضُوبِ) |
 | Shortened-mad probe (middle half of one natural mad cut out, scored against the other reciters) | 50/50 edited mads measured shorter; AUC 0.965 against unedited recordings |
 
 **Limits:**
@@ -157,3 +157,35 @@ Forced alignment places every expected letter somewhere, even one that was not s
 - The letter evidence comes from a general Arabic model, not a Quran phoneme model, and has not seen a single real substitution.
 
 `python -m speech.experiment` includes both measurements as the methods `mad` and `letters`, so they are calibrated on validation and tested on held-out speakers once teacher labels exist.
+
+## Letter check (experimental, Learn drills)
+
+`POST /letter` (Laravel: `POST /speech/letter`) checks **one letter with one harakah**, as recorded in the Learn page's Practice tab. The form fields are `audio` (WAV, up to 6 s), `letter_index` (0–28, in the order of `speech.letter.ALPHABET`) and `harakah` (fathah, kasrah or dammah). [letter.py](letter.py) runs the clip through the wav2vec2 Arabic CTC model and compares the peak log-posterior of the expected letter with each competitor from `tajwid.CONFUSABLE`:
+
+| Status | Meaning (provisional thresholds: margin 2.0, floor −2.5 nats) |
+|---|---|
+| `clear` | The expected letter is clearly stronger than every competitor. |
+| `possible_confusion` | A competitor is clearly stronger. The response names it. |
+| `unclear` | Too close to call (`too_close`), or neither letter was heard strongly (`letter_not_heard`). |
+| `unsupported` | No competitor is defined (`no_competitor`), or the model is known to fail on the letter (`model_unreliable`: ض, where the model prefers د even for experts). |
+
+- The response always has `calibrated: false` and `harakah_checked: false`, plus warnings: uncalibrated, harakah not checked, and `pair_unconfirmed` for learner-hypothesis pairs.
+- The app shows the check only when coverage lists `letter_check` as experimental and the letter has a reliable pair.
+- The wording is tentative ("may have sounded closer to…"). Results show both letters' articulation tips, the example and the learner's recording side by side, and practice ayat that contain the letter.
+- Words flagged by an ayah check link back to the drills for the confusable letters they contain.
+
+`python -m speech.evaluate_letters --probe` cuts every drillable letter that has a short vowel out of the reference recitations (with one letter of context each side, from the forced alignment) and checks it. On 2026-12-25, with 110 correct expert syllables from the 35 Al-Fatihah references:
+
+| Status | Count |
+|---|---|
+| clear | 73 |
+| unclear | 31 (most often ʿayn, hā' and dhāl) |
+| possible_confusion (false alarm) | 1 (ghayn heard as rā') |
+| unsupported (ḍād) | 5 |
+
+**Limits:**
+- These are expert syllables cut from continuous recitation, not isolated learner syllables.
+- Al-Fatihah has no ث, خ or ظ, so the probe does not cover them.
+- No real substitution has been tested.
+
+`python -m speech.evaluate_letters` evaluates teacher-labelled letter clips from the letter pilot ([docs/data-collection/letter_protocol.md](../docs/data-collection/letter_protocol.md)). It chooses a threshold on the validation speakers, applies it to the test speakers, and reports the provisional states against the teacher's label. Until both splits have correct and incorrect clips, it reports `insufficient_labels`.

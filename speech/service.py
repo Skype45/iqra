@@ -8,8 +8,9 @@ import base64
 import os
 import numpy as np
 import wave
-from speech import acoustic, arabic, asr, coverage, quran, schema
+from speech import acoustic, arabic, asr, coverage, letter, quran, schema
 from speech import scan as scanner
+from speech import tajwid
 from speech.asr import load, model_id
 from speech.acoustic import compare
 from speech.audio import AudioError, load as load_audio
@@ -304,6 +305,51 @@ def scan_audio(audio: UploadFile = File(..., description="WAV, 0.1-30 s, up to 5
                 transcript=transcript, candidates=shown,
                 scope=dict(ayat=len(scanner.index()[0]), assessable=coverage.ayah_ids()),
                 check=result, warnings=warnings)
+
+
+LETTER_MESSAGES = {
+    "clear": "IQRA heard this letter more strongly than the letter it is often confused with.",
+    "possible_confusion": "This may have sounded closer to another letter. Listen to the example and try again.",
+    "unclear": "IQRA could not tell. Record again, closer to the microphone, saying the letter once.",
+    "unsupported": "IQRA cannot check this letter yet. Compare your recording with the example.",
+}
+
+
+@app.post("/letter", response_model=schema.LetterResponse, responses=ERRORS)
+def check_letter(audio: UploadFile = File(..., description="WAV, 0.1-6 s, one letter with its harakah"),
+                 letter_index: int = Form(..., ge=0, le=28, description="Index in speech.letter.ALPHABET"),
+                 harakah: str = Form(..., description="fathah, kasrah or dammah")):
+    """Experimental single-letter check: the expected letter against its common substitutes.
+    Uncalibrated; the harakah is not assessed."""
+    request_id = uuid4().hex
+    if harakah not in letter.HARAKAT:
+        fail(400, "invalid_harakah", "Harakah must be fathah, kasrah or dammah.", request_id)
+    signal, quality = uploaded(audio, request_id)
+    if quality.get("trimmed_duration_ms", 0) > 6000:
+        fail(422, "too_long", "Say one letter: keep the recording under 6 seconds.", request_id)
+    char = letter.ALPHABET[letter_index]
+    try:
+        with busy(request_id):
+            result = letter.analyse(char, harakah, signal)
+    except (OSError, RuntimeError, ImportError) as error:
+        logging.warning("Letter model unavailable: %s", type(error).__name__)
+        fail(503, "letter_model_unavailable", "The letter model is unavailable.", request_id)
+    warnings = [dict(code="letter_check_uncalibrated",
+                     message="Experimental: thresholds are not calibrated on teacher-labelled recordings. "
+                             "A teacher decides whether a letter is correct."),
+                dict(code="harakah_not_checked", message="Only the letter is compared; the vowel is not assessed.")]
+    if char in tajwid.LEARNER_PAIRS and not tajwid.LEARNER_PAIRS_CONFIRMED:
+        warnings.append(dict(code="pair_unconfirmed",
+                             message="This letter pair is a teaching hypothesis a teacher has not yet confirmed."))
+    if result["reason"] == "model_unreliable":
+        warnings.append(dict(code="model_unreliable", message=letter.UNRELIABLE[char]))
+    warnings += [dict(code=issue, message=NOTICES[issue]) for issue in quality["issues"]]
+    return dict(request_id=request_id, status=result["status"], reason=result["reason"], calibrated=False,
+                letter=char, harakah=harakah, prompt=result["prompt"], harakah_checked=False,
+                competitor=result["competitor"], evidence=result["evidence"], competitors=result["competitors"],
+                strongest_other=result["strongest_other"], thresholds=result["thresholds"],
+                message=LETTER_MESSAGES[result["status"]], model_version=f"{MODEL_VERSION}+{letter.VERSION}",
+                audio_quality=quality, warnings=warnings)
 
 
 @app.post("/evaluate")

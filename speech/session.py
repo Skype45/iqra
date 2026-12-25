@@ -12,7 +12,9 @@ Each speaker is assigned to train, validation or test when registered, before an
 tuning, and never moves. Assignment keeps the shares close to 60/20/20 within each optional
 group (for example an age band or experience level), so the splits stay comparable.
 
-Session files must be named <ayah_id>_take<n>.wav (or .mp3/.flac), e.g. 001002_take1.wav. Ingest
+Session files must be named <ayah_id>_take<n>.wav (or .mp3/.flac), e.g. 001002_take1.wav, or for
+a letter drill letter_<name>_<harakah>_take<n>.wav, e.g. letter_tha_fathah_take1.wav (names in
+speech.letter.NAMES; see docs/data-collection/letter_protocol.md). Ingest
 keeps the original under participants/<id>/original/, derives a mono 16 kHz PCM16 WAV (resampled,
 not trimmed), reports audio-quality problems and adds manifest rows with label=unknown and
 review_status=unreviewed for blind teacher review (speech.annotate).
@@ -28,14 +30,16 @@ from pathlib import Path
 
 import soundfile as sf
 
-from speech import coverage, manifest, quran
+from speech import coverage, letter, manifest, quran
 from speech.audio import AudioError, load
 from speech.import_references import derive
 
 SPLIT_SHARES = dict(train=.6, validation=.2, test=.2)
 PILOT = dict(speakers=20, ayat=7, takes=3)  # spec 03: 20 x 7 x 3 = 420 clips
+LETTER_PILOT = dict(speakers=20, letters=29, harakat=3, takes=1)  # 87 clips, about 10 minutes per speaker
 FIELDS = ['speaker_id', 'split', 'group', 'consent_date', 'consent_version', 'withdrawn', 'registered']
 NAME = re.compile(r'^(\d{6})_take(\d+)\.(wav|mp3|flac)$', re.IGNORECASE)
+LETTER_NAME = re.compile(r'^letter_([a-z]+)_(fathah|kasrah|dammah)_take(\d+)\.(wav|mp3|flac)$', re.IGNORECASE)
 
 
 def registry(root):
@@ -66,7 +70,7 @@ def assign_split(speakers, group=''):
                                                 -list(SPLIT_SHARES).index(split)))
 
 
-def add_speaker(root, consent_date, consent_version='v1', group=''):
+def add_speaker(root, consent_date, consent_version='v2', group=''):
     if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', consent_date or ''):
         raise ValueError('consent date must be YYYY-MM-DD (the date the consent form was signed)')
     speakers = registry(root)
@@ -96,18 +100,31 @@ def ingest(root, speaker_id, folder, elicitation='natural', session_date=None):
     report = dict(imported=[], unchanged=[], skipped=[], quality=[])
     session_date = session_date or time.strftime('%Y-%m-%d')
     for source in sorted(folder.iterdir()):
-        match = NAME.match(source.name)
-        if not match:
+        match, drill = NAME.match(source.name), LETTER_NAME.match(source.name)
+        if not match and not drill:
             if source.is_file():
-                report['skipped'].append((source.name, 'name must be <ayah_id>_take<n>.wav'))
+                report['skipped'].append((source.name, 'name must be <ayah_id>_take<n>.wav or '
+                                                       'letter_<name>_<harakah>_take<n>.wav'))
             continue
-        ayah, take = match.group(1), int(match.group(2))
-        try:
-            quran.ayah(ayah)
-        except (KeyError, ValueError):
-            report['skipped'].append((source.name, 'no such ayah'))
-            continue
-        relative = f'participants/{speaker_id}/{ayah}_take{take}.wav'
+        if drill:
+            name, harakah, take = drill.group(1).lower(), drill.group(2).lower(), int(drill.group(3))
+            if name not in letter.NAMES:
+                report['skipped'].append((source.name, 'unknown letter name; use one of ' + ' '.join(letter.NAMES)))
+                continue
+            if speaker['consent_version'] == 'v1':
+                report['skipped'].append((source.name, 'consent v1 does not cover letter recordings; '
+                                                       'the participant must sign v2 first'))
+                continue
+            ayah = None
+            relative = f'participants/{speaker_id}/letter_{name}_{harakah}_take{take}.wav'
+        else:
+            ayah, take = match.group(1), int(match.group(2))
+            try:
+                quran.ayah(ayah)
+            except (KeyError, ValueError):
+                report['skipped'].append((source.name, 'no such ayah'))
+                continue
+            relative = f'participants/{speaker_id}/{ayah}_take{take}.wav'
         original = root/'participants'/speaker_id/'original'/source.name
         derived = root/relative
         existing = next((r for r in rows if r['file'] == relative), None)
@@ -132,15 +149,19 @@ def ingest(root, speaker_id, folder, elicitation='natural', session_date=None):
             notes += [f'quality:{issue}' for issue in quality['issues']]
         except AudioError as error:
             notes.append(f'quality:{error.code}')
-        if ayah not in assessable:
+        if ayah and ayah not in assessable:
             notes.append('outside assessment coverage')
         report['quality'] += [(relative, n) for n in notes if n.startswith('quality:')]
         row = {c: '' for c in manifest.COLUMNS + manifest.EXTRA}
-        row.update(file=relative, speaker_id=speaker_id, surah=str(int(ayah[:3])), ayah=str(int(ayah[3:])),
-                   riwayah=manifest.RIWAYAH, source=f'IQRA pilot session {session_date}; elicitation={elicitation}',
+        row.update(riwayah=manifest.RIWAYAH, source=f'IQRA pilot session {session_date}; elicitation={elicitation}',
                    license=f"consented research use (consent {speaker['consent_version']})", split=speaker['split'],
-                   label='unknown', waqaf_context='waqaf', review_status='unreviewed',
+                   file=relative, speaker_id=speaker_id, label='unknown', review_status='unreviewed',
                    sha256=manifest.sha256(derived), consent='yes', notes='; '.join(notes))
+        if ayah:
+            row.update(surah=str(int(ayah[:3])), ayah=str(int(ayah[3:])), waqaf_context='waqaf')
+        else:
+            char = letter.ALPHABET[letter.NAMES.index(name)]
+            row.update(item=letter.item(char, harakah), expected_phoneme=char, waqaf_context='unknown')
         rows.append(row)
         report['imported'].append(relative)
     manifest.save(path, rows, columns)
@@ -179,10 +200,10 @@ def status(root):
     root = Path(root)
     speakers = [s for s in registry(root) if s['withdrawn'] != 'yes']
     _, rows = manifest.load(root/'manifest.csv') if (root/'manifest.csv').is_file() else ([], [])
-    clips = defaultdict(list)
+    clips, letter_clips = defaultdict(list), defaultdict(list)
     for row in rows:
         if row['split'] != 'reference':
-            clips[row['file']].append(row)
+            (letter_clips if row['item'] else clips)[row['file']].append(row)
     per_split = {}
     for split in SPLIT_SHARES:
         group = [g for g in clips.values() if g[0]['split'] == split]
@@ -194,8 +215,15 @@ def status(root):
                                 double_reviewed=sum(n for k, n in reviewers.items() if k >= 2))
     target = PILOT['speakers']*PILOT['ayat']*PILOT['takes']
     ready = all(per_split[s]['correct'] and per_split[s]['incorrect'] for s in ('validation', 'test'))
+    letter_target = LETTER_PILOT['speakers']*LETTER_PILOT['letters']*LETTER_PILOT['harakat']*LETTER_PILOT['takes']
+    letter_labels = Counter(manifest.clip_label(g) for g in letter_clips.values())
+    letters = dict(clips=len(letter_clips), pilot_target=dict(LETTER_PILOT, clips=letter_target),
+                   speakers=len({g[0]['speaker_id'] for g in letter_clips.values()}),
+                   correct=letter_labels['correct'], incorrect=letter_labels['incorrect'],
+                   unknown=letter_labels['unknown'],
+                   per_letter=dict(sorted(Counter(g[0]['item'].split(':')[1] for g in letter_clips.values()).items())))
     return dict(speakers=len(speakers), withdrawn=sum(s['withdrawn'] == 'yes' for s in registry(root)),
-                clips=len(clips), pilot_target=dict(PILOT, clips=target), splits=per_split,
+                clips=len(clips), pilot_target=dict(PILOT, clips=target), splits=per_split, letters=letters,
                 per_ayah=dict(sorted(Counter(f"{int(g[0]['surah']):03d}{int(g[0]['ayah']):03d}"
                                              for g in clips.values()).items())),
                 experiment_ready=ready)
@@ -207,7 +235,7 @@ def main(argv=None):
     sub = parser.add_subparsers(dest='command', required=True)
     add = sub.add_parser('add', help='Register a pseudonymous speaker and assign a split')
     add.add_argument('--consent-date', required=True)
-    add.add_argument('--consent-version', default='v1')
+    add.add_argument('--consent-version', default='v2', help='v2 covers letter recordings')
     add.add_argument('--group', default='', help='Optional balancing group, e.g. an age band')
     take = sub.add_parser('ingest', help="Import a speaker's session folder")
     take.add_argument('--speaker', required=True)
@@ -249,6 +277,9 @@ def main(argv=None):
             for split, v in s['splits'].items():
                 print(f'  {split:10}', ', '.join(f'{k} {n}' for k, n in v.items()))
             print('  per ayah:', s['per_ayah'] or 'none')
+            v = s['letters']
+            print(f"letter clips {v['clips']} / {v['pilot_target']['clips']} from {v['speakers']} speakers: "
+                  f"correct {v['correct']}, incorrect {v['incorrect']}, unknown {v['unknown']}")
             print('experiment can report numbers:', 'yes' if s['experiment_ready'] else
                   'no (validation and test each need teacher-labelled correct and incorrect clips)')
     except ValueError as error:

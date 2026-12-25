@@ -15,6 +15,7 @@ Kami sedang menguji sama ada sebuah program komputer dapat membantu pelajar meng
 
 - Membaca setiap satu daripada 7 ayat Al-Fatihah, satu demi satu, sebanyak tiga kali setiap ayat, di dalam bilik yang senyap. Masa yang diambil kira-kira [20] minit.
 - Membaca seperti biasa. Kesilapan adalah dijangka dan berguna untuk kajian ini; anda tidak akan ditegur atau dinilai semasa sesi.
+- Menyebut 29 huruf hijaiyah, setiap satu dengan tiga baris (contohnya "tha", "thi", "thu"), satu rakaman pendek bagi setiap sebutan. Masa yang diambil kira-kira [10] minit.
 - [Pilihan, hanya jika anda bersetuju: membaca beberapa ayat dengan kesilapan yang kami terangkan kepada anda. Rakaman ini disimpan berasingan daripada bacaan biasa anda.]
 
 ## Apakah yang berlaku kepada rakaman saya?
@@ -52,7 +53,7 @@ Data peribadi dikendalikan di bawah Akta Perlindungan Data Peribadi 2010 [dan da
 Sila tandakan setiap kotak.
 
 - ☐ Saya telah membaca (atau dibacakan) maklumat di atas dan berpeluang bertanya soalan.
-- ☐ Saya bersetuju dirakam semasa membaca Surah Al-Fatihah.
+- ☐ Saya bersetuju dirakam semasa membaca Surah Al-Fatihah dan menyebut huruf hijaiyah.
 - ☐ Saya faham rakaman saya akan didengar oleh pasukan penyelidik dan tidak lebih daripada [bilangan] orang guru al-Quran, di bawah kod dan bukan nama saya.
 - ☐ Saya faham rakaman saya tidak akan dimuat naik kepada syarikat luar atau perkhidmatan dalam talian.
 - ☐ Saya faham saya boleh berhenti pada bila-bila masa, dan boleh menarik balik rakaman saya sehingga [tarikh] tanpa memberi sebab.
@@ -68,4 +69,4 @@ Sila tandakan setiap kotak.
 | Nama dan tandatangan ibu bapa/penjaga (jika bawah 18 tahun) | |
 | Nama dan tandatangan penyelidik | |
 
-Versi borang persetujuan: v1 ([tarikh]). Penyelidik merekodkan versi ini dengan `--consent-version v1`.
+Versi borang persetujuan: v2 ([tarikh]); v2 menambah rakaman huruf. Penyelidik merekodkan versi ini dengan `--consent-version v2`.
