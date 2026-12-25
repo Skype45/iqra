@@ -1,4 +1,4 @@
-const cacheName='iqra-shell-v38'
+const cacheName='iqra-shell-v39'
 const files=['/language.js','/study-sky.svg','/academy.js','/assessment.js','/academy.css','/recall.css','/recall.js','/words.js','/pages.js','/corner.svg','/tabler-LICENSE.txt','/app-state.js','/quran-reader.js','/page-renderer.js','/speech-practice.js','/recitation-service.js','/microphone-settings.js','/app-startup.js','/account.js','/study-goals.js','/memorization-review.js','/daily-progress.js','/guided-lessons.js','/daily-flashcards.js','/quran-quiz.js','/garden-achievements.js','/install.js','/appearance.js','/journey.js','/dashboard.js','/studio.js','/motion.js','/theme.css','/sky.svg','/arabic-pattern.jpg','/AmiriQuran.ttf','/quran-data','/manifest.webmanifest','/iqra-192.png','/iqra-512.png']
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(cacheName)

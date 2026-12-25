@@ -206,6 +206,7 @@ async function checkLetter(button,index,vowel){
    if(letterJob!==job||!panel.isConnected)return
    save('letterChecks',[...get('letterChecks',[]),{date:day(),letter:index,vowel,status:result.status,competitor:result.competitor||null}].slice(-300))
    panel.innerHTML=letterResult(result,index,vowel)
+   if($('letterFocus'))$('letterFocus').innerHTML=letterFocus()
    status.textContent='Experimental and uncalibrated. A teacher decides whether a letter is correct.'
  }catch(error){
    if(letterJob===job)status.textContent=error.message
@@ -261,4 +262,109 @@ function practiseLetter(index){
  go('Learn')
  openFoundations()
  showFoundation(3,index,0)
+}
+
+// ---- Learn path: letters to practise, the letter in Quran words, then a whole ayah in Check.
+// Letters from experimental letter checks and from words flagged in recent ayah checks. Prompts, not a diagnosis.
+function practiceLetters(){
+ const found=new Map()
+ const add=(i,key)=>{if(i<0)return;const row=found.get(i)||{confusions:0,competitor:null,words:0};row[key]++;found.set(i,row);return row}
+ const latest=new Map()
+ for(const c of get('letterChecks',[]))latest.set(c.letter,c)
+ for(const c of latest.values())if(c.status==='possible_confusion')add(c.letter,'confusions').competitor=c.competitor
+ for(const score of get('scores',[]).slice(-20)){
+   const words=Object.values(score.errors||{}).map(e=>e?.expected).filter(Boolean)
+   for(const i of lettersToPractise(words))add(i,'words')
+ }
+ return [...found].sort((a,b)=>b[1].confusions-a[1].confusions||b[1].words-a[1].words).slice(0,6)
+}
+function letterFocus(){
+ const letters=practiceLetters()
+ if(!letters.length)return `<article class="letterFocus"><h3>Letters to practise</h3>
+ <p>Nothing yet. Start with the letter drills, or check an ayah: letters from words to review will appear here.</p></article>`
+ return `<article class="letterFocus"><h3>Letters to practise</h3>
+ <p>From your experimental letter checks and words to review in Check. A teacher decides what needs correcting.</p>
+ <ul>${letters.map(([i,r])=>`<li><b lang="ar">${alphabet[i]}</b> <span>${letterNames[i]}</span>
+ ${r.confusions?`<small>Possible confusion${r.competitor?` with <bdi lang="ar">${esc(r.competitor)}</bdi>`:''}</small>`:''}
+ ${r.words?`<small>In ${r.words} words to review</small>`:''}
+ <span class="row"><button onclick="openFoundations();showFoundation(3,${i},0)">Drill</button><button onclick="showWords(${i})">Words</button>
+ <button onclick="checkFocusAyah(${i})">Check an ayah</button></span></li>`).join('')}</ul></article>`
+}
+// The letter the path is about: the top letter to practise, else the letter open in the lessons.
+function focusLetter(){
+ return practiceLetters()[0]?.[0]??get('foundation',{}).index??0
+}
+function checkFocusAyah(index=focusLetter()){
+ const ayah=ayatWithLetter(alphabet[index],1)[0]
+ if(ayah)checkAyahWithLetter(...ayah)
+ else go('Check')
+}
+// Quran words from the practice ayat that contain the letter, with their word audio.
+function wordsWithLetter(letter,limit=8){
+ const forms=letter==='ا'||letter==='ء'?['ء','أ','إ','ؤ','ئ']:[letter]
+ const seen=new Set(),found=[]
+ for(const {id:n} of practiceSurahs())for(let i=1;i<=Q.text[n-1].length;i++){
+   learnVerse(n,i).split(' ').forEach((word,k)=>{
+     const key=norm(word)
+     if(found.length>=limit||seen.has(key)||!forms.some(f=>word.includes(f)))return
+     seen.add(key)
+     found.push({word,n,i,k,src:wordSource(n+':'+i,k)})
+   })
+ }
+ return found
+}
+function markLetter(word,letter){
+ const forms=letter==='ا'||letter==='ء'?'ءأإؤئ':letter
+ return [...esc(word)].map(ch=>forms.includes(ch)?`<mark>${ch}</mark>`:ch).join('')
+}
+function showWords(index=focusLetter(),pick=0){
+ learnMode('words')
+ const letter=alphabet[index],words=wordsWithLetter(letter),word=words[pick]
+ $('games').innerHTML=`<article class="academy wordPractice"><div class="studyBanner"><small>Step 2 · Words</small>
+ <h2><bdi lang="ar">${letter}</bdi> <span translate="no">${letterNames[index]}</span> <span>in Quran words</span></h2></div>
+ <p>${hints[index]}</p>
+ ${word?`<section class="soundCard"><div class="glyph" lang="ar" dir="rtl">${markLetter(word.word,letter)}</div><div>
+ <strong>${esc(Q.chapters[word.n-1].tr)} ${word.n}:${word.i}</strong>
+ <p>Listen to the reciter, record yourself, then play both back and compare.</p>
+ <div class="compare"><div><small>Reciter</small><audio id="wordSample" controls preload="none" src="${esc(word.src)}"></audio></div>
+ <div><small>Your recording</small><audio id="wordPlayback" controls hidden></audio></div></div>
+ <button id="wordCapture" onclick="recordWord()">${icon('Check')} Record word</button>
+ <p role="status" id="wordStatus">Recordings stay on this device. Words are not checked automatically.</p>
+ <button onclick="checkAyahWithLetter(${word.n},${word.i})">Next: check this ayah →</button></div></section>
+ <div class="wordChoices" dir="rtl">${words.map((w,k)=>`<button lang="ar" aria-pressed="${k===pick}" onclick="showWords(${index},${k})">${esc(w.word)}</button>`).join('')}</div>`
+ :'<p>No word with this letter in the practice surahs.</p>'}
+ <h3 class="letterHeading">Choose a letter</h3>
+ <div class="letters" dir="rtl">${[...alphabet].map((l,k)=>`<button lang="ar" aria-label="${letterNames[k]}" aria-pressed="${k===index}" onclick="showWords(${k})">${l}</button>`).join('')}</div></article>`
+}
+async function recordWord(){
+ if(capture){if(capture.state==='recording')capture.stop();return}
+ const btn=$('wordCapture'),status=$('wordStatus'),playback=$('wordPlayback')
+ btn.disabled=true
+ stopRecording()
+ $('wordSample')?.pause?.()
+ let stream
+ try{
+   stream=await navigator.mediaDevices.getUserMedia({audio:true})
+   if(!btn.isConnected){stream.getTracks().forEach(t=>t.stop());return}
+   const recorder=capture=new MediaRecorder(stream),chunks=[]
+   recorder.ondataavailable=e=>chunks.push(e.data)
+   recorder.onstop=()=>{
+     stream.getTracks().forEach(t=>t.stop())
+     capture=null
+     captureBlob=new Blob(chunks,{type:recorder.mimeType})
+     clip=URL.createObjectURL(captureBlob)
+     playback.src=clip
+     playback.hidden=false
+     btn.textContent='Record again'
+     status.textContent='Play both recordings and compare the highlighted letter.'
+   }
+   recorder.start()
+   btn.textContent='Stop'
+   status.textContent='Recording on this device · up to 6 seconds'
+   setTimeout(()=>{if(recorder.state==='recording')recorder.stop()},6000)
+ }catch{
+   stream?.getTracks().forEach(t=>t.stop())
+   capture=null
+   status.textContent='Recording unavailable. Check microphone permission and use HTTPS or localhost.'
+ }finally{btn.disabled=false}
 }

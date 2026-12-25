@@ -18,7 +18,7 @@ const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[
 const labels = {Check:'Check',Progress:'Learning Progress'}
 function go(p){
  stopRecording()
- if(page==='Learn')stopLearn()
+ stopLearn()
  stopWord()
  document.body.classList.remove('reading')
  if(document.getElementById('audio')) document.getElementById('audio').onended=null

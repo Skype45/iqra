@@ -2,6 +2,18 @@
 
 Speech-service changes are listed in [speech/CHANGELOG.md](../speech/CHANGELOG.md).
 
+## Learn becomes the pronunciation path to the recitation check (2026-12-25)
+
+Learn now serves IQRA's main purpose, checking recitation accuracy. It leads from letters to a checked ayah:
+
+1. **Letters:** makhraj lessons and the experimental letter check (unchanged).
+2. **Words:** a letter inside Quran words from the practice ayat, with the letter highlighted. The learner plays the reciter's word audio, records, and compares the two side by side. Words are not checked automatically, so no new unvalidated claim is made.
+3. **Ayah:** opens Check on a practice ayah that contains the letter (assessable ayat first).
+
+- **Letters to practise:** a panel built from the latest experimental letter checks (possible confusions) and from words flagged in the last 20 Check attempts. Each letter links to its drill, its words and an ayah to check. It is worded as a prompt, and a teacher decides.
+- **Moved to Hafazan, nothing deleted:** Flashcards, Daily quiz, Path, the daily reflection and the sound toggle are now in the "Memorise and understand" section, below Murajaah. The Home "Daily quiz" mission opens Hafazan.
+- Malay translations for all new strings; service worker cache `iqra-shell-v39`.
+
 ## Letter check for adult learners (2026-12-25)
 
 IQRA's learners are adults learning on their own: first the letters, then recitation. This release builds the letter-first path. Its accuracy is not yet validated.

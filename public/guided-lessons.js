@@ -20,21 +20,33 @@ function listenAyah(n,i){
 function stopLearn(){
  $('learnAudio')?.pause?.()
 }
+// Learn is the pronunciation path that leads to the recitation check: letters, then the letter in
+// Quran words, then a whole ayah in Check. Memorisation and meaning activities live on Hafazan.
 function learnPage(){
+ return `<article class="learnBar learnPath"><small>Pronunciation path</small>
+ <h2>From letters to recitation</h2>
+ <div class="learnActions">
+ <button id="foundationTab" onclick="openFoundations()">${icon('Read')}<span><b>1 · Letters</b><small>Makhraj and sound</small></span></button>
+ <button id="wordsTab" onclick="showWords()">${icon('Listen')}<span><b>2 · Words</b><small>The letter in Quran words</small></span></button>
+ <button id="ayahStep" onclick="checkFocusAyah()">${icon('Check')}<span><b>3 · Ayah</b><small>Check your recitation</small></span></button></div></article>
+ <div id="letterFocus">${letterFocus()}</div>
+ <div id="foundationPanel">${foundations()}</div>
+ <div id="games" hidden></div>`
+}
+// Flashcards, quiz, lesson path and the daily reflection, shown on the Hafazan page.
+function memoryActivities(){
  const k=dailyIndex(),surahs=practiceSurahs()
  const n=surahs[k%surahs.length].id,i=1+Math.floor(k/surahs.length)%Q.text[n-1].length
- return `<article class="learnBar">
- <div class="learnActions"><button id="foundationTab" onclick="openFoundations()">${icon('Read')}Lessons</button>
- <button id="cardsTab" onclick="startCards()">${icon('Hafazan')}Flashcards</button>
+ return `<section class="memoryActivities"><h3>Memorise and understand</h3>
+ <div class="learnActions"><button id="cardsTab" onclick="startCards()">${icon('Hafazan')}Flashcards</button>
  <button id="quizTab" onclick="showGame()">${icon('Learn')}Daily quiz</button>
- <button id="trailTab" aria-label="Lesson path" onclick="showTrail()">${icon('Progress')}Path</button></div></article>
- <div id="foundationPanel">${foundations()}</div>
- <div id="games"></div>
+ <button id="trailTab" aria-label="Lesson path" onclick="showTrail()">${icon('Progress')}Path</button></div>
+ <div id="games" hidden></div>
  <button id="tones" aria-pressed="${get('learnSounds',true)}" onclick="toggleTones(this)">Sounds ${get('learnSounds',true)?'on':'off'}</button>
  <article><small>Daily reflection · ${esc(Q.chapters[n-1].tr)} ${n}:${i}</small>
  <div class="arabic" lang="ar" dir="rtl">${esc(learnVerse(n,i))}</div>
  <p>${esc(learnMeaning(n,i))}</p>
- <button onclick="jump(${n},${i})">Read in context</button></article>${reviewPanel()}`
+ <button onclick="jump(${n},${i})">Read in context</button></article></section>`
 }
 function trailScores(){
  return Object.fromEntries(Object.entries(get('lessonStars',{})).filter(([id])=>isPracticeSurah(Number(id))))
@@ -169,11 +181,12 @@ function learnMode(cards){
  stopLearn()
  stopRecording()
  $('sample')?.pause?.()
- $('foundationPanel').hidden=cards!=='lessons'
+ const panel=document.getElementById('foundationPanel')
+ if(panel)panel.hidden=cards!=='lessons'
  $('games').hidden=cards==='lessons'
- $('foundationTab').setAttribute('aria-pressed',cards==='lessons')
- window.scrollTo(0,0)
- $('trailTab').setAttribute('aria-pressed',cards==='trail')
- $('quizTab').setAttribute('aria-pressed',cards===false)
- $('cardsTab').setAttribute('aria-pressed',cards===true)
+ for(const [id,mode] of [['foundationTab','lessons'],['wordsTab','words'],['trailTab','trail'],['quizTab',false],['cardsTab',true]]){
+   document.getElementById(id)?.setAttribute('aria-pressed',cards===mode)
+ }
+ if(page==='Learn')window.scrollTo(0,0)
+ else $('games').scrollIntoView?.({block:'start'})
 }

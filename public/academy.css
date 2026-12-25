@@ -245,3 +245,22 @@
 .letterCheck .compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}
 .letterCheck audio{width:100%}
 .serviceEvidence b[lang=ar]{font:22px/1.4 Amiri,serif}
+/* Learn: pronunciation path (letters -> words -> ayah) */
+#content .learnPath{padding:14px}
+.learnPath h2{margin:2px 0 10px}
+.learnPath .learnActions{grid-template-columns:repeat(3,minmax(0,1fr))}
+.learnPath .learnActions button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;text-align:center}
+.learnPath .learnActions span{display:grid;gap:2px}
+.learnPath .learnActions small{font-weight:400;opacity:.8}
+.letterFocus ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.letterFocus li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px;border-radius:14px;background:var(--wash)}
+.letterFocus li b[lang=ar]{font:28px/1.2 Amiri,serif;min-width:34px;text-align:center}
+.letterFocus li .row{margin:0 0 0 auto;display:flex;flex-wrap:wrap;gap:6px}
+.wordPractice .glyph mark{background:none;color:var(--accent,#0b7a6d);text-decoration:underline 3px}
+.wordPractice .compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}
+.wordPractice audio{width:100%}
+.wordChoices{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.wordChoices button{font:22px/1.6 Amiri,serif}
+.memoryActivities{margin-top:18px}
+.memoryActivities>.learnActions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.learnPath .learnActions button:not([aria-pressed]){background:transparent;border-color:transparent;color:inherit}

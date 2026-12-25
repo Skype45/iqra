@@ -418,6 +418,31 @@ Say one letter: keep the recording under 6 seconds.|Sebut satu huruf: pastikan r
 Fathah|Fathah
 Kasrah|Kasrah
 Dammah|Dammah
+Pronunciation path|Laluan sebutan
+From letters to recitation|Daripada huruf kepada bacaan
+Letters|Huruf
+Makhraj and sound|Makhraj dan bunyi
+Words|Perkataan
+The letter in Quran words|Huruf dalam perkataan al-Quran
+Ayah|Ayat
+Check your recitation|Semak bacaan anda
+Memorise and understand|Hafal dan fahami
+Nothing yet. Start with the letter drills, or check an ayah: letters from words to review will appear here.|Belum ada. Mulakan dengan latihan huruf, atau semak satu ayat: huruf daripada perkataan untuk disemak akan dipaparkan di sini.
+From your experimental letter checks and words to review in Check. A teacher decides what needs correcting.|Daripada semakan huruf percubaan anda dan perkataan untuk disemak dalam Semak. Guru yang menentukan apa yang perlu diperbetulkan.
+Possible confusion with|Mungkin tertukar dengan
+In # words to review|Dalam # perkataan untuk disemak
+Drill|Latih
+Check an ayah|Semak satu ayat
+Step #|Langkah #
+in Quran words|dalam perkataan al-Quran
+Listen to the reciter, record yourself, then play both back and compare.|Dengar bacaan qari, rakam suara anda, kemudian mainkan kedua-duanya dan bandingkan.
+Record word|Rakam perkataan
+Recordings stay on this device. Words are not checked automatically.|Rakaman kekal pada peranti ini. Perkataan tidak disemak secara automatik.
+Next: check this ayah →|Seterusnya: semak ayat ini →
+No word with this letter in the practice surahs.|Tiada perkataan dengan huruf ini dalam surah latihan.
+Play both recordings and compare the highlighted letter.|Mainkan kedua-dua rakaman dan bandingkan huruf yang ditandakan.
+Record again|Rakam semula
+Recording unavailable. Check microphone permission and use HTTPS or localhost.|Rakaman tidak tersedia. Semak kebenaran mikrofon dan gunakan HTTPS atau localhost.
 No matching example in the practice surahs.|Tiada contoh sepadan dalam surah latihan.
 Mouth and throat cavity|Rongga mulut dan tekak
 Throat|Tekak

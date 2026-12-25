@@ -43,7 +43,7 @@ async function main(){
      await send('Runtime.evaluate',{expression:process.env.IQRA_DARK?"setAppearance('dark')":"setAppearance('white')"})
      await send('Emulation.setDeviceMetricsOverride',{width,height:800,deviceScaleFactor:1,mobile:width===360})
      for(const screen of ['Learn','Hafazan','Check','Cards','Quiz']){
-       const open=screen==='Cards'?"go('Learn');startCards()":screen==='Quiz'?"go('Learn');showGame()":`go('${screen}')`
+       const open=screen==='Cards'?"go('Hafazan');startCards()":screen==='Quiz'?"go('Hafazan');showGame()":`go('${screen}')`
        await send('Runtime.evaluate',{expression:open+';document.fonts.ready',awaitPromise:true})
        await new Promise(r=>setTimeout(r,600))
        const {data}=await send('Page.captureScreenshot',{format:'png'})
@@ -117,6 +117,10 @@ async function main(){
    widths[p]=document.documentElement.scrollWidth
  }
  go('Learn');showFoundation(1,17,2);showFoundation(2,17);showFoundation(3,17)
+ showWords(3)
+ widths.Words=document.documentElement.scrollWidth
+ check(document.querySelector('.wordPractice mark'),'word practice highlights the letter')
+ go('Hafazan')
  $('cardsTab').click()
  widths.Cards=document.documentElement.scrollWidth
  const first=document.querySelector('.verseFace .arabic').textContent
@@ -178,7 +182,7 @@ async function main(){
  console.log(result.result.value)
  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]})
  const reduced=await send('Runtime.evaluate',{expression:`(()=>{
-   go('Learn')
+   go('Hafazan')
    $('games').hidden=false
    $('games').innerHTML=quizFeedback(true,puzzle.answer,puzzle)
    return document.querySelector('.quizBadge').getAnimations({subtree:true}).length===0

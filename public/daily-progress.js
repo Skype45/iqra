@@ -23,6 +23,6 @@ function todayPanel(){
  const focus=goal().focus
  return `<div class="dailyLinks">
  <button onclick="${['missionStart(\'read\')','nextRecall()','go(\'Check\')','missionStart(\'translation\')','go(\'Progress\')'][focus]}">${icon('Read')}${purposes[focus]}</button>
- <button onclick="go('Learn');showGame()">${icon('Hafazan')}Daily quiz · ${quiz.date===day()?quiz.answers.length:0}/5</button>
+ <button onclick="go('Hafazan');showGame()">${icon('Hafazan')}Daily quiz · ${quiz.date===day()?quiz.answers.length:0}/5</button>
  <button onclick="nextRecall()">${icon('Progress')}${count?count+' due for review':'Practise Hafazan'}</button></div>`
 }

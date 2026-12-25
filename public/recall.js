@@ -17,7 +17,7 @@ function openRecall(){
  <div class="pickRow">${memorizing?'':testPicker()}
  <label class="recPick" id="ayahPicker"><span>${memorizing?'Ayah to memorize':'What to recite'}</span><select id="scope" onchange="$('verse').value=this.value||1;choose(false)"></select></label></div>
  <select id="verse" hidden aria-label="Current ayah"></select>
- ${memorizing?memoryCard()+ '<div id="murajaah">'+reviewPanel()+'</div>':recitationCard()}<div id="challenge"></div><div id="goalMeter"></div></div></div>`
+ ${memorizing?memoryCard()+ '<div id="murajaah">'+reviewPanel()+'</div>':recitationCard()}<div id="challenge"></div><div id="goalMeter"></div>${memorizing?memoryActivities():''}</div></div>`
  choose()
 }
 function memoryCard(){
