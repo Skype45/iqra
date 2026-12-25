@@ -1,1 +1,6 @@
-file,speaker_id,surah,ayah,label,error_type,split,start_seconds,end_seconds,context,consent
+file,speaker_id,surah,ayah,riwayah,reciter,source,license,split,label,error_type,start_ms,end_ms,expected_phoneme,observed_phoneme,waqaf_context,reviewer_id,review_status,sha256,consent
+reference/001002/Al-Hussary.wav,Al-Hussary,1,2,Hafs 'an 'Asim,Al-Hussary,https://everyayah.com/data/Husary_128kbps/,unverified,reference,unknown,,,,,,unknown,,unreviewed,,
+participants/p01/001002_take1.wav,p01,1,2,Hafs 'an 'Asim,,IQRA pilot recording session 1,consented research use,train,correct,,,,,,waqaf,t01,reviewed,,yes
+participants/p02/001002_take1.wav,p02,1,2,Hafs 'an 'Asim,,IQRA pilot recording session 1,consented research use,validation,incorrect,mad,850,1400,aa,a,waqaf,t01,reviewed,,yes
+participants/p02/001002_take1.wav,p02,1,2,Hafs 'an 'Asim,,IQRA pilot recording session 1,consented research use,validation,incorrect,substitution,2100,2500,ḥ,h,waqaf,t01,reviewed,,yes
+participants/p03/001005_take2.wav,p03,1,5,Hafs 'an 'Asim,,IQRA pilot recording session 1,consented research use,test,unknown,,,,,,waqaf,,unreviewed,,yes

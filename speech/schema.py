@@ -4,7 +4,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 API_VERSION = '1'
-SERVICE_VERSION = '1.3.0'
+SERVICE_VERSION = '1.3.1'
 
 
 class ApiWarning(BaseModel):

@@ -1,5 +1,17 @@
 # Speech service changelog
 
+## 1.3.1 — Phase 5: dataset and experiment tooling (2026-12-25)
+
+- New `speech/manifest.py`: the spec's manifest columns (plus `sha256`, `consent`), loading, atomic saving and `python -m speech.manifest` validation. It checks schema, Tanzil ayat, segment bounds, checksums, corrupt, missing, unlisted and duplicate audio, speakers in more than one split, consent, reviewers and label disagreement. Error types are versioned as `error-types-v1`. `metadata.example.csv` now uses the spec columns.
+- New `speech/import_references.py`: imports references from EveryAyah or a local folder. Originals are kept unchanged; the derived mono 16 kHz PCM16 WAV is not trimmed; a sidecar records licence and checksums; manifest rows get `label=unknown`, `review_status=unreviewed`. Re-runs are idempotent.
+- New `speech/features.py`: waveform, STFT, log-Mel, MFCC (identical to the service, tested), deltas, energy and an unvalidated pitch estimate, with a recorded configuration and a cache keyed by checksum and version.
+- New `speech/visualize.py`: labelled PNGs for real recordings, including the DTW cost matrix and path (same cost as the service, tested).
+- New `speech/experiment.py`: STT-only vs MFCC+DTW vs hybrid on held-out speakers. Thresholds come from validation only. Reports precision, recall, F1, false-positive rate, rejection rate, latency, recall per error type and ASR WER/CER, or `insufficient_labels`. Each run records the git commit, manifest checksum and configuration. `--reference-spread` measures ayah discrimination across reciters.
+- `calibrate.py` reads the new manifest.
+- Service: with local references imported, `/check` uses the fixed local library. `/health` adds `local_references_unverified_license` when local sidecars have no verified licence.
+- Demonstration on 35 imported Al-Fatihah references (5 reciters): the same ayah by another reciter was closer than any other ayah for only 28/35 (median distance 3.31 vs 3.46). No participant recordings or teacher labels exist, so the experiment reports `insufficient_labels`.
+- New `requirements-research.txt` (matplotlib, pinned). 22 new tests (76 in total).
+
 ## 1.3.0 — Phase 4: Scan (2026-12-25)
 
 - New `POST /scan`: identifies the recited ayah among the 164 practice ayat from the ASR transcript and returns `status` (`match`, `ambiguous`, `no_match`), `reason`, `needs_confirmation`, ranked `candidates` (with `assessable` and canonical text), `scope` and a `scan_text_only` warning. A clear match on an assessable ayah embeds the ordinary check result, reusing the same transcript (one ASR pass).

@@ -52,6 +52,11 @@ def _sidecar(path):
         return {}
 
 
+def local_licenses(ayah):
+    """Licence strings of the local references the service would use for this ayah."""
+    return [str(_sidecar(path).get('license', 'unverified')) for path in local_files(ayah)[:MAX_REFERENCES]]
+
+
 @lru_cache(maxsize=35)
 def online(ayah, directory):
     url = f'https://everyayah.com/data/{directory}/{ayah}.mp3'

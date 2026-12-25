@@ -186,6 +186,15 @@ class TestEndpoints(unittest.TestCase):
         self.assertFalse(body['asr']['loaded'])
         self.assertFalse(body['busy'])
 
+    def test_health_reports_unverified_local_licences(self):
+        from unittest import mock
+        with mock.patch('speech.service.local_files', return_value=['x.wav']), \
+                mock.patch('speech.service.local_licenses', return_value=['unverified']):
+            self.assertIn('local_references_unverified_license', client.get('/health').json()['issues'])
+        with mock.patch('speech.service.local_files', return_value=['x.wav']), \
+                mock.patch('speech.service.local_licenses', return_value=['permission letter 2027-01']):
+            self.assertNotIn('local_references_unverified_license', client.get('/health').json()['issues'])
+
     def test_coverage(self):
         body = client.get('/coverage').json()
         self.assertEqual(body['ayah_ids'], [f'001{a:03d}' for a in range(1, 8)])

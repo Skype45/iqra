@@ -114,7 +114,7 @@
     {
       "id": "acoustic_distance",
       "status": "uncalibrated",
-      "note": "MFCC-13 + banded DTW against reference reciters. Descriptive only; no threshold has been validated against teacher labels."
+      "note": "MFCC-13 + banded DTW against reference reciters. Descriptive only; no threshold has been validated against teacher labels. Across 35 Al-Fatihah references (5 reciters), the same ayah by another reciter was closer than any other ayah for only 28/35 (median 3.31 vs 3.46): the distance mostly reflects voice and style."
     },
     {
       "id": "transcript",

@@ -2,6 +2,15 @@
 
 Speech-service changes are listed in [speech/CHANGELOG.md](../speech/CHANGELOG.md).
 
+## Phase 5 — Dataset and experiment tooling (2026-12-25)
+
+- Offline research tooling in speech/ (no app or UI changes): manifest validator with the spec columns, reference import with checksums, feature extraction, labelled plots and an experiment runner. Details in [speech/CHANGELOG.md](../speech/CHANGELOG.md) 1.3.1 and the speech README section "Dataset and experiments".
+- New [dataset_card.md](../dataset_card.md) and [model_card.md](../model_card.md) at the project root.
+- The speech service now compares against 35 locally imported Al-Fatihah references (licence unverified) instead of downloading them at request time.
+- Gate status: **open.** The spec requires a demonstration on real, authorized learner audio. No consented participant recordings or teacher labels exist yet, so the STT / DTW / hybrid comparison reports `insufficient_labels`. The reference-only demonstration shows the acoustic distance barely separates ayat across reciters (28/35), which supports keeping it uncalibrated.
+
+Rollback: `git revert` the Phase 5 commit and delete speech/dataset/ (gitignored) to return to downloaded references.
+
 ## Phase 4 — Scan: identify any practice ayah (2026-12-25)
 
 - Check page: new test type "Scan · identify any ayah". The learner recites without choosing an ayah; `POST /speech/scan` (routes/speech.php, same validation, error mapping and 10-per-minute throttle as `/speech/check`) returns the identified ayah or a choice list.

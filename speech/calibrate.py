@@ -1,11 +1,17 @@
-"""Offline exploratory thresholds for expert-labelled, single-ayah recordings."""
-import csv
+"""Offline exploratory per-ayah DTW thresholds for expert-labelled Al-Fatihah recordings.
+
+    python -m speech.calibrate     # reads speech/dataset/manifest.csv (see speech/manifest.py)
+
+speech.experiment compares STT, DTW and hybrid on the same split with one threshold per method;
+this script keeps the earlier per-ayah DTW view. Thresholds are exploratory and never applied in the app.
+"""
 import json
 import os
 from collections import defaultdict
 
 from speech.samples import ROOT, decode, samples
 from speech.acoustic import compare
+from speech import manifest
 
 
 def metrics(rows, threshold):
@@ -41,33 +47,34 @@ def main():
     root = (ROOT/'dataset').resolve()
     speakers, groups, refs = {}, defaultdict(lambda:defaultdict(list)), {}
     rejected = total = 0
-    with (root/'metadata.csv').open(encoding='utf-8-sig') as f:
-        for row in csv.DictReader(f):
-            speaker, split = row['speaker_id'].strip(), row['split']
-            if not speaker or split not in ('train','validation','test') or speakers.setdefault(speaker,split)!=split:
-                raise ValueError('Missing speaker, invalid split or speaker leakage')
-            if row['consent']!='yes' or split=='train':
-                continue
-            label, context = row['label'], row['context']
-            ayah = int(row['ayah'])
-            path = (root/row['file']).resolve()
-            if (row['surah']!='1' or not 1<=ayah<=7 or label not in ('correct','incorrect')
-                    or context!='waqaf' or not path.is_relative_to(root/'participants')):
-                raise ValueError('Expected labelled Al-Fatihah waqaf sample under participants/')
-            if ayah not in refs:
-                refs[ayah] = list(samples(f'001{ayah:03d}'))
-                if not refs[ayah]:
-                    raise ValueError(f'Missing local references for ayah {ayah}')
-            total += 1
-            if not path.is_file():
-                raise FileNotFoundError(path)
-            try:
-                audio = decode(path)
-            except (RuntimeError, ValueError):
-                rejected += 1
-                continue
-            distance = compare(audio,refs[ayah])['distance']
-            groups[ayah][split].append((distance,label=='incorrect'))
+    for row in manifest.load(root/'manifest.csv')[1]:
+        if row['split'] == 'reference':
+            continue
+        speaker, split = row['speaker_id'], row['split']
+        if not speaker or split not in ('train','validation','test') or speakers.setdefault(speaker,split)!=split:
+            raise ValueError('Missing speaker, invalid split or speaker leakage')
+        if row['consent']!='yes' or split=='train' or row['label'] not in ('correct','incorrect'):
+            continue
+        label, context = row['label'], row['waqaf_context']
+        ayah = int(row['ayah'])
+        path = (root/row['file']).resolve()
+        if (row['surah']!='1' or not 1<=ayah<=7 or context!='waqaf'
+                or not path.is_relative_to(root/'participants')):
+            raise ValueError('Expected labelled Al-Fatihah waqaf sample under participants/')
+        if ayah not in refs:
+            refs[ayah] = list(samples(f'001{ayah:03d}'))
+            if not refs[ayah]:
+                raise ValueError(f'Missing local references for ayah {ayah}')
+        total += 1
+        if not path.is_file():
+            raise FileNotFoundError(path)
+        try:
+            audio = decode(path)
+        except (RuntimeError, ValueError):
+            rejected += 1
+            continue
+        distance = compare(audio,refs[ayah])['distance']
+        groups[ayah][split].append((distance,label=='incorrect'))
     print(json.dumps(dict(ayahs={i:calibrate(g) for i,g in groups.items()},
                           rejected=rejected,total=total),indent=2))
 

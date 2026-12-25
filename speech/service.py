@@ -14,7 +14,7 @@ from speech.asr import load, model_id
 from speech.acoustic import compare
 from speech.audio import AudioError, load as load_audio
 from fastapi import FastAPI, File, HTTPException, UploadFile, Form
-from speech.samples import references as load_references, local_files, offline
+from speech.samples import references as load_references, local_files, local_licenses, offline
 from io import BytesIO
 import re
 import logging
@@ -135,6 +135,8 @@ def health():
         issues.append("asr_model_not_cached")
     if len(local) < len(coverage.ayah_ids()):
         issues.append("no_references" if offline() else "online_references_unverified_license")
+    if any(lic == "unverified" for a in local for lic in local_licenses(a)):
+        issues.append("local_references_unverified_license")
     return dict(status="degraded" if "no_references" in issues else "ok", model_version=MODEL_VERSION,
                 models=dict(acoustic=acoustic.VERSION, asr=model_id),
                 asr=dict(engine=asr.ENGINE, model_id=model_id, cached=cached, loaded=asr.loaded()),
