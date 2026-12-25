@@ -22,13 +22,14 @@ speech/dataset/
   reference/<ayah_id>/<reciter>.wav    derived mono 16 kHz PCM16, resampled only, not trimmed
   reference/<ayah_id>/<reciter>.json   reciter, source, licence, checksums of original and derived file
   reference/original/<reciter>/...     original downloads or copies, byte-for-byte
-  participants/<speaker>/...           consented learner recordings (none yet)
-  annotations/                         teacher annotation exports (none yet)
+  participants/<speaker>/...           consented learner recordings (none yet); originals in original/
+  annotations/                         blind teacher sheets and their returned copies (none yet)
+  speakers.csv                         pseudonymous registry: split, group, consent date/version, withdrawn
   cache/                               feature and transcript cache, keyed by checksum and version
   manifest.csv
 ```
 
-**Columns.** The manifest has the spec's columns: `file`, `speaker_id`, `surah`, `ayah`, `riwayah`, `reciter`, `source`, `license`, `split`, `label`, `error_type`, `start_ms`, `end_ms`, `expected_phoneme`, `observed_phoneme`, `waqaf_context`, `reviewer_id` and `review_status`. Two columns are added: `sha256` and `consent`. [speech/metadata.example.csv](speech/metadata.example.csv) is a sample.
+**Columns.** The manifest has the spec's columns: `file`, `speaker_id`, `surah`, `ayah`, `riwayah`, `reciter`, `source`, `license`, `split`, `label`, `error_type`, `start_ms`, `end_ms`, `expected_phoneme`, `observed_phoneme`, `waqaf_context`, `reviewer_id` and `review_status`. Added columns: `sha256`, `consent`, `word_position` (the 1-based word a teacher's finding refers to), `severity` (jali/khafi, optional) and `notes`. [speech/metadata.example.csv](speech/metadata.example.csv) is a sample.
 
 **Rows and labels.**
 - A recording with several errors gets one row per labelled segment.
@@ -49,6 +50,8 @@ speech/dataset/
 
 Near-duplicate audio (the same take re-encoded) is **not** detected yet.
 
+**Combined labels.** A recording's label combines its reviewers. A reviewer who answers `unknown` abstains. If the remaining reviewers disagree, the recording is `unknown`, so disputed clips never enter an evaluation.
+
 ## Current contents
 
 | Part | Count | Notes |
@@ -66,10 +69,14 @@ The live service now compares against these local files instead of downloading r
 
 ## Collection rules for participant data (not started)
 
+The kit is in [docs/data-collection/](docs/data-collection/README.md): consent template (English and Malay), recording protocol and annotation guide. The tools are `python -m speech.session` and `python -m speech.annotate`.
+
+
 - Recruit with informed consent, and use pseudonymous speaker IDs. Keep consent records outside the dataset.
-- Assign every speaker to train, validation or test **before** any tuning or augmentation, and never move a speaker between splits.
+- Assign every speaker to train, validation or test **before** any tuning or augmentation, and never move a speaker between splits. `speech.session add` does this at registration.
 - Record one ayah per clip, ending with waqaf, as WAV. Keep the original files; derived files go next to them.
-- Teacher labels: correct, incorrect with an error type and segment, or unknown. Keep natural variation and ambiguous cases. A second reviewer is recommended; disagreements are reported, not overwritten.
+- Teacher labels: correct, incorrect (with error type, word position and optional jali/khafi severity), or unknown. Keep natural variation and ambiguous cases. Reviewers label blind, without seeing IQRA output. A second independent reviewer is recommended; disagreements are reported, not overwritten.
+- Scripted errors (described to the participant) are tagged `elicitation=scripted` and kept out of evaluations unless explicitly included.
 - Restrict access to participant audio and encrypt it at rest. Agree retention and deletion rules with participants. Never upload participant audio to third parties without permission. That includes cloud speech recognition.
 - QDRC and QRFAM are candidate external datasets. Their access, licence and label suitability are not verified.
 

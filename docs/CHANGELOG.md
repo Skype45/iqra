@@ -2,6 +2,20 @@
 
 Speech-service changes are listed in [speech/CHANGELOG.md](../speech/CHANGELOG.md).
 
+## Phase 6 (part 1) — Data-collection kit (2026-12-25)
+
+Phase 6 (detectors, calibration, 23-surah assessment) needs teacher-labelled learner recordings, which do not exist yet. This part builds what is needed to collect them. Nothing in the app changes.
+
+- [docs/data-collection/](data-collection/README.md):
+  - researcher checklist;
+  - participant information and consent template in English and Malay (needs ethics-committee adaptation; the Malay text needs native review);
+  - recording protocol;
+  - teacher annotation guide with the error taxonomy and jali/khafi severity.
+- Tooling: `speech.session` (registry with splits fixed before recording, ingest, withdrawal, progress) and `speech.annotate` (blind sheets, validated import, two-reviewer agreement). Details in speech/CHANGELOG.md.
+- Gate status: **still open.** The next step is outside the code: ethics approval, recruiting participants, recording sessions and teacher labelling.
+
+Rollback: `git revert` this commit. The manifest columns added are optional, and older manifests still load.
+
 ## Phase 5 — Dataset and experiment tooling (2026-12-25)
 
 - Offline research tooling in speech/ (no app or UI changes): manifest validator with the spec columns, reference import with checksums, feature extraction, labelled plots and an experiment runner. Details in [speech/CHANGELOG.md](../speech/CHANGELOG.md) 1.3.1 and the speech README section "Dataset and experiments".

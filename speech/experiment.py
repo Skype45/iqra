@@ -327,6 +327,8 @@ def main(argv=None):
     parser.add_argument('--root', type=Path, default=manifest.ROOT)
     parser.add_argument('--methods', default=','.join(METHODS))
     parser.add_argument('--reference-spread', action='store_true')
+    parser.add_argument('--include-scripted', action='store_true',
+                        help='Also evaluate clips recorded with described (scripted) errors; default: natural only')
     parser.add_argument('--out', type=Path, default=OUT)
     args = parser.parse_args(argv)
     sys.stdout.reconfigure(encoding='utf-8')
@@ -368,7 +370,8 @@ def main(argv=None):
         return 0
     groups = defaultdict(list)
     for row in rows:
-        if row['split'] in ('validation', 'test') and row['consent'] == 'yes':
+        if row['split'] in ('validation', 'test') and row['consent'] == 'yes' and (
+                args.include_scripted or 'elicitation=scripted' not in row['source']):
             groups[row['file']].append(row)
     train = len({r['file'] for r in rows if r['split'] == 'train'})
     scorer = Scorer(args.root, methods, rows)
@@ -383,7 +386,7 @@ def main(argv=None):
                        wer=round(statistics.mean(c['wer'] for c in correct), 4) if correct else None,
                        cer=round(statistics.mean(c['cer'] for c in correct), 4) if correct else None,
                        note='folded text, teacher-labelled correct clips of validation and test')
-    config.update(methods=sorted(methods), train_clips_unused=train, references={a: [r for r, _ in v]
+    config.update(methods=sorted(methods), train_clips_unused=train, include_scripted=args.include_scripted, references={a: [r for r, _ in v]
                                                                                 for a, v in scorer.refs.items()})
     write_csv(run/'clips.csv', [{k: v for k, v in c.items()} for c in clips])
     write_csv(run/'summary.csv', [dict(method=r['method'], status=r['status'], threshold=r.get('threshold'),

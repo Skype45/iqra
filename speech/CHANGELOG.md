@@ -1,5 +1,13 @@
 # Speech service changelog
 
+## Phase 6 (part 1): data-collection tooling (2026-12-25, no service change)
+
+- New `speech/session.py`: pseudonymous speaker registry (speakers.csv, IDs only). Splits are assigned at registration (60/20/20, balanced within an optional group) and never move. `ingest` handles `<ayah_id>_take<n>` files, keeping originals, deriving untrimmed 16 kHz PCM16 WAV, reporting quality and adding unlabelled manifest rows. `withdraw --confirm` deletes audio, rows and cached features and transcripts. `status` reports progress toward the 420-clip pilot and experiment readiness.
+- New `speech/annotate.py`: blind teacher sheets (CSV plus HTML listening page, no IQRA output, shuffled per reviewer). Import validates against `error-types-v1` and writes nothing on any error. Agreement reports raw agreement, Cohen's kappa and error-type overlap.
+- Manifest: new columns `word_position`, `severity` (jali/khafi) and `notes`. A recording's label now combines reviewers: abstentions are ignored, and disagreement makes it `unknown`. Disagreement is detected per recording; one reviewer giving both labels is an error.
+- `experiment.py` evaluates natural recitation only unless `--include-scripted` is given.
+- 6 new tests (82 in total).
+
 ## 1.3.1 — Phase 5: dataset and experiment tooling (2026-12-25)
 
 - New `speech/manifest.py`: the spec's manifest columns (plus `sha256`, `consent`), loading, atomic saving and `python -m speech.manifest` validation. It checks schema, Tanzil ayat, segment bounds, checksums, corrupt, missing, unlisted and duplicate audio, speakers in more than one split, consent, reviewers and label disagreement. Error types are versioned as `error-types-v1`. `metadata.example.csv` now uses the spec columns.

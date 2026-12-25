@@ -30,7 +30,11 @@ ROOT = Path(__file__).parent/'dataset'
 COLUMNS = ['file', 'speaker_id', 'surah', 'ayah', 'riwayah', 'reciter', 'source', 'license', 'split', 'label',
            'error_type', 'start_ms', 'end_ms', 'expected_phoneme', 'observed_phoneme', 'waqaf_context',
            'reviewer_id', 'review_status']
-EXTRA = ['sha256', 'consent']  # checksum of the file; consent=yes is required for participant rows
+# sha256: checksum of the file. consent: yes is required for participant rows. word_position: 1-based
+# expected word a teacher's finding refers to (teachers mark words, not milliseconds). severity: jali
+# (clear error, may change meaning) or khafi (subtle), optional, incorrect rows only. notes: free text.
+EXTRA = ['sha256', 'consent', 'word_position', 'severity', 'notes']
+SEVERITY = ('jali', 'khafi')
 RIWAYAH = "Hafs 'an 'Asim"
 SPLITS = ('train', 'validation', 'test')
 LABELS = ('correct', 'incorrect', 'unknown')
@@ -85,12 +89,22 @@ def kind(row):
     return 'reference' if row['split'] == 'reference' else 'participant'
 
 
-def clip_label(rows):
-    """Recording-level label from its rows: incorrect if any segment is incorrect, correct only if all are."""
+def reviewer_label(rows):
+    """One reviewer's label for a recording: incorrect if any segment is, correct only if all are."""
     labels = {r['label'] for r in rows}
     if 'incorrect' in labels:
         return 'incorrect'
     return 'correct' if labels == {'correct'} else 'unknown'
+
+
+def clip_label(rows):
+    """Recording-level label over all reviewers. Reviewers who abstain (unknown) are ignored; if the
+    others disagree the recording stays unknown, so disputed clips never enter an evaluation."""
+    by_reviewer = defaultdict(list)
+    for row in rows:
+        by_reviewer[row['reviewer_id']].append(row)
+    votes = {reviewer_label(group) for group in by_reviewer.values()} - {'unknown'}
+    return votes.pop() if len(votes) == 1 else 'unknown'
 
 
 def _int(value):
@@ -114,7 +128,7 @@ def validate(root, rows, columns=COLUMNS, audio=True):
         report('error', None, 'missing_columns', 'Missing columns: ' + ', '.join(missing))
     surahs = quran.text()['text']
     checksums, durations, speaker_splits = {}, {}, defaultdict(set)
-    by_sha, segments = defaultdict(set), defaultdict(list)
+    by_sha = defaultdict(set)
     for row in rows:
         name = row['file']
         path = (root/name).resolve() if name else None
@@ -160,6 +174,8 @@ def validate(root, rows, columns=COLUMNS, audio=True):
             report('warning', row, 'missing_error_type', 'Incorrect row without error_type.')
         if row['error_type'] and row['error_type'] not in ERROR_TYPES:
             report('warning', row, 'error_type_taxonomy', f"'{row['error_type']}' is not in {TAXONOMY_VERSION}.")
+        if row['severity'] and (row['severity'] not in SEVERITY or row['label'] != 'incorrect'):
+            report('error', row, 'severity', 'severity is jali or khafi, on incorrect rows only.')
         if row['review_status'] not in REVIEW:
             report('error', row, 'invalid_review_status', f"review_status must be one of {', '.join(REVIEW)}.")
         elif row['review_status'] == 'reviewed' and not row['reviewer_id']:
@@ -171,7 +187,14 @@ def validate(root, rows, columns=COLUMNS, audio=True):
             report('error', row, 'segment_bounds', 'Give both start_ms and end_ms, or neither.')
         elif start and not (_int(start) is not None and _int(end) is not None and 0 <= _int(start) < _int(end)):
             report('error', row, 'segment_bounds', 'Need integer 0 <= start_ms < end_ms.')
-        segments[(name, start, end)].append(row)
+        if row['word_position']:
+            position = _int(row['word_position'])
+            try:
+                count = len(quran.ayah(f'{surah:03d}{ayah:03d}')['words']) if surah and ayah else 0
+            except KeyError:
+                count = 0
+            if position is None or not 1 <= position <= count:
+                report('error', row, 'word_position', f'word_position must be 1 to {count} for this ayah.')
         if not path or not audio:
             continue
         if not path.is_file():
@@ -203,11 +226,20 @@ def validate(root, rows, columns=COLUMNS, audio=True):
         if len(names) > 1:
             report('error', None, 'duplicate_audio', 'Identical audio in ' + ', '.join(sorted(names)))
     disagreements = 0
-    for (name, start, end), group in segments.items():
-        if len({r['label'] for r in group}) > 1:
+    recordings = defaultdict(lambda: defaultdict(list))
+    for row in rows:
+        if row['reviewer_id']:
+            recordings[row['file']][row['reviewer_id']].append(row)
+    for name, reviewers in recordings.items():
+        for reviewer, group in reviewers.items():
+            if {'correct', 'incorrect'} <= {r['label'] for r in group}:
+                report('error', group[0], 'contradictory_labels', f'{reviewer} labelled this clip both correct and incorrect.')
+        votes = {reviewer: reviewer_label(group) for reviewer, group in reviewers.items()}
+        if len(set(votes.values()) - {'unknown'}) > 1:
             disagreements += 1
-            reviewers = ', '.join(sorted({r['reviewer_id'] or '?' for r in group}))
-            report('warning', group[0], 'label_disagreement', f'Different labels for the same segment ({reviewers}).')
+            report('warning', next(iter(reviewers.values()))[0], 'label_disagreement',
+                   'Reviewers disagree: ' + ', '.join(f'{k} {v}' for k, v in sorted(votes.items()))
+                   + '. The clip counts as unknown until resolved.')
     if audio and root.is_dir():
         listed = {(root/r['file']).resolve() for r in rows if r['file']}
         for folder in ('reference', 'participants'):
