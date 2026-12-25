@@ -1,23 +1,67 @@
-"""Local Arabic ASR and optional expert-approved sound classifiers."""
+"""IQRA speech service: audio checks, uncalibrated acoustic comparison, local Arabic ASR
+and optional expert-approved sound classifiers. Results are descriptive learning aids."""
+from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
 from threading import Lock
+from uuid import uuid4
 import base64
 import os
 import numpy as np
 import wave
+from speech import acoustic, coverage, schema
 from speech.acoustic import compare
-from fastapi import FastAPI, HTTPException, UploadFile, Form
-from speech.samples import samples, decode
+from speech.audio import AudioError, load as load_audio
+from fastapi import FastAPI, File, HTTPException, UploadFile, Form
+from speech.samples import references as load_references, local_files, offline
 from io import BytesIO
 import re
 import logging
 from pydantic import BaseModel, Field
 
-app = FastAPI()
+app = FastAPI(title="IQRA speech service", version=schema.SERVICE_VERSION,
+              description="Experimental recitation evidence for learning. Not a substitute for a qualified teacher.")
 lock = Lock()
 model_id = os.getenv("IQRA_ASR", "jonatasgrosman/wav2vec2-large-xlsr-53-arabic")
 models = Path(__file__).parent / "validated"
+MODEL_VERSION = f"iqra-speech-{schema.SERVICE_VERSION}+{acoustic.VERSION}"
+BUSY_TIMEOUT = float(os.getenv("IQRA_BUSY_TIMEOUT", "60"))
+MAX_UPLOAD = 5_000_000
+TEMPO_RANGE = (.5, 2.0)
+ERRORS = {code: {"model": schema.ErrorResponse} for code in (400, 404, 413, 415, 422, 503)}
+NOTICES = {
+    "some_clipping": "Some samples are clipped; lower the input level.",
+    "low_snr": "Background noise is high relative to the voice (rough estimate).",
+    "very_short": "Very short recording after trimming.",
+}
+
+
+def fail(status, code, message, request_id, quality=None):
+    detail = dict(code=code, message=message, request_id=request_id)
+    if quality is not None:
+        detail["audio_quality"] = {**quality, "status": "retry"}
+    raise HTTPException(status, detail)
+
+
+@contextmanager
+def busy(request_id):
+    # One analysis at a time keeps RAM bounded on CPU-only machines.
+    if not lock.acquire(timeout=BUSY_TIMEOUT):
+        fail(503, "busy", "The speech service is busy. Retry shortly.", request_id)
+    try:
+        yield
+    finally:
+        lock.release()
+
+
+def asr_cached():
+    if Path(model_id).is_dir():
+        return True
+    try:
+        from huggingface_hub import try_to_load_from_cache
+        return isinstance(try_to_load_from_cache(model_id, "config.json"), str)
+    except (ImportError, ValueError, OSError):
+        return False
 
 
 class Clip(BaseModel):
@@ -79,40 +123,108 @@ def infer(audio, features=False):
         return processor.batch_decode(model(x).logits.argmax(-1))[0]
 
 
-def uploaded(file):
-    raw = file.file.read(5_000_001)
-    if len(raw)>5_000_000:
-        raise HTTPException(413, "Audio too large")
+def uploaded(file, request_id):
+    raw = file.file.read(MAX_UPLOAD + 1)
+    if len(raw) > MAX_UPLOAD:
+        fail(413, "too_large", "Audio is larger than 5 MB.", request_id)
+    if not raw:
+        fail(422, "empty", "The uploaded audio is empty.", request_id)
     try:
-        return decode(BytesIO(raw), wav_only=True)
-    except (ValueError, RuntimeError, OSError):
-        raise HTTPException(422, "Use a clear WAV recording of 0.1 to 30 seconds.")
+        return load_audio(BytesIO(raw), ("WAV",))
+    except AudioError as error:
+        fail(error.status, error.code, error.message, request_id, error.quality)
 
 
-@app.post("/check")
-def check(audio: UploadFile, ayah: str = Form(...), reference: UploadFile | None = None,
-          transcribe: bool = Form(False)):
-    if not re.fullmatch(r'00100[1-7]', ayah):
-        raise HTTPException(400, "Select one Al-Fatihah ayah")
-    signal = uploaded(audio)
-    custom = uploaded(reference) if reference else None
-    with lock:
-        refs = list(samples(ayah))
-        if custom is not None:
-            refs.append(('Practice sample', custom))
-        if not refs:
-            raise HTTPException(404, "Reference not found")
-        report = compare(signal, refs)
-        text = ''
+@app.get("/health", response_model=schema.Health)
+def health():
+    """Service and model readiness. Never loads the ASR model."""
+    local = [a for a in coverage.ayah_ids() if local_files(a)]
+    cached = asr_cached()
+    issues = []
+    if not cached:
+        issues.append("asr_model_not_cached")
+    if len(local) < len(coverage.ayah_ids()):
+        issues.append("no_references" if offline() else "online_references_unverified_license")
+    return dict(status="degraded" if "no_references" in issues else "ok", model_version=MODEL_VERSION,
+                models=dict(acoustic=acoustic.VERSION, asr=model_id),
+                asr=dict(model_id=model_id, cached=cached, loaded=load.cache_info().currsize > 0),
+                references=dict(local_ayat=local, online_fallback=not offline()),
+                busy=lock.locked(), issues=issues)
+
+
+@app.get("/coverage", response_model=schema.Coverage)
+def coverage_report():
+    """Supported ayat and the validation status of each detector, from coverage.json."""
+    data = coverage.manifest()
+    return dict(riwayah=data["riwayah"], numbering=data["numbering"], ayah_ids=coverage.ayah_ids(),
+                assessment=data["assessment"], planned=data["planned"], detectors=coverage.detectors(),
+                references={a: dict(local=len(local_files(a)), online_fallback=not offline())
+                            for a in coverage.ayah_ids()})
+
+
+@app.post("/check", response_model=schema.CheckResponse, responses=ERRORS)
+def check(audio: UploadFile = File(..., description="WAV, 0.1-30 s, up to 5 MB"),
+          ayah: str = Form(..., description="Six-digit ID, e.g. 001001"),
+          reference: UploadFile | None = File(None, description="Optional permitted reference WAV"),
+          transcribe: bool = Form(False), mode: str = Form("check")):
+    """Compare one recited ayah with reference recitations. The distance is uncalibrated."""
+    request_id = uuid4().hex
+    if not re.fullmatch(r"\d{6}", ayah):
+        fail(400, "invalid_ayah", "Use a six-digit ayah ID such as 001001.", request_id)
+    if not coverage.supported(ayah):
+        fail(400, "out_of_coverage", "This ayah is not yet supported for assessment.", request_id)
+    if mode not in ("check", "hafazan"):
+        fail(400, "invalid_mode", "Mode must be check or hafazan.", request_id)
+    signal, quality = uploaded(audio, request_id)
+    custom = uploaded(reference, request_id)[0] if reference else None
+    refs = load_references(ayah)  # network or disk; kept outside the analysis lock
+    if custom is not None:
+        refs.append(dict(id="upload/practice-sample", name="Practice sample", source="uploaded with request",
+                         license="supplied by user", audio=custom))
+    if not refs:
+        fail(404, "reference_not_found", "No reference recitation is available for this ayah.", request_id)
+    transcript = None
+    with busy(request_id):
+        report = compare(signal, [(r["name"], r["audio"]) for r in refs])
         if transcribe:
             try:
                 text = infer(signal).strip()
+                transcript = dict(status="ok" if text else "empty", text=text, model=model_id, confidence=None)
             except (OSError, RuntimeError, ImportError, ValueError):
-                logging.warning('Transcription unavailable')
-        comparisons = [dict(name=r['name'], distance=r['dtw'], user_seconds=report['seconds'],
-                            reference_seconds=r['seconds']) for r in report['references']]
-        return dict(ayah=ayah, text=text, acoustic=report, distance=report['distance'],
-                    status=report['status'], comparisons=comparisons)
+                logging.warning("Transcription unavailable")
+                transcript = dict(status="unavailable", text="", model=model_id, confidence=None)
+    distances = [dict(reference_id=ref["id"], name=ref["name"], source=ref["source"], license=ref["license"],
+                      distance=row["dtw"], duration_ms=round(row["seconds"]*1000),
+                      duration_ratio=row["duration_ratio"])
+                 for ref, row in zip(refs, report["references"])]
+    warnings = [dict(code="acoustic_distance_uncalibrated",
+                     message="Acoustic distance is descriptive. No threshold has been validated against teacher labels."),
+                dict(code="word_alignment_unavailable",
+                     message="Word-level findings are not available in this version.")]
+    warnings += [dict(code=issue, message=NOTICES[issue]) for issue in quality["issues"]]
+    if any(d["license"] == "unverified" for d in distances):
+        warnings.append(dict(code="reference_license_unverified",
+                             message="Some reference recordings have no verified licence."))
+    off_tempo = [d["name"] for d in distances if not TEMPO_RANGE[0] <= d["duration_ratio"] <= TEMPO_RANGE[1]]
+    if off_tempo:
+        warnings.append(dict(code="tempo_mismatch",
+                             message="Duration differs by more than 2x from: " + ", ".join(off_tempo)))
+    if transcript and transcript["status"] == "unavailable":
+        warnings.append(dict(code="transcript_unavailable", message="Speech recognition is unavailable."))
+    trimmed_ms = round(report["seconds"]*1000)
+    return dict(
+        request_id=request_id, ayah_id=ayah, mode=mode, status="uncalibrated", model_version=MODEL_VERSION,
+        models=dict(acoustic=acoustic.VERSION, asr=model_id if transcribe else None),
+        audio_quality=quality, transcript=transcript, word_alignment=None,
+        acoustic_distance=dict(status="uncalibrated", minimum=report["distance"], references=distances,
+                               feature_config=report["feature_config"]),
+        reference_ids=[d["reference_id"] for d in distances], duration_ms=trimmed_ms,
+        timing=dict(recording_ms=quality.get("duration_ms"), trimmed_ms=trimmed_ms,
+                    pause_count=report["pauses"], pause_ms=round(report["pause_seconds"]*1000)),
+        scores=None, findings=[], warnings=warnings,
+        ayah=ayah, text=transcript["text"] if transcript else "", acoustic=report, distance=report["distance"],
+        comparisons=[dict(name=d["name"], distance=d["distance"], user_seconds=report["seconds"],
+                          reference_seconds=d["duration_ms"]/1000) for d in distances])
 
 
 @app.post("/evaluate")

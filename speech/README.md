@@ -2,8 +2,15 @@
 
 Run from the Laravel project root. Single Al-Fatihah ayahs use this service for microphone recording. Other microphone tests use browser speech recognition. Typed Arabic works independently. Audio files selected in Check and recordings explicitly submitted from Learn use the same-origin Laravel endpoint /speech. The endpoint forwards signed 16-bit mono audio at 16 kHz to FastAPI on loopback. Keep this service private. Use HTTPS for deployment.
 
-    python -m pip install -r speech/requirements.txt
+Setup (Windows CMD, from the Laravel project root; Python 3.11 or 3.12):
+
+    py -3.12 -m venv .venv
+    .venv\Scripts\activate
+    python -m pip install -r speech\requirements.txt
+    python -m speech.smoke_test
     python -m uvicorn speech.service:app --host 127.0.0.1 --port 8765
+
+With the service running, `python -m speech.smoke_test --url http://127.0.0.1:8765` checks the live API. FFmpeg is not needed: WAV and MP3 are decoded by libsndfile, and the browser decodes its own recordings before upload.
 
 The current development machine has the model cached. For a fresh machine, provision the Hugging Face model jonatasgrosman/wav2vec2-large-xlsr-53-arabic including processor, vocabulary and weights, or set IQRA_ASR to its local directory before starting the service. Model loading runs offline on first use. Review the model licence before distribution. Use one worker to limit RAM. Uploaded files are decoded on the client. The app sends up to 120 seconds of PCM and processes it in memory. Disable request-body logging and debug dumps on production servers. The browser's own speech recognizer may use its provider's cloud service.
 
@@ -11,11 +18,16 @@ The current development machine has the model cached. For a fresh machine, provi
 
 Open Check, select one Al-Fatihah ayah and press Start recitation, then Stop. The microphone requires HTTPS or localhost. Recording stops automatically after 29 seconds. The browser sends mono 16 kHz PCM to Laravel, which creates a WAV and submits it to FastAPI. Open Upload audio & options to add a permitted reference, upload a recording or enable saving word results. Other surahs and full-surah microphone tests keep the browser word check.
 
-FastAPI accepts multipart POST /check with ayah (001001 to 001007), audio (WAV, 0.1 to 30 seconds, up to 5 MB), optional reference WAV and optional transcribe=true. Inspect http://127.0.0.1:8765/docs locally. Missing references return 404, invalid recordings 422 and oversized files 413. The app has a 30-second limit for these checks. The Laravel client uses 16-bit mono 16 kHz. The API also handles stereo and sample rates from 8 to 96 kHz.
+API v1 (inspect http://127.0.0.1:8765/docs locally):
 
-Put up to five reviewed WAV or MP3 tracks per ayah in speech/dataset/reference/001001/ through 001007/. The older speech/references/1/ through 7/ WAV layout also works. Use one file per reciter. File stems are displayed. Verify the verse, Hafs reading, permission and teacher review before research or distribution. When no files exist, the service streams up to five practice tracks from https://everyayah.com/data/ and caches them in memory. Set IQRA_OFFLINE=1 before launch to disable online comparison tracks. Playback in the browser still uses the selected online reciter. No learner audio goes to EveryAyah. No recordings are bundled.
+* `GET /health` reports readiness without loading the ASR model: model version, whether the ASR model is cached, which ayat have local references, and whether the service is busy.
+* `GET /coverage` lists supported ayat and each detector's status from [coverage.json](coverage.json), the single coverage manifest. Edit coverage there.
+* `POST /check` (multipart): `ayah` (six-digit ID within coverage), `audio` (WAV, 0.1 to 30 seconds, up to 5 MB), optional `reference` WAV, optional `transcribe=true`, optional `mode` (`check` or `hafazan`). The response has `request_id`, `model_version`, `audio_quality`, `transcript`, `acoustic_distance` (one entry per reference, with its ID, source and licence status), `reference_ids`, `duration_ms`, `timing`, `findings` and `warnings`. `status` stays `uncalibrated`, `scores` stays null and `findings` stays empty until a detector is validated against teacher labels; `word_alignment` is null until Phase 2. The pre-v1 fields (`ayah`, `text`, `acoustic`, `distance`, `comparisons`) are still returned for existing callers.
+* Errors return `{"detail": {"code", "message", "request_id", "audio_quality"?}}`: 400 invalid ayah, mode or out-of-coverage ayah; 404 no reference; 413 over 5 MB; 415 not a decodable WAV; 422 unusable audio (empty, silent, clipped, wrong duration), with `audio_quality.status = "retry"`; 503 busy (one analysis runs at a time; requests wait up to `IQRA_BUSY_TIMEOUT` seconds, default 60). The app has a 30-second limit for these checks. The Laravel client uses 16-bit mono 16 kHz. The API also handles stereo and sample rates from 8 to 96 kHz.
 
-After trimming edge silence, the engine uses 25 ms windows at 10 ms intervals, 40 Mel bands and 13 standardized cepstral coefficients. Display plots summarize time bins. DTW uses the full feature sequence with Euclidean distance divided by path length. Minimum distance is descriptive and uncalibrated. Duration covers the entire trimmed ayah. Low energy gaps of at least 300 ms are counted as potential pauses. Noise, tempo and speaker differences influence these measures.
+Put up to five reviewed WAV or MP3 tracks per ayah in speech/dataset/reference/001001/ through 001007/. An optional sidecar `<reciter>.json` with `reciter`, `source` and `license` is reported in each result; without it the licence shows as `unverified`. The older speech/references/1/ through 7/ WAV layout also works. Use one file per reciter. File stems are displayed. Verify the verse, Hafs reading, permission and teacher review before research or distribution. When no files exist, the service streams up to five practice tracks from https://everyayah.com/data/ and caches them in memory. Set IQRA_OFFLINE=1 before launch to disable online comparison tracks. Playback in the browser still uses the selected online reciter. No learner audio goes to EveryAyah. No recordings are bundled.
+
+After trimming edge silence, the engine uses 25 ms windows at 10 ms intervals, 40 Mel bands and 13 standardized cepstral coefficients. Display plots summarize time bins. DTW uses the full feature sequence with Euclidean distance divided by path length, inside a slope-adjusted Sakoe-Chiba band of 25% of the normalized time axis. The band allows overall tempo differences but limits local warping, and memory grows linearly with length. References are loaded before the analysis lock, so a slow download does not block other requests. Minimum distance is descriptive and uncalibrated. Duration covers the entire trimmed ayah. Low energy gaps of at least 300 ms are counted as potential pauses. Noise, tempo and speaker differences influence these measures.
 
 ## Offline evaluation
 

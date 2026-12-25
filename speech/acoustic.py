@@ -37,22 +37,48 @@ def features(audio, plot=False):
     return stats, mfcc
 
 
-def distance(a, b):
-    # Anti-diagonals allow vectorized DTW with bounded memory.
+VERSION = 'mfcc13-dtw-band25-v2'
+BAND = .25
+CONFIG = dict(sample_rate=16000, window_ms=25, hop_ms=10, window='hann', n_mels=40, fmin_hz=60,
+              fmax_hz=7600, n_mfcc=13, includes_c0=False,
+              normalization='per-utterance mean and variance per coefficient',
+              dtw_metric='euclidean', dtw_normalization='total cost / path length',
+              dtw_band=f'slope-adjusted Sakoe-Chiba, {BAND:.0%} of the normalized time axis',
+              trim='leading/trailing only, -30 dB relative to the loudest 10 ms frame')
+
+
+def distance(a, b, band=BAND):
+    """Mean Euclidean frame cost along the best warping path.
+
+    Cells (i, j) are allowed when |i*m - j*n| <= band*n*m + max(n, m): a band that follows
+    the global diagonal, so overall tempo differences stay allowed but local warping is
+    limited. band=None gives unconstrained DTW. Anti-diagonals keep the computation
+    vectorized; only the last two diagonals are stored, so memory is O(n + m).
+    """
     n, m = len(a), len(b)
-    cost = np.full((n+1, m+1), np.inf)
-    steps = np.zeros(cost.shape, dtype=int)
-    cost[0,0] = 0
+    if not n or not m:
+        raise ValueError('Empty feature sequence')
+    radius = np.inf if band is None else band*n*m + max(n, m)
+    prev2, steps2 = np.full(n+1, np.inf), np.zeros(n+1, dtype=np.int64)
+    prev2[0] = 0
+    prev1, steps1 = np.full(n+1, np.inf), np.zeros(n+1, dtype=np.int64)
     for k in range(2, n+m+1):
-        i = np.arange(max(1,k-m), min(n,k-1)+1)
+        cost, steps = np.full(n+1, np.inf), np.zeros(n+1, dtype=np.int64)
+        i = np.arange(max(1, k-m), min(n, k-1)+1)
         j = k-i
-        x = np.stack([i-1,i-1,i])
-        y = np.stack([j-1,j,j-1])
-        idx = (cost[x,y].argmin(axis=0), np.arange(len(i)))
-        prev = x[idx], y[idx]
-        cost[i,j] = cost[prev]+np.linalg.norm(a[i-1]-b[j-1], axis=1)
-        steps[i,j] = steps[prev]+1
-    return round(float(cost[n,m]/steps[n,m]), 4)
+        keep = np.abs(i*m - j*n) <= radius
+        i, j = i[keep], j[keep]
+        if len(i):
+            # Same predecessor order as before: diagonal, vertical, horizontal.
+            options = np.stack([prev2[i-1], prev1[i-1], prev1[i]])
+            counts = np.stack([steps2[i-1], steps1[i-1], steps1[i]])
+            pick, column = options.argmin(axis=0), np.arange(len(i))
+            cost[i] = options[pick, column] + np.linalg.norm(a[i-1]-b[j-1], axis=1)
+            steps[i] = counts[pick, column] + 1
+        prev2, steps2, prev1, steps1 = prev1, steps1, cost, steps
+    if not np.isfinite(prev1[n]):
+        raise ValueError('No warping path inside the band')
+    return round(float(prev1[n]/steps1[n]), 4)
 
 
 def compare(audio, references):
@@ -64,4 +90,6 @@ def compare(audio, references):
             duration_ratio=round(len(audio)/len(sample), 3), dtw=distance(source, other)))
     report['distance'] = min((r['dtw'] for r in report['references']), default=None)
     report['status'] = 'uncalibrated'
+    report['feature_config'] = CONFIG
+    report['version'] = VERSION
     return report

@@ -1,0 +1,134 @@
+"""Response schema v1. Nullable fields stay null when evidence is unavailable; nothing is invented."""
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+API_VERSION = '1'
+SERVICE_VERSION = '1.0.0'
+
+
+class ApiWarning(BaseModel):
+    code: str
+    message: str
+
+
+class AudioQuality(BaseModel):
+    status: Literal['ok', 'warning', 'retry'] = Field(description='retry only appears in error bodies')
+    issues: list[str]
+    input_format: str | None = None
+    input_sample_rate: int | None = None
+    channels: int | None = None
+    duration_ms: int | None = Field(None, description='Uploaded length before trimming')
+    trimmed_duration_ms: int | None = None
+    leading_trim_ms: int | None = None
+    trailing_trim_ms: int | None = None
+    clipping_ratio: float | None = None
+    peak_dbfs: float | None = None
+    rms_dbfs: float | None = None
+    snr_db_estimate: float | None = Field(None, description='Rough percentile estimate, not a calibrated SNR')
+
+
+class ReferenceDistance(BaseModel):
+    reference_id: str
+    name: str
+    source: str
+    license: str = Field(description='"unverified" until the source and permission are checked')
+    distance: float = Field(description='Uncalibrated DTW cost; lower = more similar by MFCC only')
+    duration_ms: int
+    duration_ratio: float = Field(description='Learner trimmed duration / reference trimmed duration')
+
+
+class AcousticDistance(BaseModel):
+    status: Literal['uncalibrated']
+    minimum: float | None
+    references: list[ReferenceDistance]
+    feature_config: dict[str, Any]
+
+
+class Transcript(BaseModel):
+    status: Literal['ok', 'empty', 'unavailable']
+    text: str
+    model: str
+    confidence: float | None = Field(None, description='Not produced by the current ASR adapter')
+
+
+class Timing(BaseModel):
+    recording_ms: int | None
+    trimmed_ms: int
+    pause_count: int = Field(description='Low-energy gaps of at least 300 ms')
+    pause_ms: int
+
+
+class Finding(BaseModel):
+    word: str | None = None
+    phoneme: str | None = None
+    start_ms: int | None = None
+    end_ms: int | None = None
+    type: str
+    confidence: float | None = None
+    explanation: str
+
+
+class Models(BaseModel):
+    acoustic: str
+    asr: str | None
+
+
+class CheckResponse(BaseModel):
+    api_version: str = API_VERSION
+    request_id: str
+    ayah_id: str
+    mode: Literal['check', 'hafazan']
+    status: Literal['uncalibrated'] = Field(
+        description='Overall verdict state. "uncalibrated": no threshold has been validated, so no verdict is given')
+    model_version: str
+    models: Models
+    audio_quality: AudioQuality
+    transcript: Transcript | None
+    word_alignment: list[dict[str, Any]] | None = Field(None, description='Planned for Phase 2; null for now')
+    acoustic_distance: AcousticDistance
+    reference_ids: list[str]
+    duration_ms: int = Field(description='Learner recording after edge trimming')
+    timing: Timing
+    scores: dict[str, float] | None = Field(None, description='Null until scores are calibrated against teacher labels')
+    findings: list[Finding] = Field(description='Empty when no validated detector produced evidence')
+    warnings: list[ApiWarning]
+    # Fields kept for existing callers (pre-v1 shape). Prefer the fields above.
+    ayah: str
+    text: str
+    acoustic: dict[str, Any]
+    distance: float | None
+    comparisons: list[dict[str, Any]]
+
+
+class ErrorBody(BaseModel):
+    code: str
+    message: str
+    request_id: str
+    audio_quality: AudioQuality | None = None
+
+
+class ErrorResponse(BaseModel):
+    detail: ErrorBody
+
+
+class Health(BaseModel):
+    status: Literal['ok', 'degraded']
+    api_version: str = API_VERSION
+    model_version: str
+    models: Models
+    asr: dict[str, Any]
+    references: dict[str, Any]
+    busy: bool
+    issues: list[str]
+
+
+class Coverage(BaseModel):
+    api_version: str = API_VERSION
+    riwayah: str
+    numbering: str
+    ayah_ids: list[str]
+    assessment: list[dict[str, Any]]
+    planned: list[dict[str, Any]]
+    detectors: list[dict[str, Any]]
+    references: dict[str, dict[str, Any]]
