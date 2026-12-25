@@ -100,7 +100,7 @@ async function signOut(){
  }catch(e){notify(e.message)}
 }
 async function reconcile(action){
- if(syncing || !confirm(action==='local'?'Replace server data with this device’s progress?':'Replace local changes with the selected server copy?'))return
+ if(syncing || !confirm(iqraText(action==='local'?'Replace server data with this device’s progress?':'Replace local changes with the selected server copy?')))return
  try{
    const state=await api('/account')
    if(state.id!==member.id)throw Error('Sign in again.')
@@ -117,7 +117,7 @@ async function reconcile(action){
  }catch(e){notify(e.message)}
 }
 function importGuest(){
- if(!confirm('Copy guest progress and settings into your empty account?'))return
+ if(!confirm(iqraText('Copy guest progress and settings into your empty account?')))return
  for(const key of syncedKeys){
    const value=localStorage.getItem(key)
    if(value!==null)saveData(key,JSON.parse(value))
@@ -162,6 +162,6 @@ async function circleAction(action,code){
    <p>${g.total>=g.goal?'Goal reached!':Math.floor(g.total/g.goal*4)*25+'% milestone reached'} · ${g.kind==='khatam'?'Share unique practice ayat read':g.kind==='30 days'?'Active group days since joining · Ends '+new Date((g.created+2592000)*1000).toLocaleDateString():'Ayat read since joining'}</p>
    Invite <code>${esc(g.code)}</code><br>
    <button onclick="circleAction('share','${g.code}')">Share progress</button>
-   <button onclick="if(confirm('Leave this circle and remove your contribution?'))circleAction('leave','${g.code}')">Leave</button></article>`).join('')
+   <button onclick="if(confirm(iqraText('Leave this circle and remove your contribution?')))circleAction('leave','${g.code}')">Leave</button></article>`).join('')
  }catch(e){notify(e.message)}
 }

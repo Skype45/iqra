@@ -45,6 +45,7 @@ function prepareTest(n,i){
  $('testCue').innerHTML=mode==='continue'?`<article>Continue after Ayah ${i-1}<div class="arabic" dir="rtl">${esc(learnVerse(n,i-1))}</div></article>`:
  mode==='random'?`<button onclick="changeTest()">Shuffle · Ayah ${i}</button>`:''
  $('promptText').textContent=full?'Recite the entire surah in order. Press Stop when finished.':'Recite Ayah '+i+' from memory.'
+ if(typeof micNotice==='function')micNotice()
 }
 // Use exact verse locations for order, with partial matches reported as uncertain.
 function sequenceReport(n,heard){
@@ -114,6 +115,15 @@ async function analyzeClip(control,file,target=null){
      $('results').innerHTML=''
    }
    const persist=panel?.querySelector('.persist').checked
+   if(target===null && serviceMode()){
+     // Covered ayat use the same server analysis as the microphone.
+     status.textContent='Analysing recording…'
+     const result=await serviceCheck(await encodeClip(file,30),currentAyahId())
+     if(!current())return
+     keepClip(file)
+     status.textContent='Transcript received.'
+     return showServiceResult(result,persist)
+   }
    const payload={pcm:await encodeClip(file,120),target}
    if(!current())return
    const result=await api('/speech',payload)

@@ -699,3 +699,10 @@ body:has(#wordPanel) .reader{padding-bottom:140px}
 .palette [aria-pressed=true]{outline:2px solid var(--ink);outline-offset:3px}
 .palette [aria-pressed=true]:after{content:'✓'}
 #customAccent{border-radius:9px;padding:2px;cursor:pointer}
+
+.siteTools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto;max-width:100%}
+[data-ui-language] select{font:inherit;font-size:14px;color:inherit;background:var(--paper,white);border:1px solid var(--edge,#bccfc9);border-radius:14px;padding:10px;cursor:pointer;max-width:100%}
+.settings [data-ui-language] select{width:100%}
+html[lang=ms] .progressPrefix,html[lang=ms] .topics .muted{display:none}
+html[lang=ms] nav button{overflow-wrap:anywhere}
+@media(max-width:760px){.siteTools{width:100%;justify-content:space-between;gap:4px}.siteTools select{padding:9px 5px;font-size:13px}html[lang=ms] nav button{font-size:10px}}

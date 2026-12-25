@@ -9,6 +9,7 @@
 <meta name="theme-color" content="#10594c">
 <title>IQRA • Quran companion</title>
 <script src='/appearance.js'></script>
+<script src="/language.js" defer></script>
 <link rel="stylesheet" href="/theme.css?v={{ filemtime(public_path('theme.css')) }}">
 <link rel="stylesheet" href="/recall.css?v={{ filemtime(public_path('recall.css')) }}">
 <link rel="stylesheet" href="/academy.css">
@@ -22,7 +23,7 @@
 <main>
 <header>
 <div><h2 id="title">Assalamualaikum</h2><div id="date"></div></div>
-<div id="actions"></div>
+<div class="siteTools"><span data-ui-language></span><div id="actions"></div></div>
 </header>
 <section id="content">Loading Quran…</section>
 </main>
@@ -48,6 +49,7 @@
 <script src="/quran-reader.js?v={{ filemtime(public_path('quran-reader.js')) }}" defer></script>
 <script src="/page-renderer.js?v={{ filemtime(public_path('page-renderer.js')) }}" defer></script>
 <script src="/speech-practice.js?v={{ filemtime(public_path('speech-practice.js')) }}" defer></script>
+<script src="/recitation-service.js?v={{ filemtime(public_path('recitation-service.js')) }}" defer></script>
 <script src="/microphone-settings.js?v={{ filemtime(public_path('microphone-settings.js')) }}" defer></script>
 <script src="/app-startup.js?v={{ filemtime(public_path('app-startup.js')) }}" defer></script>
 <div id="scrollLine" aria-hidden="true"></div>

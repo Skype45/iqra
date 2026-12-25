@@ -1,6 +1,7 @@
 let recognition = null
 let audioJob=null
 function cancelSpeech(){
+ if(typeof cancelServiceRecording==='function')cancelServiceRecording()
  if(audioJob){
    audioJob.control.disabled=false
    if(audioJob.control.type==='file')audioJob.control.value=''
@@ -16,9 +17,12 @@ function cancelSpeech(){
  $('mic').textContent = 'Start recitation'
  $('mic').classList.remove('listening')
 }
-function speak(){
+function speak(browserOnly=false){
  stopInputTest()
  if(!window.isSecureContext){configureMic();return}
+ // Ayat covered by the IQRA speech service are recorded and analysed there (recitation-service.js).
+ if(typeof serviceRecording==='function' && serviceRecording())return finishServiceRecording()
+ if(!browserOnly && typeof serviceMode==='function' && serviceMode())return recordForService()
  const button = $('mic'), status = $('micStatus')
  if(recognition){
    button.disabled = true
@@ -88,7 +92,7 @@ function evaluateText(persist=true){
  const original=$('reference').textContent.split(/\s+/).filter(w=>norm(w))
  const a=original.map(norm),b=norm($('heard').value).split(' ').filter(Boolean)
  if(!b.length)return notify('Recite or type in Arabic first')
- if(b.length>500)return alert('Transcript too long')
+ if(b.length>500)return alert(iqraText('Transcript too long'))
  cancelSpeech()
  const d=Array.from({length:a.length+1},(_,i)=>Array.from({length:b.length+1},(_,j)=>i===0?j:j===0?i:0))
  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)
@@ -103,16 +107,22 @@ function evaluateText(persist=true){
    }else if(i&&d[i][j]===d[i-1][j]+1)words.unshift({kind:3,text:original[--i]})
    else words.unshift({kind:4,text:b[--j]})
  }
+ const n=+$('surah').value
+ const detail=$('testType').value==='full'?sequenceReport(n,$('heard').value):null
+ recordWords(score,words,detail,persist)
+}
+// Shared by typed, browser-recognised and service-checked recitations.
+// meta is saved with the attempt (e.g. source and model version); evidence is display-only.
+function recordWords(score,words,detail,persist=true,meta={},evidence=null){
  const n=+$('surah').value,type=$('testType').value
- const detail=type==='full'?sequenceReport(n,$('heard').value):null
  // Save error categories and reference words only. Never store the learner's transcript.
  const errors={}
  words.forEach((w,index)=>{
    if(w.kind)errors[index+1]={type:['','close','wrong','missed','extra'][w.kind],expected:w.kind===4?null:w.text}
  })
- if(persist)save('scores',[...get('scores',[]),{date:day(),mode:page,type,surah:n,errors,ayah:detail?0:+$('verse').value,name:Q.chapters[n-1].tr,score,sequence:detail?.sequence}])
+ if(persist)save('scores',[...get('scores',[]),{date:day(),mode:page,type,surah:n,errors,ayah:detail?0:+$('verse').value,name:Q.chapters[n-1].tr,score,sequence:detail?.sequence,...meta}])
  if(persist)activity()
- recallResult(score,words,detail,persist)
+ recallResult(score,words,detail,persist,evidence)
 }
 
 function restorePractice(){

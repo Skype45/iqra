@@ -131,3 +131,11 @@
 .soundReport ul{padding:0;margin:10px 0;font-size:13px;font-variant-numeric:tabular-nums}
 .soundReport li{display:grid;grid-template-columns:minmax(0,1fr) 5.4em 4em;text-align:right;padding:9px 0;border-bottom:1px solid var(--edge)}
 .soundReport li>:first-child{text-align:left}
+
+/* Recitation service: privacy line and experimental analysis */
+.recall .micPrivacy{font-size:12px;line-height:1.45;color:var(--muted,inherit);opacity:.85;max-width:440px;margin:10px auto 0;text-align:center}
+.recall .serviceEvidence summary{cursor:pointer}
+.recall .serviceEvidence p{margin:6px 0;font-size:13px}
+.recall .serviceEvidence audio{width:100%;margin-top:6px}
+.recall .serviceFindings{margin:0 0 10px;padding-left:18px;font-size:13px}
+.recall .serviceFindings [lang=ar]{font-family:var(--quran,inherit);font-size:18px}

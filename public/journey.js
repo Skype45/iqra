@@ -47,7 +47,7 @@ function earn(kind,n,from,to=from,excluded=[]){
  return d
 }
 function markReading(button,n,i,kind='read'){
- if(!i && !confirm('Mark all '+Q.text[n-1].length+' ayat in this surah as read today?')) return
+ if(!i && !confirm(iqraText('Mark all '+Q.text[n-1].length+' ayat in this surah as read today?'))) return
  const d=earn(kind,n,i||1,i||Q.text[n-1].length)
  if(kind==='read'){
    document.querySelectorAll('.markNumber').forEach(b=>b.disabled=d.read.includes(n+':'+b.dataset.verse))

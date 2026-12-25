@@ -84,7 +84,8 @@ function recitationCard(){
  <b>Recitation test</b><div class="waveStage"><div class="recOrb">${icon('Check')}</div></div>
  <h2>Ready to recite?</h2><div id="promptText"></div>
  <div class="recHint">${icon('Hidden')} Quran text is hidden</div>
- <div><button id="mic" onclick="speak()">Start recitation</button></div></div>
+ <div><button id="mic" onclick="speak()">Start recitation</button></div>
+ <p id="micPrivacy" class="micPrivacy"></p></div>
  <div id="micStatus" role="status"></div>${audioUpload()}</div>
  <div id="results" aria-live="polite"></div>
  <details id="keyboard"><summary>${icon('Keys')}<span>Test using keyboard<br><small>Type or paste your recitation</small></span></summary>
@@ -128,14 +129,15 @@ function prepareRecall(n,i){
  configureMic()
  window.scrollTo(0,0)
 }
-function recallResult(score,words,detail,persist=true){
+function recallResult(score,words,detail,persist=true,evidence=null){
  const n=+$('surah').value,i=+$('verse').value
  const passed=score>=80 && (!detail || detail.sequence===100),already=!detail && $('recBar').children[i-1].classList.contains('passed')
  if(persist)practiceResult(detail)
  recallProgress(n,i)
  $('ready').hidden=true
  $('keyboard').open=false
- const labels=['Correct','Close','Wrong','Missed','Extra']
+ // Service results come from automatic recognition, so their labels stay tentative.
+ const labels=evidence?['Matched','Uncertain','Possible substitution','Possibly missed','Possible extra']:['Correct','Close','Wrong','Missed','Extra']
  $('results').innerHTML=`<div class="recPanel scorePanel">
  <div class="recRing" style="--score:${score}%"><div>${icon(passed?'Cup':'Check')}<strong>${score}%</strong>Word match</div></div>
  <h2>${passed?'MashaAllah!':'Keep practising'}</h2>
@@ -144,7 +146,8 @@ function recallResult(score,words,detail,persist=true){
  <div class="recBreak"><strong>Recitation breakdown</strong><div class="recStats">
  ${labels.map((label,k)=>`<div class="r${k}"><b>${['✓','•','×','−','+'][k]}</b><span>${words.filter(w=>w.kind===k).length}</span>${label}</div>`).join('')}</div>
  <h4>Answer revealed</h4><div class="recWords" dir="rtl">${words.map(w=>`<div class="r${w.kind}"><span lang="ar">${esc(w.text)}</span>${w.heard?`<br>← ${esc(w.heard)}`:''}<br>${labels[w.kind].toLowerCase()}</div>`).join('')}</div>
- <small>Word match compares the words in your transcript with the selected Quran text.</small></div>
+ <small>${evidence?'Word match compares the transcript of your recording with the selected Quran text. It is not a tajwid or pronunciation score.':'Word match compares the words in your transcript with the selected Quran text.'}</small></div>
+ ${evidence?evidencePanel(evidence):''}
  ${passed && !detail?($('testType').value==='random'?'<button onclick="changeTest()">Shuffle again</button>':i<Q.text[n-1].length?`<button onclick="moveAyah(1)">→ Continue to Ayah ${i+1}</button>`:'<button onclick="nextChallenge()">Next challenge →</button>'):''}
  <button class="retry" onclick="choose(false)">↻ &nbsp; Try again</button>`
  window.scrollTo(0,0)

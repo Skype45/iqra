@@ -158,8 +158,9 @@ function listen(n,i,continuous){
 function displayDates(){
  const date=new Date()
  const box=$('date')
- box.textContent=date.toLocaleDateString('en-GB',{dateStyle:'full'})
- const format=new Intl.DateTimeFormat('en-GB-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'})
+ const locale=document.documentElement?.lang==='ms'?'ms-MY':'en-GB'
+ box.textContent=date.toLocaleDateString(locale,{dateStyle:'full'})
+ const format=new Intl.DateTimeFormat(locale+'-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'})
  if(format.resolvedOptions().calendar==='islamic-umalqura'){
    box.innerHTML+=`<span class="hijri" title="Umm al-Qura calendar · Local dates may differ">${icon('Crescent')}${esc(format.format(date))}</span>`
  }

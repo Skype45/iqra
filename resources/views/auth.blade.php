@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{ $register ? 'Register' : 'Sign in' }} · IQRA</title>
 <script src="/appearance.js"></script>
+<script src="/language.js" defer></script>
 <link rel="stylesheet" href="/theme.css">
 </head>
 <body class="authPage">
 <div class="authFrame">
  <div class="authNav">
   <a href="/">← Continue as guest</a>
-  <div id="authTheme"></div>
+  <span data-ui-language></span><div id="authTheme"></div>
  </div>
  <main class="authCard">
   <div class="authBanner">

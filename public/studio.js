@@ -127,6 +127,7 @@ function openProfile(){
  </div>
  <div class="photoHint">JPG, PNG or WebP · Up to 5 MB · Cropped to centre</div>
  <label>Display name<input id="profileName" autocomplete="nickname" placeholder="Your name" value="${esc(get('name',''))}" oninput="updateIdentity(this.value)"></label>
+ <label>Website language<span data-ui-language></span></label>
  <fieldset><legend>Display mode</legend>${appearanceControl()}</fieldset>
  <fieldset><legend>Accent colour</legend>
  <div class="palette">${Object.entries(palette).map(([title,hex])=>`<button title="${title}" aria-label="${title}" style="background:${hex}" data-color="${hex}" onclick="chooseAccent(this.dataset.color)"></button>`).join('')}
@@ -155,6 +156,7 @@ function chooseAccent(color,persist=true){
 function updateIdentity(value,persist=true){
  const name=value.trim()
  if(persist) save('name',name)
+ $('displayName').setAttribute('translate',name?'no':'yes')
  $('displayName').textContent=name||'Quran reader'
  $('monogram').textContent=name.split(/\s+/).slice(0,2).map(part=>Array.from(part)[0]).join('').toUpperCase()
  if(!name) $('monogram').innerHTML=icon('Profile')

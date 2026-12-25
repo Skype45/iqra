@@ -1,0 +1,652 @@
+// English is the authoring language. Keep UI preferences separate from Quran translations.
+;(()=>{
+const messages=new Map(`
+Home|Utama
+Learn|Belajar
+Check|Semak
+Learning|Pembelajaran
+Progress|Kemajuan
+Profile|Profil
+Learning Progress|Kemajuan Pembelajaran
+Learning progress →|Kemajuan pembelajaran →
+Search Quran|Cari dalam Al-Quran
+Search the Quran|Cari dalam Al-Quran
+Read Quran|Baca Al-Quran
+Search|Cari
+Main|Utama
+Personal|Peribadi
+# day streak|# hari berturut-turut
+Daily activity|Aktiviti harian
+What brings you to IQRA?|Apakah matlamat anda di IQRA?
+Read consistently|Baca secara konsisten
+Memorise surahs|Hafal surah
+Improve recitation|Perbaiki bacaan
+Explore meanings|Fahami makna
+Complete 23 surahs|Lengkapkan 23 surah
+Relaxed|Santai
+Consistent|Konsisten
+Dedicated|Intensif
+Custom|Pilihan sendiri
+ayat daily|ayat sehari
+Save goal|Simpan sasaran
+Daily commitment|Komitmen harian
+Goal saved. Completed reading goals stay locked for today.|Sasaran disimpan. Sasaran yang dicapai hari ini dikekalkan.
+My Quran Garden|Taman Al-Quran Saya
+Level #|Tahap #
+Beginner|Pemula
+Intermediate|Pertengahan
+Advanced|Lanjutan
+Foundation|Asas
+# XP to next level|# XP ke tahap seterusnya
+# XP to level #|# XP ke tahap #
+# reading goals reached|# sasaran bacaan dicapai
+# flowers|# bunga
+Start|Mula
+Continue|Teruskan
+Garden collection|Koleksi taman
+Garden achievements|Pencapaian taman
+Show garden achievements|Lihat pencapaian taman
+Complete the daily quiz to unlock decorations.|Lengkapkan kuiz harian untuk membuka hiasan.
+Meadow|Padang rumput
+Sunset|Senja
+Lagoon|Lagun
+# items|# item
+Milestones|Pencapaian penting
+Listen|Dengar
+Practice|Latihan
+Evaluate|Nilai
+Improve|Perbaiki
+Continue learning|Teruskan pembelajaran
+# lessons completed|# pelajaran selesai
+# / # surahs memorized|# / # surah dihafal
+Start an ayah test|Mulakan ujian ayat
+Practise next ayah|Latih ayat seterusnya
+# due|# perlu diulang
+Daily quiz|Kuiz harian
+Practise Hafazan|Latihan hafazan
+Quick access|Akses pantas
+Bookmarks|Penanda
+Circles|Kumpulan
+Quote of the Day|Petikan hari ini
+Daily missions|Misi harian
+Read # ayat|Baca # ayat
+Memorize or review # ayat|Hafal atau ulang kaji # ayat
+Check a recitation|Semak bacaan
+Read a translation|Baca terjemahan
+Recitation +# XP per ayah daily|Bacaan +# XP bagi setiap ayat sehari
+Last 7 days|7 hari terkini
+Best streak|Rekod terbaik
+# days|# hari
+Sat|Sab
+Sun|Ahd
+Mon|Isn
+Tue|Sel
+Wed|Rab
+Thu|Kha
+Fri|Jum
+Achievements|Pencapaian
+Journey map →|Peta pembelajaran →
+First step|Langkah pertama
+Locked|Terkunci
+Unlocked|Dibuka
+Read one ayah|Baca satu ayat
+Consistent reader|Pembaca konsisten
+# consecutive days|# hari berturut-turut
+Night reader|Pembaca malam
+Read from 8 pm to 5 am|Baca antara 8 malam hingga 5 pagi
+Explorer|Peneroka
+Complete # surahs|Lengkapkan # surah
+Dedicated learner|Pelajar tekun
+Practice collection|Koleksi latihan
+Read all # practice ayat|Baca kesemua # ayat latihan
+Explore surahs|Terokai surah
+View all|Lihat semua
+Popular|Popular
+Short surahs|Surah pendek
+Recently opened|Baru dibuka
+The Opening|Pembukaan
+The Morning Hours|Waktu Duha
+The Consolation|Kelapangan
+The Fig|Buah Tin
+The Clot|Segumpal darah
+The Power, Fate|Kemuliaan
+The Evidence|Bukti nyata
+The Earthquake|Gempa bumi
+The Chargers|Kuda yang berlari kencang
+The Calamity|Hari Kiamat
+Competition|Bermegah-megah
+The Declining Day, Epoch|Masa
+The Traducer|Pengumpat
+The Elephant|Gajah
+Quraysh|Quraisy
+Almsgiving|Barang keperluan
+Abundance|Nikmat yang banyak
+The Disbelievers|Orang kafir
+Divine Support|Pertolongan
+The Palm Fibre|Sabut
+Sincerity|Keikhlasan
+The Dawn|Waktu subuh
+Mankind|Manusia
+meccan|Makkiyah
+medinan|Madaniyah
+Lessons|Pelajaran
+Flashcards|Kad imbas
+Path|Laluan
+Quran foundations|Asas Al-Quran
+Learn the sounds|Belajar sebutan
+Mark complete|Tandakan selesai
+Next letter →|Huruf seterusnya →
+Choose a letter|Pilih huruf
+About these examples|Tentang contoh ini
+Listen for the highlighted sound in a Quranic word. Examples use Quran.com word audio. Articulation guidance is introductory and needs teacher review.|Dengar bunyi yang diserlahkan dalam perkataan Al-Quran. Audio contoh daripada Quran.com. Panduan asas sebutan ini perlu disemak oleh guru.
+Articulation reference|Rujukan makhraj
+Sounds on|Bunyi dihidupkan
+Sounds off|Bunyi dimatikan
+Daily reflection|Renungan harian
+Read in context|Baca dalam konteks
+Revision schedule|Jadual ulang kaji
+Mark an ayah as memorized after each scheduled review to increase the time between reviews.|Tandakan ayat sebagai dihafal selepas setiap ulang kaji berjadual untuk memanjangkan selang ulang kaji.
+Start memorising|Mula menghafal
+Hafazan progress|Kemajuan hafazan
+# / # ayahs|# / # ayat
+Ayah to memorize|Ayat untuk dihafal
+Ayah #|Ayat #
+Ayah # (done)|Ayat # (selesai)
+Ayah # of #|Ayat # daripada #
+Repeat the ayah from memory.|Ulang ayat daripada ingatan.
+Hide ayah|Sembunyikan ayat
+Show ayah|Tunjukkan ayat
+Meaning|Maksud
+Change reciter|Tukar qari
+Repeat|Ulang
+Mark as memorized|Tandakan sudah hafal
+← Previous|← Sebelum
+Next →|Seterusnya →
+Daily Hafazan|Hafazan harian
+Memorize or review three different ayat.|Hafal atau ulang kaji tiga ayat berbeza.
+# XP from this surah today|# XP daripada surah ini hari ini
+Recitation|Bacaan
+Recitation progress|Kemajuan bacaan
+Assessment|Penilaian
+Ayah test|Ujian ayat
+Full surah|Seluruh surah
+Continue the ayah|Sambung ayat
+Random|Rawak
+studied ayat|ayat yang dipelajari
+What to recite|Ayat untuk dibaca
+Recitation test|Ujian bacaan
+Ready to recite?|Bersedia untuk membaca?
+Recite Ayah # from memory.|Baca ayat # daripada ingatan.
+Recite the entire surah in order. Press Stop when finished.|Baca seluruh surah mengikut urutan. Tekan Berhenti apabila selesai.
+Quran text is hidden|Teks Al-Quran disembunyikan
+Start recitation|Mula membaca
+IQRA compares the Arabic transcript with the selected Quran text.|IQRA membandingkan transkrip bahasa Arab dengan teks Al-Quran yang dipilih.
+Upload audio & options|Muat naik audio dan pilihan
+Choose a file to send audio to IQRA for transcription. Audio is processed in memory. Maximum 2 minutes, 12 MB.|Pilih fail audio untuk ditranskripsikan oleh IQRA. Audio diproses dalam memori. Had 2 minit, 12 MB.
+Save word result and activity|Simpan keputusan perkataan dan aktiviti
+Test using keyboard|Uji dengan papan kekunci
+Type or paste your recitation|Taip atau tampal bacaan anda
+Check accuracy|Semak ketepatan
+Test microphone|Uji mikrofon
+Open microphone practice|Buka latihan mikrofon
+Word match|Padanan perkataan
+#% word match|#% padanan perkataan
+Passed|Lulus
+Ayah # completed.|Ayat # selesai.
+Recitation breakdown|Perincian bacaan
+Correct|Betul
+Close|Hampir
+Wrong|Salah
+Missed|Tertinggal
+Extra|Tambahan
+Answer revealed|Jawapan
+correct|betul
+close|hampir
+wrong|salah
+missed|tertinggal
+extra|tambahan
+Word match compares the words in your transcript with the selected Quran text.|Padanan perkataan membandingkan transkrip anda dengan teks Al-Quran yang dipilih.
+→ Continue to Ayah #|→ Teruskan ke ayat #
+↻ Try again|↻ Cuba lagi
+Completed today|Selesai hari ini
+# ayat checked|# ayat disemak
+Keep practising|Teruskan latihan
+Review the missed words and try again.|Semak perkataan yang tertinggal dan cuba lagi.
+Practice only|Latihan sahaja
+Result not saved.|Keputusan tidak disimpan.
+Stop|Berhenti
+Processing audio…|Sedang memproses audio…
+Transcript received.|Transkrip diterima.
+Starting microphone…|Sedang menghidupkan mikrofon…
+Listening… Recite the ayah now.|Sedang mendengar… Baca ayat sekarang.
+Finishing…|Sedang menyiapkan…
+Back to home|Kembali ke halaman utama
+Back to top|Kembali ke atas
+Your recitation|Bacaan anda
+Surah|Surah
+Continue after Ayah #|Sambung selepas ayat #
+Shuffle|Rawak
+Ayah sequence|Urutan ayat
+Exact ayat in order. Partial matches need review.|Ayat yang tepat mengikut urutan. Padanan separa perlu disemak.
+Possibly skipped|Mungkin terlangkau
+Incomplete or unclear|Tidak lengkap atau kurang jelas
+Out of order|Tidak mengikut urutan
+Website language|Bahasa laman
+Loading Quran…|Memuatkan Al-Quran…
+Unable to load Quran data.|Data Al-Quran tidak dapat dimuatkan.
+Quran companion|Teman Al-Quran
+Quran Companion|Teman Al-Quran
+IQRA • Quran companion|IQRA • Teman Al-Quran
+Sign in|Log masuk
+Sign out|Log keluar
+Register|Daftar
+Create your account|Buka akaun anda
+Create account|Buka akaun
+Welcome back|Selamat kembali
+Keep your bookmarks and progress across devices.|Simpan penanda dan kemajuan anda pada semua peranti.
+Sign in to continue your Quran journey.|Log masuk untuk meneruskan pembelajaran Al-Quran anda.
+Email address|Alamat e-mel
+Password|Kata laluan
+Confirm password|Sahkan kata laluan
+At least 12 characters|Sekurang-kurangnya 12 aksara
+Show password|Tunjukkan kata laluan
+← Continue as guest|← Teruskan sebagai tetamu
+or|atau
+Continue with Google|Teruskan dengan Google
+Already have an account?|Sudah ada akaun?
+New to IQRA?|Baharu di IQRA?
+Account & backup|Akaun dan sandaran
+Save your progress and photo across devices. Guest data stays on this device unless imported.|Simpan kemajuan dan gambar anda pada semua peranti. Data tetamu kekal pada peranti ini sehingga diimport.
+This device and the server both have changes.|Terdapat perubahan pada peranti ini dan pelayan.
+Progress syncs after each change. Reload to fetch updates from other devices.|Kemajuan diselaraskan selepas setiap perubahan. Muat semula untuk melihat perubahan daripada peranti lain.
+Keep this device|Kekalkan data peranti ini
+Load server copy|Muatkan salinan pelayan
+Restore previous save|Pulihkan simpanan terdahulu
+Import guest data|Import data tetamu
+Quran reader|Pembaca Al-Quran
+Change profile picture|Tukar gambar profil
+Day streak|Hari berturut-turut
+Ayat read|Ayat dibaca
+Personal details|Maklumat peribadi
+Upload photo|Muat naik gambar
+Remove photo|Buang gambar
+Up to 5 MB|Sehingga 5 MB
+Cropped to centre|Dipotong di tengah
+Display name|Nama paparan
+Your name|Nama anda
+Display mode|Mod paparan
+White mode|Mod cerah
+Dark mode|Mod gelap
+Automatic|Automatik
+Accent colour|Warna tema
+Custom colour|Warna pilihan
+Custom accent colour|Warna tema pilihan
+Reading preferences|Tetapan bacaan
+Reciter|Qari
+Reading mode|Mod bacaan
+Verse by Verse|Ayat demi ayat
+Full Surah|Seluruh surah
+Verse translation|Terjemahan ayat
+Translation|Terjemahan
+✓ Changes save automatically in this browser.|✓ Perubahan disimpan secara automatik dalam pelayar ini.
+✓ Changes save automatically to your account.|✓ Perubahan disimpan secara automatik dalam akaun anda.
+Quran sources & translation credits|Sumber Al-Quran dan penghargaan terjemahan
+Daily reminder|Peringatan harian
+Choose a time on this device. Reminders appear while IQRA is open. Background delivery is not configured.|Pilih masa pada peranti ini. Peringatan muncul semasa IQRA dibuka. Pemberitahuan latar belakang belum ditetapkan.
+Enable|Aktifkan
+Pause|Jeda
+Off|Dimatikan
+Install IQRA|Pasang IQRA
+Install app|Pasang aplikasi
+Use your browser’s Install or Add to Home Screen menu. Open once online and let the Quran download before reading offline. Audio and account sync need internet.|Gunakan menu Pasang atau Tambah ke Skrin Utama dalam pelayar. Buka sekali dengan internet dan tunggu muat turun Al-Quran selesai sebelum membaca di luar talian. Audio dan penyelarasan akaun memerlukan internet.
+# surahs|# surah
+Surahs|Surah
+Explore the Quran|Terokai Al-Quran
+Surah, keyword or verse (93:5)|Surah, kata kunci atau ayat (93:5)
+Try|Cuba
+Explore by topic|Terokai mengikut topik
+Patience|Kesabaran
+Gratitude|Kesyukuran
+Prayer|Doa
+Mercy|Rahmat
+Practice surahs|Surah latihan
+My collection|Koleksi saya
+# saved ayat|# ayat disimpan
+# saved ayah|# ayat disimpan
+# results|# hasil
+Newest first|Terbaharu dahulu
+Oldest first|Terlama dahulu
+Surah order|Urutan surah
+Search bookmarks|Cari penanda
+Search by surah, ayah or meaning|Cari surah, ayat atau maksud
+Save an ayah for later|Simpan ayat untuk dibaca kemudian
+Tap the bookmark icon in Verse by Verse mode to keep an ayah here.|Tekan ikon penanda dalam mod Ayat demi ayat untuk menyimpan ayat di sini.
+Browse surahs|Lihat senarai surah
+Private circles|Kumpulan peribadi
+Sign in to join a shared challenge.|Log masuk untuk menyertai cabaran berkumpulan.
+Start a private circle|Mulakan kumpulan peribadi
+Only people with your invite code can join. Members see the group total and member count. Share your contribution when you choose.|Hanya mereka yang mempunyai kod jemputan boleh menyertai kumpulan. Ahli boleh melihat jumlah sumbangan dan bilangan ahli. Anda boleh memilih bila untuk berkongsi sumbangan.
+Group name|Nama kumpulan
+Family goal|Sasaran keluarga
+Friends|Rakan
+Group practice (164 ayat)|Latihan berkumpulan (164 ayat)
+Target ayat|Sasaran ayat
+Create|Cipta
+Private invite code|Kod jemputan peribadi
+Join|Sertai
+Leave|Keluar
+Daily practice|Latihan harian
+Today’s five quiz ayat|Lima ayat kuiz hari ini
+Today’s quiz|Kuiz hari ini
+# cards|# kad
+Card # / #|Kad # / #
+Identify the surah|Kenal pasti surah
+Show meaning|Paparkan maksud
+Hide meaning|Sembunyikan maksud
+Review again|Ulang kaji lagi
+Got it ✓|Sudah faham ✓
+Start daily quiz|Mulakan kuiz harian
+Today’s five flashcards|Lima kad imbas hari ini
+Question # / #|Soalan # / #
+# correct|# betul
+Listen and guess the surah|Dengar dan teka surah
+Show ayah text|Paparkan teks ayat
+Study flashcard #|Pelajari kad imbas #
+Extra practice|Latihan tambahan
+Focused review|Ulang kaji khusus
+Your rolling weekly report|Laporan mingguan anda
+# active days|# hari aktif
+# ayat practised in Hafazan|# ayat dilatih dalam hafazan
+# ayat compared with the previous week. You met your reading goal # times.|# ayat berbanding minggu lalu. Anda mencapai sasaran bacaan sebanyak # kali.
+Next step|Langkah seterusnya
+Keep your daily rhythm.|Teruskan rutin harian anda.
+Review a due ayah.|Ulang kaji ayat mengikut jadual.
+Aim for # ayat today.|Sasarkan # ayat hari ini.
+Activity|Aktiviti
+Last 12 weeks|12 minggu terkini
+# active days overall|hari aktif keseluruhan # hari
+Choose a surah to open its first unread ayah. Completed surahs open at the beginning.|Pilih surah untuk membuka ayat pertama yang belum dibaca. Surah yang sudah selesai akan dibuka dari awal.
+How your garden grows|Cara taman anda berkembang
+Earn 20 XP for each ayah memorized or reviewed in Hafazan and 15 XP for each checked ayah. Full-surah tests count exact ayat in order. Each ayah earns XP once per mode per day. Reading grows your garden without adding XP. Every 250 XP earns a level.|Dapatkan 20 XP bagi setiap ayat yang dihafal atau diulang kaji dalam Hafazan dan 15 XP bagi setiap ayat yang disemak. Ujian seluruh surah mengira ayat yang tepat mengikut urutan. Setiap ayat memperoleh XP sekali sehari bagi setiap mod. Bacaan membantu taman anda berkembang tanpa menambah XP. Setiap 250 XP menaikkan satu tahap.
+Your garden grows after 1, 3, 7, 14 and 30 days of reading your daily target. Growth stays even if you miss a day. Sign in from Profile to sync across devices.|Taman anda berkembang apabila sasaran bacaan dicapai selama 1, 3, 7, 14 dan 30 hari. Kemajuan kekal walaupun anda terlepas sehari. Log masuk melalui Profil untuk menyelaraskan data antara peranti.
+Practice history|Sejarah latihan
+Go to ayah|Pergi ke ayat
+Mark as read|Tandakan sudah dibaca
+Mark full surah as read|Tandakan seluruh surah sudah dibaca
+Translation read|Terjemahan dibaca
+Page #|Halaman #
+Play|Mainkan
+Play ayah|Mainkan ayat
+Bookmark|Penanda
+Remove bookmark|Buang penanda
+Back|Kembali
+Next|Seterusnya
+Previous|Sebelumnya
+Audio unavailable. Please try again.|Audio tidak tersedia. Sila cuba lagi.
+Umm al-Qura calendar · Local dates may differ|Kalendar Umm al-Qura · Tarikh tempatan mungkin berbeza
+✓ Completed|✓ Selesai
+Compare similar letters. Listen, record yourself, then play both sounds back.|Bandingkan huruf yang hampir sama. Dengar, rakam suara anda dan mainkan semula kedua-dua bunyi.
+Record sound|Rakam bunyi
+Send to IQRA for sound assessment|Hantar kepada IQRA untuk semakan sebutan
+Recordings stay on this device unless you send them. Feedback requires a validated sound model.|Rakaman kekal pada peranti ini kecuali jika anda menghantarnya. Maklum balas memerlukan model bunyi yang disahkan.
+No matching example in the practice surahs.|Tiada contoh sepadan dalam surah latihan.
+Mouth and throat cavity|Rongga mulut dan tekak
+Throat|Tekak
+Lips|Bibir
+Tongue|Lidah
+Nasal passage|Rongga hidung
+Sustain the long vowel without closing the airflow.|Panjangkan bunyi vokal tanpa menyekat aliran udara.
+Listen for the nasal resonance of ghunnah in a doubled Nun or Mim.|Dengar bunyi dengung pada Nun atau Mim bersabdu.
+Lengthen the preceding fathah. Alif carries a long ā sound.|Panjangkan bunyi baris atas sebelumnya. Alif membawa bunyi ā yang panjang.
+Close both lips, then release.|Rapatkan kedua-dua bibir, kemudian lepaskan.
+Touch the upper front gum line with the tongue tip.|Sentuh gusi hadapan atas dengan hujung lidah.
+Bring the tongue tip to the edges of the upper incisors.|Letakkan hujung lidah pada hujung gigi kacip atas.
+Raise the middle of the tongue toward the hard palate.|Angkat tengah lidah ke arah lelangit keras.
+Let air flow through the middle of the throat.|Alirkan udara melalui tengah tekak.
+Narrow the upper throat near the mouth.|Sempitkan bahagian atas tekak berhampiran mulut.
+Place the tongue tip at the base of the upper front teeth.|Letakkan hujung lidah pada pangkal gigi hadapan atas.
+Let the tongue tip meet the upper incisor edges.|Sentuhkan hujung lidah pada hujung gigi kacip atas.
+Lift the tongue tip toward the upper gums without an extended roll.|Angkat hujung lidah ke arah gusi atas tanpa getaran berpanjangan.
+Keep the tongue tip near the lower incisors and voice the sound.|Kekalkan hujung lidah berhampiran gigi kacip bawah dan keluarkan suara.
+Direct air through a narrow gap above the tongue tip.|Alirkan udara melalui ruang sempit di atas hujung lidah.
+Raise the middle of the tongue toward the palate and release air.|Angkat tengah lidah ke arah lelangit dan lepaskan udara.
+Keep the tip low and raise the back of the tongue for a fuller sound.|Rendahkan hujung lidah dan angkat belakang lidah untuk bunyi yang lebih tebal.
+Press the side of the tongue against the upper molars.|Tekan sisi lidah pada gigi geraham atas.
+Touch the upper gum line and raise the back of the tongue.|Sentuh gusi atas dan angkat belakang lidah.
+Touch the upper incisor edges and raise the back of the tongue.|Sentuh hujung gigi kacip atas dan angkat belakang lidah.
+Use the middle of the throat with voice. Avoid replacing it with a glottal stop.|Keluarkan suara dari tengah tekak. Elakkan menggantikannya dengan bunyi hamzah.
+Use the upper throat with voice.|Keluarkan suara dari bahagian atas tekak.
+Touch the lower lip to the upper front teeth.|Sentuhkan bibir bawah pada gigi hadapan atas.
+Raise the very back of the tongue to the soft palate.|Angkat pangkal lidah ke lelangit lembut.
+Make contact slightly farther forward than Qaf.|Sentuhkan lidah sedikit ke hadapan berbanding makhraj Qaf.
+Touch the upper gums with the front edges of the tongue.|Sentuh gusi atas dengan tepi hadapan lidah.
+Close both lips and allow nasal resonance.|Rapatkan bibir dan hasilkan dengung.
+Place the tongue tip at the upper gums and allow nasal resonance.|Letakkan hujung lidah pada gusi atas dan hasilkan dengung.
+Release air gently from deep in the throat.|Lepaskan udara perlahan-lahan dari pangkal tekak.
+Round the lips without closing them.|Bulatkan bibir tanpa merapatkannya.
+Briefly close and release the glottis deep in the throat.|Tutup dan buka glotis di pangkal tekak seketika.
+Check one ayah today to complete this mission.|Semak satu ayat hari ini untuk menyelesaikan misi ini.
+Open ayah #|Buka ayat #
+JPG, PNG or WebP|JPG, PNG atau WebP
+Go to verse|Pergi ke ayat
+Jump to verse|Pergi ke ayat
+Play ayah #|Mainkan ayat #
+Bookmark ayah #|Tandakan ayat #
+Mark ayah # as read|Tandakan ayat # sudah dibaca
+▶ Listen|▶ Dengar
+← Practice surahs|← Surah latihan
+Next surah →|Surah seterusnya →
+↑ Top|↑ Atas
+Auto|Automatik
+Follow device|Ikut peranti
+Complete the ayah|Lengkapkan ayat
+Arrange the words|Susun perkataan
+Match the meaning|Padankan maksud
+Quran knowledge|Pengetahuan Al-Quran
+Correct!|Betul!
+Good effort!|Usaha yang baik!
+Keep going!|Teruskan usaha!
+Correct answer|Jawapan betul
+Your answer|Jawapan anda
+Next question|Soalan seterusnya
+Review card|Ulang kaji kad
+View results|Lihat keputusan
+Question # of #|Soalan # daripada #
+You recognized the surah!|Anda berjaya mengenal pasti surah!
+You found the missing word!|Anda menemui perkataan yang tertinggal!
+You put every word in order!|Susunan semua perkataan tepat!
+You matched the meaning!|Padanan maksud anda tepat!
+You got the ayah count right!|Bilangan ayat yang anda pilih tepat!
+Listen again and connect this ayah with the surah name.|Dengar semula dan kaitkan ayat ini dengan nama surah.
+Read the ayah again with the missing word.|Baca semula ayat dengan perkataan yang tertinggal.
+Listen again and follow the words from right to left.|Dengar semula dan ikuti perkataan dari kanan ke kiri.
+Read the meaning alongside the Arabic, then try the card again.|Baca maksud bersama teks Arab, kemudian cuba kad ini lagi.
+Look for the total ayah count on the flashcard.|Lihat jumlah ayat pada kad imbas.
+Daily quiz complete|Kuiz harian selesai
+Garden decoration unlocked|Hiasan taman dibuka
+# / # correct|# / # betul
+Review missed cards|Ulang kaji kad yang salah
+Review all cards|Ulang kaji semua kad
+See your garden|Lihat taman anda
+Lesson path|Laluan pembelajaran
+Listen, match the meaning and complete the ayah.|Dengar, padankan maksud dan lengkapkan ayat.
+Practise again →|Berlatih lagi →
+Start lesson →|Mula belajar →
+Previous unit|Unit sebelumnya
+Next unit|Unit seterusnya
+Which ayah do you hear?|Ayat manakah yang anda dengar?
+Choose the meaning|Pilih maksud
+Find the missing word|Cari perkataan yang tertinggal
+Leave lesson|Keluar dari pelajaran
+Let’s try that again|Mari cuba lagi
+Finish lesson →|Selesaikan pelajaran →
+Continue →|Teruskan →
+Try again →|Cuba lagi →
+# stars|# bintang
+✓ Completed today|✓ Selesai hari ini
+Mark as reviewed|Tandakan sudah diulang kaji
+Practice only - Result not saved.|Latihan sahaja. Keputusan tidak disimpan.
+Full surah completed.|Seluruh surah selesai.
+This ayah was already counted.|Ayat ini sudah dikira.
+Replace server data with this device’s progress?|Gantikan data pelayan dengan kemajuan pada peranti ini?
+Replace local changes with the selected server copy?|Gantikan perubahan tempatan dengan salinan pelayan yang dipilih?
+Copy guest progress and settings into your empty account?|Salin kemajuan dan tetapan tetamu ke akaun kosong anda?
+Leave this circle and remove your contribution?|Keluar daripada kumpulan dan buang sumbangan anda?
+Mark all # ayat in this surah as read today?|Tandakan semua # ayat dalam surah ini sebagai sudah dibaca hari ini?
+Transcript too long|Transkrip terlalu panjang
+Google sign-in cancelled.|Log masuk Google dibatalkan.
+Use your existing email and password to sign in.|Gunakan e-mel dan kata laluan sedia ada untuk log masuk.
+Google sign-in failed. Try again.|Log masuk Google gagal. Cuba lagi.
+Check your login details.|Semak maklumat log masuk anda.
+Unable to register. Try signing in.|Pendaftaran gagal. Cuba log masuk.
+The password field confirmation does not match.|Pengesahan kata laluan tidak sepadan.
+The password field must be at least 12 characters.|Kata laluan mesti mengandungi sekurang-kurangnya 12 aksara.
+The email field must be a valid email address.|Masukkan alamat e-mel yang sah.
+Speech recognition unavailable. Upload audio or type your Arabic recitation below.|Pengecaman suara tidak tersedia. Muat naik audio atau taip bacaan Arab anda di bawah.
+No speech detected. Check your microphone input and mute switch, then press Start recitation again.|Suara tidak dikesan. Semak mikrofon dan suis senyap, kemudian tekan Mula membaca lagi.
+Listening interrupted. Press Start recitation to try again.|Rakaman terganggu. Tekan Mula membaca untuk mencuba lagi.
+Allow microphone access in your browser and system settings, then try again.|Benarkan akses mikrofon dalam tetapan pelayar dan sistem, kemudian cuba lagi.
+Microphone unavailable. Check the selected input device.|Mikrofon tidak tersedia. Semak peranti input yang dipilih.
+Check your internet connection and try again.|Semak sambungan internet dan cuba lagi.
+Listening... Press Stop when finished.|Sedang mendengar... Tekan Berhenti apabila selesai.
+Unable to recognise speech. Try again or type below.|Suara tidak dapat dikenal pasti. Cuba lagi atau taip di bawah.
+Could not start listening. Check your microphone and try again.|Rakaman tidak dapat dimulakan. Semak mikrofon dan cuba lagi.
+Recite or type in Arabic first|Baca atau taip dalam bahasa Arab dahulu
+Cancel test|Batalkan ujian
+Allow microphone access to test your input.|Benarkan akses mikrofon untuk menguji suara anda.
+No Arabic speech recognized.|Tiada pertuturan bahasa Arab dikenal pasti.
+Choose a file smaller than 12 MB.|Pilih fail yang lebih kecil daripada 12 MB.
+Choose a recording under # seconds.|Pilih rakaman kurang daripada # saat.
+Mark an ayah as memorized in Hafazan first.|Tandakan satu ayat sebagai sudah dihafal dalam Hafazan dahulu.
+Too many attempts. Try again in a minute.|Terlalu banyak percubaan. Cuba lagi dalam satu minit.
+Refresh your session.|Muat semula sesi anda.
+Request failed. Please try again.|Permintaan gagal. Sila cuba lagi.
+Recording… Recite the ayah now.|Sedang merakam… Baca ayat sekarang.
+Recording… # s|Sedang merakam… # s
+Press Stop when finished.|Tekan Berhenti apabila selesai.
+Uploading recording…|Sedang memuat naik rakaman…
+Analysing recording…|Sedang menganalisis rakaman…
+Recording interrupted. Press Start recitation to try again.|Rakaman terganggu. Tekan Mula membaca untuk mencuba lagi.
+Recording stopped because IQRA was hidden. Press Start recitation to try again.|Rakaman dihentikan kerana IQRA disembunyikan. Tekan Mula membaca untuk mencuba lagi.
+Recording could not be decoded. Please try again.|Rakaman tidak dapat dibaca. Sila cuba lagi.
+Speech service unavailable. Use browser recognition or the keyboard.|Perkhidmatan suara tidak tersedia. Gunakan pengecaman pelayar atau papan kekunci.
+Use browser recognition|Guna pengecaman pelayar
+Unable to process audio. Try a clearer recording.|Audio tidak dapat diproses. Cuba rakaman yang lebih jelas.
+No Arabic speech recognized. Try again with a clearer recording.|Tiada pertuturan bahasa Arab dikenal pasti. Cuba lagi dengan rakaman yang lebih jelas.
+Record one ayah of up to 30 seconds.|Rakam satu ayat, tidak melebihi 30 saat.
+No clear voice detected. Record again closer to the microphone.|Suara tidak jelas. Rakam semula lebih dekat dengan mikrofon.
+Recording is too loud and distorted. Move back from the microphone.|Rakaman terlalu kuat dan herot. Jauhkan sedikit daripada mikrofon.
+Recording must be 0.1 to 30 seconds.|Rakaman mestilah antara 0.1 hingga 30 saat.
+The uploaded audio is empty.|Audio yang dimuat naik kosong.
+No reference recitation is available for this ayah.|Tiada bacaan rujukan untuk ayat ini.
+This ayah is not yet supported for assessment.|Ayat ini belum disokong untuk penilaian.
+The speech service is busy. Retry shortly.|Perkhidmatan suara sedang sibuk. Cuba lagi sebentar lagi.
+Privacy: your recording is sent to the IQRA server for analysis. It is processed in memory and not stored; only the word results are saved to your progress.|Privasi: rakaman anda dihantar ke pelayan IQRA untuk dianalisis. Ia diproses dalam memori dan tidak disimpan; hanya keputusan perkataan disimpan dalam kemajuan anda.
+Privacy: this check uses your browser's speech recognition. In Chrome and Edge your voice is sent to the browser provider (such as Google) to be transcribed. Use the keyboard option to avoid this.|Privasi: semakan ini menggunakan pengecaman suara pelayar anda. Dalam Chrome dan Edge, suara anda dihantar kepada penyedia pelayar (seperti Google) untuk ditranskripsi. Gunakan pilihan papan kekunci untuk mengelakkannya.
+Matched|Sepadan
+Uncertain|Tidak pasti
+Possible substitution|Mungkin tertukar
+Possibly missed|Mungkin tertinggal
+Possible extra|Mungkin tambahan
+matched|sepadan
+uncertain|tidak pasti
+possible substitution|mungkin tertukar
+possibly missed|mungkin tertinggal
+possible extra|mungkin tambahan
+Word match compares the transcript of your recording with the selected Quran text. It is not a tajwid or pronunciation score.|Padanan perkataan membandingkan transkrip rakaman anda dengan teks Al-Quran yang dipilih. Ia bukan skor tajwid atau sebutan.
+Recording analysis (experimental)|Analisis rakaman (percubaan)
+Word results come from automatic speech recognition, which can mishear correct recitation. Treat them as prompts to listen again, not as a judgement of your tajwid.|Keputusan perkataan dihasilkan oleh pengecaman suara automatik, yang boleh tersilap mendengar bacaan yang betul. Anggap ia sebagai peringatan untuk mendengar semula, bukan penilaian tajwid anda.
+Your recording (kept on this device only)|Rakaman anda (disimpan pada peranti ini sahaja)
+Words to review|Perkataan untuk disemak
+No words to review.|Tiada perkataan untuk disemak.
+Audio quality|Kualiti audio
+Good|Baik
+Usable with warnings|Boleh digunakan dengan amaran
+Similarity to reference reciters|Persamaan dengan qari rujukan
+Lower means more similar by sound features only. Not calibrated and not a pronunciation score.|Nilai lebih rendah bermaksud lebih serupa dari segi ciri bunyi sahaja. Belum dikalibrasi dan bukan skor sebutan.
+Background noise is high. Try a quieter place.|Bunyi latar terlalu kuat. Cuba di tempat yang lebih senyap.
+Your recording is a little distorted. Move slightly back from the microphone.|Rakaman anda sedikit herot. Jauhkan sedikit daripada mikrofon.
+The recording is very short.|Rakaman terlalu pendek.
+Your pace differs a lot from the reference reciters, so the similarity values are less reliable.|Kelajuan bacaan anda sangat berbeza daripada qari rujukan, jadi nilai persamaan kurang tepat.
+A Basmala before the ayah was recognised and skipped.|Basmalah sebelum ayat dikesan dan diabaikan.
+`.trim().split('\n').map(line=>line.split('|')))
+
+const original=new WeakMap()
+const attributes=['aria-label','placeholder','title','label']
+const excluded='script,style,svg,textarea,[lang="ar"],[translate="no"],.credits p,.meaning p,#displayName[translate=no],#meaningText,#reference,[data-ui-language]'
+let language='en'
+try{if(localStorage.getItem('iqra.language')==='ms')language='ms'}catch{}
+
+function phrase(value){
+ if(value.startsWith('How many ayat are in Surah '))return value.replace('How many ayat are in Surah ','Berapakah bilangan ayat dalam Surah ')
+ if(value.startsWith('Study the first letter of '))return value.replace('Study the first letter of ','Pelajari huruf pertama dalam ')
+ if(messages.has(value))return messages.get(value)
+ const numbers=value.match(/\d+/g)
+ if(numbers){
+   const template=messages.get(value.replace(/\d+/g,'#'))
+   if(template)return template.replace(/#/g,()=>numbers.shift())
+ }
+ if(value.includes(' · '))return value.split(' · ').map(phrase).join(' · ')
+ return value
+}
+function translate(value){
+ if(language==='en')return value
+ const key=value.trim().replace(/\s+/g,' ')
+ const translated=phrase(key)
+ return translated===key?value:value.replace(value.trim(),()=>translated)
+}
+// Remember the source only for translated nodes. Live updates replace stale source text.
+function update(node){
+ const text=node.nodeValue
+ if(!text || !/[A-Za-z]/.test(text))return
+ const saved=original.get(node)
+ const source=saved?.output===text?saved.input:text
+ const output=translate(source)
+ if(output!==text){
+   original.set(node,{input:source,output})
+   node.nodeValue=output
+ }
+}
+function visit(node){
+ if(node.nodeType===3){update(node);return}
+ if(node.nodeType!==1||node.matches(excluded))return
+ for(const name of attributes)if(node.hasAttribute(name))update(node.getAttributeNode(name))
+ for(const child of node.childNodes)visit(child)
+}
+function controls(){
+ for(const box of document.querySelectorAll('[data-ui-language]')){
+   if(!box.firstElementChild){
+     box.innerHTML='<select aria-label="Website language / Bahasa laman"><option value="ms" lang="ms">Bahasa Melayu</option><option value="en" lang="en">English</option></select>'
+     box.firstElementChild.onchange=e=>chooseLanguage(e.target.value)
+   }
+   box.firstElementChild.value=language
+ }
+}
+function chooseLanguage(next){
+ language=next
+ try{localStorage.setItem('iqra.language',next)}catch{}
+ document.documentElement.lang=next
+ controls()
+ if(typeof displayDates==='function' && document.getElementById('date'))displayDates()
+ visit(document.body)
+ visit(document.querySelector('title'))
+}
+window.iqraText=translate
+chooseLanguage(language)
+new MutationObserver(records=>{
+ for(const record of records){
+   if(record.target.nodeType===1?record.target.closest(excluded):record.target.parentElement?.closest(excluded))continue
+   if(record.type==='childList'){
+     for(const node of record.addedNodes){
+       if(!node.isConnected)continue
+       if(node.nodeType===1 && (node.matches('[data-ui-language]')||node.querySelector('[data-ui-language]')))controls()
+       visit(node)
+     }
+   }else if(record.type==='attributes'){
+     const attr=record.target.getAttributeNode(record.attributeName)
+     if(attr)update(attr)
+   }else update(record.target)
+ }
+}).observe(document.body,{subtree:true,childList:true,characterData:true,attributeFilter:attributes})
+})()
+

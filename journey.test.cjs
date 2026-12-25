@@ -8,7 +8,7 @@ const context=vm.createContext({
  getElementById(id){return elements[id]??={parentElement:{},addEventListener(){},remove(){},dataset:{},classList:{toggle(){}},setAttribute(){},querySelector(){return {scrollIntoView(){}}}}}},
  localStorage:{getItem:k=>store[k],setItem:(k,v)=>store[k]=v}
 })
-for(const name of ['words','pages','account','study-goals','memorization-review','daily-progress','guided-lessons','daily-flashcards','quran-quiz','garden-achievements','journey','dashboard','recall','studio','academy','assessment','app-state','quran-reader','page-renderer','speech-practice','microphone-settings','app-startup']){
+for(const name of ['words','pages','account','study-goals','memorization-review','daily-progress','guided-lessons','daily-flashcards','quran-quiz','garden-achievements','journey','dashboard','recall','studio','academy','assessment','app-state','quran-reader','page-renderer','speech-practice','recitation-service','microphone-settings','app-startup']){
  vm.runInContext(fs.readFileSync('public/'+name+'.js','utf8').split('Promise.all([fetch(')[0],context)
 }
 vm.runInContext(`
@@ -218,6 +218,33 @@ assert.ok($('results').innerHTML.includes('Try again'))
 assert.ok(Object.values(get('scores',[]).at(-1).errors).some(e=>e.type==='missed'))
 assert.ok(!$('results').innerHTML.includes('Continue to Ayah'))
 assert.ok($('recCount').textContent.startsWith('1 / 7'))
+// Service-checked recitation: server word statuses, tentative labels, saved model version.
+assert.equal(serviceMode(),false)
+serviceAyat=new Set(['001001'])
+micNotice()
+assert.match($('micPrivacy').textContent,/browser's speech recognition/)
+const row=(position,expected,heard,status)=>({position,expected,heard,status,start_ms:100,end_ms:400})
+const serviceResult={ayah_id:'001001',model_version:'iqra-speech-test',models:{asr:'test-asr'},
+ transcript:{text:'بسم الله الرحيم'},word_summary:{expected_words:4,match:3},
+ word_alignment:[row(1,'بِسْمِ','بسم','match'),row(2,'ٱللَّهِ','لله','match'),row(3,'ٱلرَّحْمَٰنِ','','possible_omission'),row(4,'ٱلرَّحِيمِ','لرحيم','match')],
+ findings:[{position:3,word:'ٱلرَّحْمَٰنِ',type:'possible_omission',start_ms:null,end_ms:null}],
+ audio_quality:{status:'ok'},acoustic_distance:{references:[{name:'Al-Hussary',distance:3.5}]},
+ warnings:[{code:'low_snr'},{code:'asr_unvalidated'}]}
+assert.deepEqual(serviceWords(serviceResult.word_alignment).map(w=>w.kind),[0,0,3,0])
+showServiceResult(serviceResult,true)
+const serviceScore=get('scores',[]).at(-1)
+assert.equal(serviceScore.score,75)
+assert.equal(serviceScore.source,'service')
+assert.equal(serviceScore.model_version,'iqra-speech-test')
+assert.equal(serviceScore.ayah_id,'001001')
+assert.deepEqual(Object.values(serviceScore.errors),[{type:'missed',expected:'ٱلرَّحْمَٰنِ'}])
+assert.match($('results').innerHTML,/Possibly missed/)
+assert.match($('results').innerHTML,/Recording analysis .experimental./)
+assert.match($('results').innerHTML,/Background noise is high/)
+assert.match($('results').innerHTML,/Not calibrated and not a pronunciation score/)
+assert.doesNotMatch($('results').innerHTML,/<br>wrong/)
+assert.throws(()=>showServiceResult({...serviceResult,transcript:{text:''}},true),/No Arabic speech/)
+serviceAyat=null
 const beforeFull=journey().xp
 $('surah').value='112'
 practiceResult(sequenceReport(112,learnVerse(112,1)))

@@ -1,8 +1,11 @@
 // Run against a local Laravel instance, using a disposable Chrome profile.
 const {spawn}=require('node:child_process'),fs=require('node:fs'),path=require('node:path'),os=require('node:os')
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'iqra-smoke-'))
+// IQRA_TEST_MIC_FILE: a 16-bit PCM WAV of one Al-Fatihah ayah, fed to Chrome as the microphone.
+const micFile=process.env.IQRA_TEST_MIC_FILE
+const micFlags=micFile?['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--use-file-for-fake-audio-capture='+micFile+'%noloop']:[]
 const chrome=spawn(process.env.CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe',
- ['--headless','--no-first-run','--autoplay-policy=no-user-gesture-required','--disable-background-networking','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],
+ ['--headless','--no-first-run','--autoplay-policy=no-user-gesture-required','--disable-background-networking','--remote-debugging-port=0','--user-data-dir='+profile,...micFlags,'about:blank'],
  {stdio:['ignore','ignore','ignore'],windowsHide:true})
 let pending=new Map(),seq=0,socket,sessionId
 function send(method,params={}){
@@ -47,6 +50,47 @@ async function main(){
      }
    }
  }
+ await send('Runtime.evaluate',{expression:"localStorage.setItem('iqra.language','ms')"})
+ for(const [path,expected] of [['login','Log masuk'],['register','Buka akaun'],['','Utama']]){
+   await send('Page.navigate',{url:'http://127.0.0.1:8123/'+path})
+   let ready=false
+   for(let i=0;i<50&&!ready;i++){
+     await new Promise(r=>setTimeout(r,100))
+     const state=await send('Runtime.evaluate',{expression:`location.pathname==='/${path}' && document.documentElement.lang==='ms' &&
+       document.querySelector('[data-ui-language] select')?.value==='ms' &&
+       document.querySelector('#authSubmit,nav button')?.textContent.trim()==='${expected}'`})
+     ready=state.result?.value
+   }
+   if(!ready)throw Error('Language persistence '+path)
+ }
+ const bilingual=await send('Runtime.evaluate',{awaitPromise:true,returnByValue:true,expression:`(async()=>{
+   const assert=(value,message)=>{if(!value)throw Error(message)}
+   const tick=()=>new Promise(resolve=>setTimeout(resolve,20))
+   const select=document.querySelector('[data-ui-language] select')
+   select.value='ms'
+   select.dispatchEvent(new Event('change'))
+   assert(document.documentElement.lang==='ms' && localStorage.getItem('iqra.language')==='ms','Language preference')
+   assert($('nav').innerText.toLowerCase().includes('utama'),'Malay menu')
+   for(const p of ['Home','Learn','Hafazan','Check','Search','Bookmarks','Progress','Profile']){
+     go(p)
+     await tick()
+     assert(document.documentElement.scrollWidth<=360,'Malay width '+p)
+     if(p==='Check')assert($('mic').textContent==='Mula membaca','Recitation language')
+   }
+   const pref=get('translation','ms')
+   read(1)
+   await tick()
+   assert($('translation').value===pref && $('passage').querySelector('[lang=en]').textContent===E.text[0][0],'Verse preserved')
+   go('Profile')
+   await tick()
+   const profile=document.querySelector('.settings [data-ui-language] select')
+   assert(profile.value==='ms','Profile selector')
+   profile.value='en'
+   profile.dispatchEvent(new Event('change'))
+   assert(select.value==='en' && $('title').textContent==='Profile' && get('translation','ms')===pref,'English restored')
+   go('Home')
+ })()`})
+ if(bilingual.exceptionDetails)throw Error(bilingual.exceptionDetails.exception.description)
  console.log('Checking screens');const result=await send('Runtime.evaluate',{returnByValue:true,expression:`(()=>{
  const check=(ok,m)=>{if(!ok)throw Error(m)}
  check(document.querySelectorAll('nav button').length===6,'nav '+document.body.innerText.slice(0,150))
@@ -140,8 +184,10 @@ async function main(){
      const mic=await send('Runtime.evaluate',{awaitPromise:true,returnByValue:true,expression:`(async()=>{
        go('Check')
        $('testType').value='ayah'
-       $('surah').value=1
+       $('surah').value=112
        choose()
+       // Al-Fatihah goes to the speech service; other surahs keep browser recognition.
+       if(!$('micPrivacy').textContent.includes('browser'))throw Error('Missing browser privacy notice')
        const original=window.SpeechRecognition
        try{
          window.SpeechRecognition=class {
@@ -154,11 +200,43 @@ async function main(){
          }
          speak()
          if(!$('results').innerText.includes('100%'))throw Error($('micStatus').textContent)
-         return 'Al-Fatihah transcript matched'
+         return 'Al-Ikhlas browser transcript matched'
        }finally{window.SpeechRecognition=original}
      })()`})
      if(mic.exceptionDetails)throw Error(mic.exceptionDetails.exception.description)
      console.log(mic.result.value)
+   }
+   if(micFile){
+     const ayah=+(process.env.IQRA_TEST_MIC_AYAH||1),seconds=+(process.env.IQRA_TEST_MIC_SECONDS||8)
+     const live=await send('Runtime.evaluate',{awaitPromise:true,returnByValue:true,expression:`(async()=>{
+       const wait=ms=>new Promise(r=>setTimeout(r,ms))
+       go('Check')
+       $('testType').value='ayah'
+       $('surah').value=1
+       choose()
+       $('verse').value=${ayah}
+       choose(false)
+       await loadServiceCoverage()
+       if(!serviceMode())throw Error('Speech service coverage not loaded')
+       if(!$('micPrivacy').textContent.includes('IQRA server'))throw Error('Missing service privacy notice')
+       speak()
+       for(let i=0;i<50&&!serviceRecording();i++)await wait(100)
+       if(!serviceRecording())throw Error('Recording did not start: '+$('micStatus').textContent)
+       await wait(${seconds}*1000)
+       speak()
+       for(let i=0;i<900&&!$('results').innerHTML;i++)await wait(100)
+       if(!$('results').innerHTML.includes('Recording analysis'))throw Error('No result: '+$('micStatus').textContent)
+       const saved=get('scores',[]).at(-1)
+       if(saved.source!=='service'||!saved.model_version)throw Error('Attempt saved without model version')
+       return 'Recorded ayah '+${ayah}+': '+$('results').querySelector('.recRing strong').textContent+' word match · '+saved.model_version
+     })()`})
+     if(live.exceptionDetails)throw Error(live.exceptionDetails.exception.description)
+     console.log(live.result.value)
+     if(process.env.IQRA_PREVIEWS){
+       const {data}=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,
+         clip:{x:0,y:0,width:360,height:(await send('Runtime.evaluate',{expression:'document.documentElement.scrollHeight'})).result.value,scale:1}})
+       fs.writeFileSync(path.join(os.tmpdir(),'iqra-Check-service-result.png'),Buffer.from(data,'base64'))
+     }
    }
    const probe=await send('Runtime.evaluate',{awaitPromise:true,returnByValue:true,expression:`(async()=>{
      const samples=Int16Array.from({length:16000},(_,i)=>Math.sin(i/10)*5000)

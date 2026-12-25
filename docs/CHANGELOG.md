@@ -1,0 +1,15 @@
+# IQRA app changelog
+
+Speech-service changes are listed in [speech/CHANGELOG.md](../speech/CHANGELOG.md).
+
+## Phase 3 — Laravel recitation check wired to the speech service (2026-12-25)
+
+- `GET /speech/coverage` and `POST /speech/check` in routes/speech.php. The service URL and timeout come from `IQRA_SPEECH_URL` and `IQRA_SPEECH_TIMEOUT` (added to .env.example). Service error codes and messages pass through: 422 for unusable audio, 503 when unavailable or busy. The existing `/speech` route is unchanged apart from the configurable URL.
+- New public/recitation-service.js: MediaRecorder capture for ayat in the service's coverage (Al-Fatihah), with idle, recording, uploading, analysing, result and error/retry states. Reference audio is paused before recording. Microphone denial, device loss, a hidden tab and navigation away are handled, and the stream is always released. A 29-second cap applies. Uploaded files for covered ayat use the same route.
+- Server word alignment feeds the existing result screen through a shared `recordWords()` (speech-practice.js), with tentative labels and an expandable "Recording analysis (experimental)" panel. Saved attempts add `source`, `ayah_id`, `model_version` and `asr_model`.
+- Privacy line under the microphone button: IQRA-server wording for covered ayat, browser-provider wording (Chrome/Edge send audio to e.g. Google) elsewhere. All new strings have Malay translations in public/language.js.
+- Kept: 164-ayah scope, browser recognition for other surahs, typed checks, XP and progress rules.
+- Tests: service-result logic in journey.test.cjs. browser-smoke.cjs now records a real Al-Fatihah WAV through Chrome's fake microphone (`IQRA_TEST_MIC_FILE`), and the browser-recognition mock moved to Al-Ikhlas.
+- Not yet: MySQL reporting columns for model version and source (the data is in the encrypted snapshot), and the Scan mode (Phase 4).
+
+Rollback: `git revert` the Phase 3 commit, or set `IQRA_SPEECH_URL` to an unreachable address. Covered ayat then fall back to browser recognition.

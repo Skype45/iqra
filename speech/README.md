@@ -16,7 +16,11 @@ The current development machine has the models cached. For a fresh machine, prov
 
 ## Al-Fatihah acoustic prototype
 
-Open Check, select one Al-Fatihah ayah and press Start recitation, then Stop. The microphone requires HTTPS or localhost. Recording stops automatically after 29 seconds. The browser sends mono 16 kHz PCM to Laravel, which creates a WAV and submits it to FastAPI. Open Upload audio & options to add a permitted reference, upload a recording or enable saving word results. Other surahs and full-surah microphone tests keep the browser word check.
+Open Check, select one Al-Fatihah ayah (Ayah test, Continue or Random) and press Start recitation, then Stop. The microphone requires HTTPS or localhost. Recording stops automatically after 29 seconds, and also stops if the tab is hidden or the input device disappears. Reference playback is paused before recording. The browser records with MediaRecorder, decodes the recording to mono 16 kHz PCM and posts it to Laravel `POST /speech/check`, which wraps it in a WAV and forwards it to FastAPI `/check` with `transcribe=true`. Files chosen under Upload audio & options for these ayat take the same route. Which ayat use the service comes from `GET /speech/coverage`, a proxy for the service's coverage.json. When the service is unreachable, those ayat fall back to browser recognition and the privacy line says so.
+
+Results use the server's word alignment in the existing result screen, with tentative labels (Matched, Uncertain, Possible substitution, Possibly missed, Possible extra) and an expandable *Recording analysis (experimental)* panel: words to review with times, audio quality, uncalibrated similarity to each reference reciter, the model version, and playback of the learner's own recording from a local object URL. The saved attempt keeps the word errors as before, plus `source`, `ayah_id`, `model_version` and `asr_model`, inside the encrypted snapshot. The MySQL reporting tables do not have columns for these yet. Other surahs and full-surah tests keep browser recognition. The Check screen states under the microphone button that Chrome and Edge send that audio to the browser provider.
+
+Laravel reads `IQRA_SPEECH_URL` (default http://127.0.0.1:8765) and `IQRA_SPEECH_TIMEOUT` (default 90 seconds) from .env. `/speech/check` validates the PCM, enforces CSRF and the shared 10-per-minute speech throttle, and returns service errors as 422 with the service's `code` and message, or 503 when the service is unavailable or busy.
 
 API v1 (inspect http://127.0.0.1:8765/docs locally):
 
@@ -35,7 +39,7 @@ Copy speech/metadata.example.csv to speech/dataset/metadata.csv. Use pseudonymou
 
 Run python -m speech.calibrate with fixed local references. Each ayah requires both classes in validation and test. The script minimizes the sum of validation false positive and false negative rates, then reports held-out confusion counts, precision, recall and F1. It excludes training rows, checks speaker separation and reports rejected clips. Thresholds are experimental and never applied in the app.
 
-Run `python -m unittest speech.test_service` and `node journey.test.cjs` from the project root. With Laravel on port 8123 and FastAPI on 8765, set `IQRA_TEST_SPEECH=1` for `node browser-smoke.cjs`. Also set IQRA_TEST_MIC=1 to stream the online first ayah through a simulated microphone in Chrome. These probes check integration only. Validate speech with independent speakers and teacher labels before using thresholds.
+Run `python -m unittest speech.test_arabic speech.test_service` and `node journey.test.cjs` from the project root. With Laravel on port 8123 and FastAPI on 8765, set `IQRA_TEST_SPEECH=1` for `node browser-smoke.cjs`. IQRA_TEST_MIC=1 adds a simulated browser-recognition check on Al-Ikhlas. Set `IQRA_TEST_MIC_FILE` to a 16-bit PCM WAV of one Al-Fatihah ayah (and optionally `IQRA_TEST_MIC_AYAH`, `IQRA_TEST_MIC_SECONDS`) to record it through Chrome's fake microphone and the full Laravel → FastAPI path; with `IQRA_PREVIEWS=1` the result screen is saved as iqra-Check-service-result.png in the temp folder. Requests share the 10-per-minute throttle, so wait a minute between runs. These probes check integration only. Validate speech with independent speakers and teacher labels before using thresholds.
 
 ## Research workflow
 
