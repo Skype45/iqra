@@ -26,7 +26,9 @@ Scan identifies which of the 164 practice ayat was recited. Every output uses th
 | Mad duration (research) | Mad letter duration relative to the recording's tempo, from wav2vec2 CTC forced alignment and rule-based mad types (speech/tajwid.py, speech/align.py). Offline only. | unsupported in the app |
 | Letter evidence (research) | Expected vs competing letter posterior at confusable letters inside an ayah (spec pairs plus Malay-speaker pairs, tajwid-rules-v2) from the general Arabic wav2vec2 model. Offline only. | unsupported in the app |
 | Letter check | One drill syllable (letter + harakah) vs its competitors: peak wav2vec2 posteriors, provisional thresholds, states clear / possible_confusion / unclear / unsupported. Harakah not checked; ض excluded. | experimental (Learn drills) |
-| Ghunnah, qalqalah, tafkhim/tarqiq, makhraj | Not implemented. | unsupported |
+| Qalqalah (research) | Closure, release and echo located in the energy contour around the CTC anchor at sughra/kubra positions (speech/sound_rules.py). Offline only. | unsupported in the app |
+| Ghunnah (research) | Nasal murmur (low/high band ratio) near the CTC anchor at ghunnah positions. Does not separate ghunnah from plain nasals yet. Offline only. | unsupported |
+| Tafkhim/tarqiq, makhraj | Not implemented (makhraj: see the letter check). | unsupported |
 
 ## Evidence so far
 
@@ -43,6 +45,8 @@ None of the results below come from learners or teacher labels. All come from pu
 | Mad duration ratio | same 35 references | Natural mad 1.07–2.62× median letter; mad lāzim 15.6–19.5×, longer than every natural mad 5/5 | Detection of a learner's subtly short mad |
 | Shortened-mad probe (synthetic cut of half a natural mad) | 50 edits of the 35 references | All 50 measured shorter; AUC 0.965 against unedited recordings | Real learner mad errors |
 | Letter evidence | confusable letters in the 35 references | v1 pairs: expected wins 139/140. v2 pairs: 172/175 (2 of 3 false alarms are ḍād → dāl) | Detection of real substitutions; none were tested |
+| Qalqalah | 200 references, 40 ayat | vs other sakin letters AUC 0.66–0.70; unreleased-release probe AUC 0.91 (120/120) | Real learner qalqalah errors |
+| Ghunnah | same 200 references | vs plain nasals AUC 0.47/0.39; shortened probe AUC 0.50 (no response) | (measurement not working yet) |
 | Letter check probe | 110 expert syllables cut from the 35 references | 73 clear, 31 unclear, 1 false possible confusion (ghayn → rā'), 5 ḍād unsupported | Isolated learner syllables; ث خ ظ (not in Al-Fatihah); real substitutions |
 
 The reference spread is the most important caution for the acoustic distance. Correct recitations of the **same** ayah by different expert reciters are almost as far apart as **different** ayat, so the distance mostly measures voice and style. A learner's distance must not be read as an error signal unless it has been calibrated against teacher labels.
@@ -75,5 +79,5 @@ Thresholds are chosen on the validation speakers only and applied unchanged to t
 - **Model version:** service version + acoustic version, e.g. `iqra-speech-1.4.0+mfcc13-dtw-band25-v2` (the letter check appends `+letter-peak-v1+tajwid-rules-v2`). It is saved with every service-checked attempt, together with the ASR model id.
 - **Feature cache:** keyed by `features-v1+mfcc13-dtw-band25-v2` and the file's checksum.
 - **Error-type taxonomy:** `error-types-v1`.
-- **Segment measurements:** `ctc-align-v1+tajwid-rules-v2`, recorded in each experiment run and in its cache.
+- **Segment measurements:** `ctc-align-v1+tajwid-rules-v3`; ghunnah/qalqalah `sound-rules-v2+tajwid-rules-v3`, recorded in each experiment run and in its cache.
 - **Experiment runs:** each run in speech/output/experiments/ records the git commit, the manifest checksum, the feature configuration and the thresholds.

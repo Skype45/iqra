@@ -2,6 +2,18 @@
 
 Speech-service changes are listed in [speech/CHANGELOG.md](../speech/CHANGELOG.md).
 
+## Ghunnah and qalqalah measurements, research only (2026-12-26)
+
+No change to the app. Ghunnah and qalqalah stay **unsupported** in the recitation check until teacher-labelled validation.
+
+The speech service can now mark where the text expects ghunnah and qalqalah, and measure them offline on recordings.
+
+On 200 expert reference recordings, the qalqalah measurement responds:
+- qalqalah letters vs other letters with sukun: AUC 0.66–0.70;
+- an unreleased-qalqalah probe: AUC 0.91.
+
+The ghunnah measurement does not yet tell a ghunnah from an ordinary nasal (AUC 0.47). See [speech/README.md](../speech/README.md).
+
 ## Learn becomes the pronunciation path to the recitation check (2026-12-25)
 
 Learn now serves IQRA's main purpose, checking recitation accuracy. It leads from letters to a checked ayah:

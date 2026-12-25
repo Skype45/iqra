@@ -56,11 +56,11 @@ Near-duplicate audio (the same take re-encoded) is **not** detected yet.
 
 | Part | Count | Notes |
 |---|---|---|
-| Reference recordings | 35 | Al-Fatihah 1:1–1:7 × 5 reciters (Al-Hussary, Al-Minshawi, Alafasy, Al-Muaiqly, Abdul Basit), imported from EveryAyah with `python -m speech.import_references --ayat 001001-001007`. |
+| Reference recordings | 200 | 40 ayat × 5 reciters: Al-Fatihah 1:1–1:7, plus 97:1–5, 105:1–5, 108:1–3, 111:1–5, 112:1–4, 113:1–5, 114:1–6 (added 2026-12-26 for the ghunnah/qalqalah measurements). Reciters (Al-Hussary, Al-Minshawi, Alafasy, Al-Muaiqly, Abdul Basit), imported from EveryAyah with `python -m speech.import_references --ayat ...`. |
 | Participant recordings | 0 | The spec's pilot target is 20 participants × 7 ayat × 3 repetitions = 420 clips. |
 | Teacher labels | 0 | |
 
-All 35 references are labelled `unknown` with `review_status=unreviewed`, because:
+All 200 references are labelled `unknown` with `review_status=unreviewed`, because:
 - **Licence:** recorded as `unverified`. EveryAyah's public access does not establish redistribution or training rights. The references may be used for internal research only until their licence is confirmed.
 - **Ayah boundaries and waqaf:** not checked by a qualified reviewer. 1:1 is the Basmala, numbered as in Tanzil.
 - **Correctness:** these are recordings by expert reciters, but correctness has not been confirmed by review.

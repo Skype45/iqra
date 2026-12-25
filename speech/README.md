@@ -189,3 +189,30 @@ Forced alignment places every expected letter somewhere, even one that was not s
 - No real substitution has been tested.
 
 `python -m speech.evaluate_letters` evaluates teacher-labelled letter clips from the letter pilot ([docs/data-collection/letter_protocol.md](../docs/data-collection/letter_protocol.md)). It chooses a threshold on the validation speakers, applies it to the test speakers, and reports the provisional states against the teacher's label. Until both splits have correct and incorrect clips, it reports `insufficient_labels`.
+
+## Ghunnah and qalqalah measurements (research only)
+
+[tajwid.py](tajwid.py) (`tajwid-rules-v3`) marks where the written text expects:
+- **Ghunnah:** نّ/مّ (mushaddad), ikhfa', iqlab, idgham with ghunnah (the sound is carried by the next word's letter), and ikhfa' shafawi. Izhar, idgham without ghunnah (ل ر) and a nun at the stop are excluded.
+- **Qalqalah:** ق ط ب ج د with a written sukun (sughra), and on the last letter at the stop (kubra).
+
+[sound_rules.py](sound_rules.py) (`sound-rules-v2`) measures those positions in the signal.
+
+CTC alignment marks a letter where it is *emitted*, usually at the end of its sound. For example, the nasal murmur of ٱلنَّاسِ lies in the span labelled ل. Version 1 measured the aligned spans directly and could not separate rule positions from controls. Version 2 uses the alignment only as an anchor and finds the sound itself:
+- **Ghunnah:** the nasal murmur is the run of voiced frames whose low (80–400 Hz) to high (1–4 kHz) band ratio is at least 10 dB above the recording's voiced median, ending near the anchor. It yields murmur length, ratio to tempo, and nasality.
+- **Qalqalah:** the measurements are closure depth, release rise, release level relative to the recording, and echo length, searched from the previous letter's anchor.
+
+`python -m speech.evaluate_sound_rules [--probe]` gives these results on 2026-12-26. The data was 200 expert references: 40 ayat (Al-Fatihah plus surahs 97, 105, 108, 111–114) by 5 reciters, imported from EveryAyah. Licences are unverified, so this is internal use only.
+
+| | Result |
+|---|---|
+| Qalqalah letters vs other letters with sukun, same recordings | AUC 0.66 (release level), 0.70 (release rise), 0.70 (echo) |
+| Unreleased-qalqalah probe (release replaced by the recording's background noise) | AUC 0.91 against unedited (sughra 0.99, kubra 0.83); every edit scored above its original, 120/120 |
+| Ghunnah positions vs plain نَ/مَ | AUC 0.47 (murmur length), 0.39 (nasality): **no separation** |
+| Murmur found | 32/65 mushaddad, 18/40 ikhfa', 10/30 idgham, but also 114/230 plain nasals |
+| Shortened-ghunnah probe | AUC 0.50: **does not respond** |
+
+**Reading:** qalqalah has a measurable acoustic signature in expert recitation, and the probe responds. The probe edit is synthetic, though, and the natural contrast is modest. The ghunnah measurement does not work: a simple band ratio cannot tell a held ghunnah from an ordinary nasal, probably because a ghunnah is often a nasalised vowel-like sound rather than a closed-mouth murmur. It needs a learned nasal model, for example a classifier on wav2vec2 frame features trained on teacher-marked examples.
+
+Neither is used by `/check` or the app. Both stay `unsupported` in coverage.json. `python -m speech.experiment` includes them as the methods `ghunnah` (duration deviation from the references) and `qalqalah` (release deficit), so they can be calibrated on held-out speakers once teacher labels exist.
+

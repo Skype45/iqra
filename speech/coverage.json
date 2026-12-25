@@ -144,12 +144,12 @@
     {
       "id": "ghunnah",
       "status": "unsupported",
-      "note": "Conditional Semester 2 milestone."
+      "note": "Conditional Semester 2 milestone. Research measurement only (speech/sound_rules.py, sound-rules-v2): rule positions from the Uthmani marks (mushaddad, ikhfa, iqlab, idgham, ikhfa shafawi; tajwid-rules-v3), nasal murmur located in the signal near the CTC anchor (low/high band ratio). On 200 expert references (40 ayat, 5 reciters) it does NOT work yet: murmur found at about half of ghunnah positions and half of plain نَ/مَ; ghunnah vs plain nasal AUC 0.47 (duration) and 0.39 (nasality); shortened-ghunnah probe AUC 0.50. Needs a better nasal model before any calibration. Not shown in the app."
     },
     {
       "id": "qalqalah",
       "status": "unsupported",
-      "note": "Conditional Semester 2 milestone."
+      "note": "Conditional Semester 2 milestone. Research measurement only (speech/sound_rules.py, sound-rules-v2): qalqalah sughra/kubra positions from the Uthmani marks (tajwid-rules-v3); closure, release and echo located in the energy contour from the previous letter's CTC anchor. On 200 expert references (40 ayat, 5 reciters): qalqalah letters vs other letters with sukun AUC 0.66 (release level), 0.70 (release rise), 0.70 (echo); synthetic unreleased-qalqalah probe AUC 0.91 (sughra 0.99, kubra 0.83), every edit scored above its original (120/120). Not calibrated on teacher labels; not shown in the app."
     },
     {
       "id": "tafkhim_tarqiq",

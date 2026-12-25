@@ -16,6 +16,18 @@ letters(text) splits an ayah into letters with their marks and annotates:
     ض→د, ط→ت, خ→ك/ح, غ→ر). The learner pairs are a teaching hypothesis that a qualified teacher must
     confirm on pilot recordings (LEARNER_PAIRS_CONFIRMED stays False until then).
 
+  * expected ghunnah (nasal sound held about 2 counts), with ghunnah_at = index of the letter whose
+    segment carries it:
+      mushaddad      ن or م with shaddah
+      ikhfa          nun sakinah or tanwin before ت ث ج د ذ ز س ش ص ض ط ظ ف ق ك
+      iqlab          nun sakinah or tanwin before ب (pronounced as a hidden mim)
+      idgham         nun sakinah or tanwin before ي ن م و in the next word (carried by that letter)
+      ikhfa_shafawi  mim sakinah before ب
+    Not ghunnah: izhar before the throat letters, idgham without ghunnah before ل ر, a nun or tanwin
+    at the stop;
+  * expected qalqalah on ق ط ب ج د: sughra with a written sukun, kubra on the last letter at the
+    stop (waqaf), where the vowel is dropped.
+
 These are textbook rules applied to the written marks. They do not cover every case (for example
 silah after hā' al-kināyah is only flagged, sakt and other riwayat are ignored); a qualified teacher
 should check any use beyond Al-Fatihah.
@@ -37,7 +49,10 @@ LEARNER_PAIRS_CONFIRMED = False
 CONFUSABLE = {**SPEC_PAIRS, **LEARNER_PAIRS}
 COUNTS = dict(tabii=(2, 2), muttasil=(4, 5), munfasil=(4, 5), lazim=(6, 6), far_i=(4, 6), arid=(2, 6))
 VOWEL_FOR = {'ا': FATHA, 'ى': FATHA, 'و': DAMMA, 'ي': KASRA}
-VERSION = 'tajwid-rules-v2'
+QALQALAH = 'قطبجد'
+IKHFA = 'تثجدذزسشصضطظفقك'
+IDGHAM_GHUNNAH = 'ينمو'
+VERSION = 'tajwid-rules-v3'
 
 
 def _is_letter(ch):
@@ -69,6 +84,8 @@ def letters(text):
                     last['silent'] = True
                 elif ch in SILAH:
                     last['silah'] = SILAH[ch]
+    for x in out:
+        x.update(ghunnah=None, ghunnah_at=None, qalqalah=None)
     words = max((x['word'] for x in out), default=-1) + 1
     for i, x in enumerate(out):
         same = lambda j: 0 <= j < len(out) and out[j]['word'] == x['word']
@@ -105,6 +122,37 @@ def letters(text):
             x['mad'] = 'arid'
         else:
             x['mad'] = 'tabii'
+    return nasal_and_echo(out)
+
+
+def nasal_and_echo(out):
+    """Annotate ghunnah and qalqalah positions in place (called by letters())."""
+    spoken = [i for i, x in enumerate(out) if not x['silent'] and x['char'] != DAGGER_ALEF]
+    last = spoken[-1] if spoken else None
+    following = {a: b for a, b in zip(spoken, spoken[1:])}
+    for i, x in enumerate(out):
+        if x['silent']:
+            continue
+        j = following.get(i)
+        nxt = out[j] if j is not None else None
+        sakin = x['harakah'] in (None, SUKUN) and not x['shadda']
+        if x['char'] in 'نم' and x['shadda']:
+            x['ghunnah'], x['ghunnah_at'] = 'mushaddad', i
+        elif nxt is not None and nxt['char'] != WASLA and (
+                (x['char'] == 'ن' and sakin) or x['harakah'] in TANWIN):
+            if nxt['char'] in IKHFA:
+                x['ghunnah'], x['ghunnah_at'] = 'ikhfa', i
+            elif nxt['char'] == 'ب':
+                x['ghunnah'], x['ghunnah_at'] = 'iqlab', i
+            elif nxt['char'] in IDGHAM_GHUNNAH and nxt['word'] != x['word']:
+                x['ghunnah'], x['ghunnah_at'] = 'idgham', j
+        elif x['char'] == 'م' and sakin and nxt is not None and nxt['char'] == 'ب':
+            x['ghunnah'], x['ghunnah_at'] = 'ikhfa_shafawi', i
+        if x['char'] in QALQALAH:
+            if i == last and x['harakah'] != '\u064b':
+                x['qalqalah'] = 'kubra'
+            elif x['harakah'] == SUKUN:
+                x['qalqalah'] = 'sughra'
     return out
 
 

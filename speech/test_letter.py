@@ -39,7 +39,7 @@ class LetterCheckTests(unittest.TestCase):
         self.assertEqual(letter.prompt('ا', 'kasrah'), 'إِ')
         self.assertEqual(len(letter.ALPHABET), len(letter.NAMES))
         self.assertFalse(tajwid.LEARNER_PAIRS_CONFIRMED)
-        self.assertEqual(tajwid.VERSION, 'tajwid-rules-v2')
+        self.assertTrue(tajwid.VERSION >= 'tajwid-rules-v2')
 
     def test_items(self):
         self.assertEqual(letter.item('ث', 'dammah'), 'letter:tha:dammah')

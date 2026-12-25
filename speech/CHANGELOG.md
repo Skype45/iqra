@@ -1,5 +1,16 @@
 # Speech service changelog
 
+## Ghunnah and qalqalah measurements (2026-12-26, research only, no service change)
+
+- `tajwid-rules-v3`: ghunnah positions (mushaddad, ikhfa', iqlab, idgham, ikhfa' shafawi, with the letter that carries the sound) and qalqalah positions (sughra, kubra at the stop).
+- New `speech/sound_rules.py` (`sound-rules-v2`): the nasal murmur and the qalqalah closure, release and echo are located in the signal around the CTC anchor. Version 1 measured the CTC spans, which sit at the end of each sound, and showed no separation.
+- New `python -m speech.evaluate_sound_rules [--probe]`, run on 200 expert references over 40 ayat:
+  - qalqalah vs other sakin letters: AUC 0.66–0.70;
+  - unreleased-qalqalah probe: AUC 0.91 (120/120 edits scored higher);
+  - ghunnah: no separation (AUC 0.47/0.39), shortened-ghunnah probe AUC 0.50.
+- `speech.experiment` adds the methods `ghunnah` and `qalqalah`. Both detectors stay `unsupported`.
+- 7 new tests.
+
 ## 1.4.0 — Letter check for adult learners (2026-12-25)
 
 - `tajwid-rules-v2`: the confusable table adds the substitutions Malay-speaking learners are commonly reported to make (ث→س, ذ→ز, ظ→ز/ذ, ض→د, ط→ت, خ→ك/ح, غ→ر). They are kept apart from the spec pairs and flagged as unconfirmed by a teacher. On the 35 references, the expected letter wins 172/175 (v1: 139/140).
