@@ -138,6 +138,7 @@ Learn the sounds|Belajar sebutan
 Mark complete|Tandakan selesai
 Next letter →|Huruf seterusnya →
 Choose a letter|Pilih huruf
+Choose a word|Pilih perkataan
 About these examples|Tentang contoh ini
 Listen for the highlighted sound in a Quranic word. Examples use Quran.com word audio. Articulation guidance is introductory and needs teacher review.|Dengar bunyi yang diserlahkan dalam perkataan Al-Quran. Audio contoh daripada Quran.com. Panduan asas sebutan ini perlu disemak oleh guru.
 Articulation reference|Rujukan makhraj

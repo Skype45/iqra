@@ -1,0 +1,80 @@
+/* Shared web and standalone shell */
+body:not(.reading){background:#f4f7f4;--paper:white;--quiet:#48675e}
+[data-scheme=dark] body:not(.reading){background:#101e20;--paper:#203033;--quiet:#c2d9d3}
+html body:not(.reading)::before{opacity:.045}
+main>header{margin-bottom:20px}
+main>header h2{font-family:Georgia,serif;letter-spacing:-.035em}
+article,.grid button,.surah,.goalSetup{box-shadow:0 4px 16px #123f3306}
+:focus-visible{outline:3px solid #d29a44;outline-offset:3px}
+summary{cursor:pointer}
+.homeStart{display:grid;gap:12px;align-items:start}
+.homeStart>*{min-width:0}
+.homeStart .garden.scene0{background:linear-gradient(117deg,#083c39 12%,#146559 58%,#92bfa2)}
+[data-scheme=dark] .homeStart .garden.scene0{background:linear-gradient(115deg,#123739,#164250 60%,#344b75)}
+.homeStart .garden h2{font-family:Georgia,serif;font-weight:normal;font-size:clamp(24px,2.45vw,36px)}
+.homeStart .garden small{display:block;padding-right:10px}
+.homeStart .garden>div>button{min-height:46px;border-radius:30px;padding-inline:20px}
+.homeStart .decor{margin:6px 6px 0;color:var(--quiet)}
+.homeStart summary{padding:7px 0}
+.goalSetup{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:10px 18px}
+.goalSetup summary{font-size:17px;font-weight:650}
+.goalSetup form{display:grid;gap:10px;margin:10px 0}
+.goalSetup :is(input,select,button){margin:0;min-height:44px}
+.goalSetup label{display:flex;gap:12px;align-items:center}
+.goalSetup input{width:90px}
+.learningHome .row button{min-height:44px;padding:10px 16px;line-height:1.4;height:auto}
+article.learningHome{background:transparent;border:none;box-shadow:none;padding:0;margin:22px 0 12px}
+.learningHome>small{display:none}
+.learningHome .studyLinks button{background:var(--paper);border-radius:18px;gap:6px;font-size:17px;box-shadow:0 3px 12px #14322d06}
+.learningHome .studyLinks small{color:var(--quiet);font-size:14px}
+.studyLinks button>svg{background:#dbf3e9;color:#136554;width:42px;height:42px;padding:10px;border-radius:14px}
+.studyLinks button:nth-child(2)>svg{background:#fff0cd;color:#885810}
+.studyLinks button:nth-child(3)>svg{background:#e9e5fc;color:#57488b}
+.learningHome .studyLinks button:hover{border-color:#64998b}
+@media(min-width:1100px){
+ .homeStart:has(.goalSetup){grid-template-columns:minmax(0,1fr) 288px;gap:20px}
+ .goalSetup{padding:16px 20px}
+ .homeStart .garden{min-height:308px;padding:32px}
+ .homeStart .garden>div{max-width:62%}
+}
+@media(min-width:801px){
+ body:not(.reading)>aside{background:#0b3936;color:white;border:0}
+ aside h1,aside nav button{color:#f3faf6}
+ aside #logo{background:#ffdf9f;color:#103f39}
+ aside nav small{color:#a3c6bd}
+ aside #nav button{color:#d5eae4;min-height:48px}
+ aside #nav button:hover{background:#ffffff14}
+ aside #nav button[aria-current]{background:#e0f4ea;color:#0b493e}
+ aside #streak{background:#ffffff10;color:#ffe3ac}
+ body:not(.reading) main{padding-top:32px}
+}
+@media(max-width:800px){
+ body:not(.reading) main{padding:calc(15px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) calc(104px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+ body>aside{box-shadow:0 -6px 22px #112f2b0c;padding-inline:max(4px,env(safe-area-inset-left)) max(4px,env(safe-area-inset-right))}
+ #nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+ #nav button{padding:9px 0;min-width:0;white-space:normal;line-height:1.15;overflow-wrap:anywhere}
+ main>header{gap:10px;margin-bottom:14px;flex-wrap:wrap}
+ .siteTools select,#actions>button{min-height:44px}
+ .learningHome .row{flex-wrap:wrap;gap:4px}
+ .learningHome .row button{font-size:13px;padding:8px 12px;min-height:44px}
+}
+@media(max-width:650px){
+ .homeStart{gap:4px}
+ .homeStart .garden{padding:20px 16px 54px;font-size:13px}
+ .homeStart .garden small{padding-right:0;letter-spacing:1px}
+ .homeStart .garden>svg{width:190px;max-width:53%;height:auto}
+ .homeStart .garden h2{margin:10px 0}
+ .homeStart .garden p{max-width:70%;margin:10px 0}
+ .homeStart .garden>div>button{padding:10px 12px}
+ .learningHome .studyLinks{grid-template-columns:1fr;gap:9px}
+ .learningHome .studyLinks button{grid-template-columns:auto 1fr;column-gap:12px;row-gap:1px;padding:12px;font-size:16px}
+ .learningHome .studyLinks button svg{grid-row:span 2}
+ .learningHome .studyLinks small{justify-self:start;text-align:left;font-size:13px}
+ article.learningHome{margin-top:16px}
+}
+@media(max-width:560px){
+ main>header:has(.skyOptions) .siteTools{width:100%}
+ main>header:has(#actions button[aria-pressed]) .siteTools{display:contents}
+ main>header:has(#actions button[aria-pressed])>div:first-child{flex:1;min-width:150px}
+ main>header #actions:has(button[aria-pressed]){width:100%;justify-content:flex-end;flex-wrap:wrap}
+}

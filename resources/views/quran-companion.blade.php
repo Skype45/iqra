@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/iqra-192.png">
@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="/theme.css?v={{ filemtime(public_path('theme.css')) }}">
 <link rel="stylesheet" href="/recall.css?v={{ filemtime(public_path('recall.css')) }}">
 <link rel="stylesheet" href="/academy.css">
+<link rel="stylesheet" href="/companion.css?v={{ filemtime(public_path('companion.css')) }}">
 </head>
 <body>
 <aside>

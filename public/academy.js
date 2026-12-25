@@ -322,19 +322,24 @@ function showWords(index=focusLetter(),pick=0){
  const letter=alphabet[index],words=wordsWithLetter(letter),word=words[pick]
  $('games').innerHTML=`<article class="academy wordPractice"><div class="studyBanner"><small>Step 2 · Words</small>
  <h2><bdi lang="ar">${letter}</bdi> <span translate="no">${letterNames[index]}</span> <span>in Quran words</span></h2></div>
- <p>${hints[index]}</p>
- ${word?`<section class="soundCard"><div class="glyph" lang="ar" dir="rtl">${markLetter(word.word,letter)}</div><div>
+ <div class="wordBody">
+ ${word?`<section class="wordStudio">
+ <div class="wordFace">
  <strong>${esc(Q.chapters[word.n-1].tr)} ${word.n}:${word.i}</strong>
+ <div class="glyph" lang="ar" dir="rtl">${markLetter(word.word,letter)}</div>
+ <p>${hints[index]}</p></div>
+ <div class="wordAudio">
  <p>Listen to the reciter, record yourself, then play both back and compare.</p>
- <div class="compare"><div><small>Reciter</small><audio id="wordSample" controls preload="none" src="${esc(word.src)}"></audio></div>
- <div><small>Your recording</small><audio id="wordPlayback" controls hidden></audio></div></div>
+ <div class="wordTrack"><small id="reciterLabel">Reciter</small><audio id="wordSample" aria-labelledby="reciterLabel" controls preload="none" src="${esc(word.src)}"></audio></div>
+ <div class="wordTrack"><small id="recordingLabel">Your recording</small><audio id="wordPlayback" aria-labelledby="recordingLabel" controls hidden></audio>
  <button id="wordCapture" onclick="recordWord()">${icon('Check')} Record word</button>
- <p role="status" id="wordStatus">Recordings stay on this device. Words are not checked automatically.</p>
- <button onclick="checkAyahWithLetter(${word.n},${word.i})">Next: check this ayah →</button></div></section>
+ <p role="status" id="wordStatus">Recordings stay on this device. Words are not checked automatically.</p></div>
+ </div></section>
+ <div class="wordNext"><h3>Choose a word</h3><button onclick="checkAyahWithLetter(${word.n},${word.i})">Next: check this ayah →</button></div>
  <div class="wordChoices" dir="rtl">${words.map((w,k)=>`<button lang="ar" aria-pressed="${k===pick}" onclick="showWords(${index},${k})">${esc(w.word)}</button>`).join('')}</div>`
  :'<p>No word with this letter in the practice surahs.</p>'}
  <h3 class="letterHeading">Choose a letter</h3>
- <div class="letters" dir="rtl">${[...alphabet].map((l,k)=>`<button lang="ar" aria-label="${letterNames[k]}" aria-pressed="${k===index}" onclick="showWords(${k})">${l}</button>`).join('')}</div></article>`
+ <div class="letters" dir="rtl">${[...alphabet].map((l,k)=>`<button lang="ar" aria-label="${letterNames[k]}" aria-pressed="${k===index}" onclick="showWords(${k})">${l}</button>`).join('')}</div></div></article>`
 }
 async function recordWord(){
  if(capture){if(capture.state==='recording')capture.stop();return}

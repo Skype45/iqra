@@ -1,4 +1,4 @@
-﻿// Daily practice is separate from lifetime Quran coverage.
+// Daily practice is separate from lifetime Quran coverage.
 const journey = () => get('journeyV1',{xp:0,read:{},completed:[],log:{},night:false})
 const daily = () => ({target:goal().target,read:[],Hafazan:[],Check:[],translation:[],xp:0})
 const missions = d => [
@@ -131,10 +131,15 @@ function garden(j,n){
  return `<div class="garden scene${+get('landscape',0)} stage${stage}">
  <button class="skySwitch" aria-label="Dark mode" aria-pressed="${document.documentElement?.dataset.scheme==='dark'}" title="Switch light / dark mode" onclick="setAppearance(document.documentElement.dataset.scheme==='dark'?'white':'dark')"></button>
  <button class="gardenPin" title="Garden achievements" aria-label="Show garden achievements" onclick="gardenAchievements()">${icon('Learn')}</button>
- <svg viewBox="0 0 420 260" aria-hidden="true">
+ <svg viewBox="0 0 420 260" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
  <circle class="daylight" cx="305" cy="80" r="42" fill="#ffe3a2"/>
  ${skyWeather()}
  ${gardenLanterns()}
+ <g fill="#154c49" opacity=".72" transform="translate(274 96)">
+ <path d="M0 102V37h10v65h70V24h10v78zM-3 37h16l-8-19zM77 24h16L85 5z"/>
+ <path d="M14 106V61H74V106ZM17 57C12 34 39 33 44 14C49 33 76 34 71 57Z"/>
+ <path fill="#ffdf9f" d="M42 58V48q2-6 4 0v10zm-14 0v-8q2-6 4 0v8zm28 0v-8q2-6 4 0v8zM3 52V42h4v10zm80-13V29h4v10z"/>
+ </g>
  <path fill="#659d83" d="M0 221Q129 86 218 152T420 115V260H0Z"/>
  ${stage>=2?'<path fill="#a7bfa0" d="M20 240Q160 125 240 195T420 148V260H20Z"/>':''}
  ${stage>=5?'<path fill="#fff2cb" d="M297 194v-42l32-27 32 27v42z"/><path fill="#ad6546" d="M285 156l44-40 44 40zM322 194v-26h14v26z"/>':''}
