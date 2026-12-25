@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ $register ? 'Register' : 'Sign in' }} · IQRA</title>
+<script src="/appearance.js"></script>
+<link rel="stylesheet" href="/theme.css">
+</head>
+<body class="authPage">
+<div class="authFrame">
+ <div class="authNav">
+  <a href="/">← Continue as guest</a>
+  <div id="authTheme"></div>
+ </div>
+ <main class="authCard">
+  <div class="authBanner">
+   <a href="/">IQRA’</a>
+   <div>Quran Companion</div>
+  </div>
+  <div class="authBody">
+   <h1>{{ $register ? 'Create your account' : 'Welcome back' }}</h1>
+   <p>{{ $register ? 'Keep your bookmarks and progress across devices.' : 'Sign in to continue your Quran journey.' }}</p>
+   <form action="{{ $register ? '/account/register' : '/account/login' }}" method="post">
+    @csrf
+    <label>Email address
+     <input type="email" name="email" required maxlength="254" autocomplete="email" placeholder="you@example.com" value="{{ old('email') }}">
+    </label>
+    <label>Password
+     <input type="password" name="password" required minlength="12" maxlength="128" autocomplete="{{ $register ? 'new-password' : 'current-password' }}" placeholder="At least 12 characters">
+    </label>
+    @if($register)
+    <label>Confirm password
+     <input type="password" name="password_confirmation" required minlength="12" maxlength="128" autocomplete="new-password">
+    </label>
+    @endif
+    <label class="showPassword"><input type="checkbox" id="showPass"> Show password</label>
+    @if($errors->any() || $googleError)
+     <p id="authError" role="alert">{{ $errors->first() ?: $googleError }}</p>
+    @endif
+    <button id="authSubmit">{{ $register ? 'Create account' : 'Sign in' }}</button>
+   </form>
+   @if($google)
+    <div class="authOr">or</div>
+    <a class="googleEntry" href="/google">Continue with Google</a>
+   @endif
+   <p class="authSwitch">{{ $register ? 'Already have an account?' : 'New to IQRA?' }}
+    <a href="{{ $register ? '/login' : '/register' }}">{{ $register ? 'Sign in' : 'Register' }}</a>
+   </p>
+  </div>
+ </main>
+</div>
+<script>
+document.getElementById('authTheme').innerHTML=appearanceControl()
+document.getElementById('showPass').onchange=function(){
+ for(const input of document.querySelectorAll('input[name^="password"]'))input.type=this.checked?'text':'password'
+}
+</script>
+</body></html>

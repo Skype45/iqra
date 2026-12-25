@@ -1,0 +1,133 @@
+﻿main:has(.recall) header,.recall [hidden]{display:none!important}
+/* Both practice screens inherit the profile accent. Limit lightness for readable labels. */
+:is(.studio,.recall,.studio + .goal){
+ --paper:white;
+ --base:#f6f9f8;
+ --action:var(--accent);
+ --ink:var(--action);
+ --wash:color-mix(in srgb,var(--ink) 9%,var(--paper));
+ --tile:color-mix(in srgb,var(--ink) 5%,var(--paper));
+ --mint:color-mix(in srgb,var(--ink) 18%,var(--paper));
+ --edge:color-mix(in srgb,var(--ink) 31%,var(--paper));
+ --halo:color-mix(in srgb,var(--ink) 24%,transparent);
+ --studio:var(--action);
+}
+@supports (color:oklch(from red min(l, .51) c h)){
+ :is(.studio,.recall,.studio + .goal){--action:oklch(from var(--accent) min(l, .51) c h)}
+}
+.recall{--panel:var(--wash);--info:var(--mint)}
+:root:not([data-scheme=dark]) .recall.recitation{
+ --paper:#fcfaf6;--base:#edf0e9;--tile:#f1eee7;--panel:#e6efec;
+ --action:#006961;--ink:var(--action);--mint:#c6f2e8;--info:#cde6fd;
+ color:#171e1d
+}
+.studio{--panel:var(--wash)}
+.recall details summary{color:inherit}
+[data-scheme=dark] :is(.studio,.recall,.studio + .goal){
+ --paper:#2b3135;
+ --base:#202327;
+ --ink:color-mix(in srgb,var(--accent) 35%,white);
+}
+.studio .scripture,.recPanel{
+ background:linear-gradient(100deg,var(--mint),var(--panel));
+ color:inherit;border:1px solid var(--edge)
+}
+.studio .scripture:before,.studio .scripture:after{border-color:var(--edge);outline-color:var(--halo)}
+.studio .scripture small,.studio .response .muted{color:var(--ink)}
+.studio .response,.recall details{background:var(--paper);border:1px solid var(--edge);box-shadow:none}
+.studio .lessonButtons button,.studio .response button,.recall button,.recOrb{
+ background:var(--action);color:white
+}
+.studio .lessonButtons #reveal,.studio .stepper button,:is(.studio,.recall) .micTools button{
+ background:var(--paper);color:var(--ink);border:1px solid var(--edge)
+}
+:is(.studio,.recall) :is(select,textarea,#practiceReciter){
+ background:var(--paper);border:1px solid var(--edge);color:inherit
+}
+:is(.studio,.recall) #mic.listening{background:#a6384f}
+#goalMeter progress::-webkit-progress-value{background:var(--ink)}
+#goalMeter progress::-moz-progress-bar{background:var(--ink)}
+.recall{max-width:580px;margin:auto;background:var(--base);border-radius:24px;font:14px/1.45 "Segoe UI",sans-serif}
+.recHead{position:sticky;top:0;z-index:5;background:var(--paper);padding:8px 12px 12px;border-radius:24px 24px 0 0}
+.recTitle,.recLine,#recBar,.recall summary,.recWords{display:flex;align-items:center}
+.recTitle{gap:12px}
+.recall button{border-radius:40px;min-height:42px;font-size:13px}
+.recall select{background:var(--paper);color:inherit;width:100%;border-color:var(--edge)}
+.recTitle button{background:transparent;color:inherit}
+.recTitle button{font-size:26px;padding:0 10px}
+.recTitle select{border:0;padding:0;font-size:18px;font-weight:700}
+#arTitle{font-size:13px}
+.recBody{padding:16px}
+.recLine{justify-content:space-between;color:var(--ink);font-size:12px}
+.recLine b,.recPanel>b,.recRing{font-size:10px;text-transform:uppercase;letter-spacing:1.4px}
+#recBar{gap:4px;margin:10px 0 18px;background:var(--tile);border-radius:9px;overflow:hidden}
+#recBar i{height:7px;flex:1;border-radius:9px}
+#recBar .passed{background:var(--ink)}
+.recPick{display:block;position:relative;margin-bottom:16px}
+.recPick span{position:absolute;left:13px;top:-9px;padding:0 5px;background:linear-gradient(var(--base) 50%,var(--paper) 50%);font-size:12px;font-weight:400}
+.recPick select{height:56px;border-radius:18px;font-weight:600}
+.recPanel,.recBreak{border:1px solid var(--edge);border-radius:27px;text-align:center;padding:20px}
+.recPanel>b,.recRing{color:var(--ink)}
+.recOrb{display:grid;place-items:center;margin:44px auto 34px;width:100px;height:100px;border-radius:50%;box-shadow:0 0 0 15px var(--mint),0 0 0 16px var(--halo),0 0 0 28px var(--mint),0 0 0 29px var(--halo)}
+.recOrb svg{width:38px;height:38px}
+.recPanel h2{font-size:21px;margin:12px 0 8px;color:inherit}
+.recall .recHint,.recall .retry{background:var(--paper);border:1px solid var(--edge);color:var(--ink)}
+.recall .recHint{display:flex;align-items:center;justify-content:center;gap:6px;width:fit-content;margin:20px auto;border-radius:9px;min-height:34px;padding:8px 12px}
+.recall #mic,.recall #results>button,.recall details button{width:100%;height:auto;border-radius:40px;box-shadow:none;flex-direction:row;gap:8px}
+.recall #mic:before{content:"";width:17px;height:17px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' stroke-width='2' fill='none'%3E%3Cpath d='M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v4'/%3E%3C/svg%3E")}
+.recall #micStatus{background:var(--info);padding:14px;border-radius:16px;text-align:left;font-size:13px;margin:12px 0;color:inherit}
+.recall #micStatus:empty:before{content:"ⓘ　Arabic support is not confirmed. You can try the microphone or use the keyboard."}
+.recall details{background:var(--paper);padding:16px;border-radius:21px;margin:22px 0 12px}
+.recall summary{gap:16px;cursor:pointer}
+.recall summary:after{content:"⌄";margin-left:auto;font-size:20px}
+.recall details[open] summary:after{transform:rotate(180deg)}
+.recall audio{width:100%;margin-top:12px}
+.hafazan #reference,.hafazan #covered{margin:20px 0;min-height:80px;display:grid;place-items:center;text-align:center}
+.hafazan #reference{font:clamp(29px,7vw,38px)/2.1 Amiri,serif;color:inherit}
+.hafazan details{margin:16px 0 0;text-align:left}
+.memoryPlayer{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin:16px 0;padding:16px;background:var(--paper);border-radius:20px}
+.memoryPlayer label{min-width:0;font-size:12px}
+.memoryPlayer select{margin-top:5px}
+.memoryPlayer button,.memoryPlayer audio{grid-column:1/-1;margin:0}
+.hafazan #memorized{width:100%;background:var(--mint);color:var(--ink);font-weight:700}
+.hafazan .stepper{display:flex;gap:10px}
+.hafazan .stepper button{flex:1}
+.recall .stepper{margin:14px 0}
+.recall .scorePanel,.recBreak{background:var(--panel)}
+.recRing{width:164px;height:164px;border-radius:50%;background:conic-gradient(var(--ink) var(--score),var(--edge) 0);padding:9px;margin:0 auto}
+.recRing div{height:100%;border-radius:50%;background:var(--panel);display:flex;flex-direction:column;justify-content:center;align-items:center}
+.recRing svg{color:#ca9a45}
+.recRing strong{font-size:30px;letter-spacing:0}
+.recBreak{margin:14px 0 6px;text-align:left;padding:16px;border-radius:22px}
+.recStats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 22px}
+.recStats div{padding:13px;background:var(--tile);border-radius:14px;font-size:12px}
+.recStats b{display:grid;place-items:center;border-radius:50%;width:21px;height:21px;border:2px solid var(--tone);color:var(--tone);font:700 17px/1 sans-serif}
+.recStats span{display:block;font-size:21px}
+.r0{--tone:#43a653}.r1{--tone:#ed990a}.r2{--tone:#ee443d}.r3{--tone:#f16938}.r4{--tone:#969696}
+.recBreak h4{margin:0 0 9px}
+.recWords{flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.recWords div{padding:8px 12px;text-align:center;font-size:11px;border-radius:13px;border:1px solid var(--tone);background:color-mix(in srgb,var(--tone) 12%,transparent);max-width:100%;overflow-wrap:anywhere}
+.recWords span{font:20px/1.8 Amiri,serif}
+.recall #results>button{margin-top:14px}
+@media(max-width:800px){
+ main:has(.recall){padding:0 0 110px}
+ .recall,.recHead{border-radius:0}
+}
+
+.audioUpload,.soundReport{margin:16px auto;padding:16px;border:1px solid #829c963f;border-radius:18px;text-align:left;line-height:1.55;overflow-wrap:anywhere}
+.audioUpload summary,.soundReport strong{font-weight:700}
+.audioUpload summary{cursor:pointer}
+.audioUpload label,.audioUpload input[type=file]{display:block;margin:12px 0;max-width:100%}
+.audioUpload input[type=checkbox]{width:auto;accent-color:#13796b}
+.audioUpload fieldset{min-width:0;border:1px solid #829c9655;border-radius:12px;margin:12px 0}
+.audioUpload audio,.soundReport audio{width:100%;display:block;margin:8px auto}
+.soundReport .signal{display:flex;height:72px;align-items:center;gap:1px;margin:14px 0}
+.signal i{flex:1;background:#20a48a;border-radius:3px}
+.audioUpload [role=status]:empty{display:none}
+
+.soundReport figure{margin:18px 0}
+.soundReport figure img{display:block;width:100%;height:100px;margin:7px 0;border-radius:9px;image-rendering:pixelated}
+.soundReport figcaption,.soundReport p{font-size:13px;line-height:1.5}
+.soundReport ul{padding:0;margin:10px 0;font-size:13px;font-variant-numeric:tabular-nums}
+.soundReport li{display:grid;grid-template-columns:minmax(0,1fr) 5.4em 4em;text-align:right;padding:9px 0;border-bottom:1px solid var(--edge)}
+.soundReport li>:first-child{text-align:left}

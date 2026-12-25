@@ -1,0 +1,250 @@
+﻿const fs=require('fs'),assert=require('node:assert/strict'),vm=require('vm')
+const data=['quran_uthmani','translation_ms','translation_en'].map(n=>require('./storage/app/quran/'+n+'.json'))
+const store={},elements={}
+const context=vm.createContext({
+ data,assert,console,appearanceControl:()=>'',setTimeout(){},clearTimeout(){},
+ window:{addEventListener(){},scrollTo(){}},document:{body:{classList:{add(){},remove(){}}},
+ querySelector:()=>({offsetHeight:60}),
+ getElementById(id){return elements[id]??={parentElement:{},addEventListener(){},remove(){},dataset:{},classList:{toggle(){}},setAttribute(){},querySelector(){return {scrollIntoView(){}}}}}},
+ localStorage:{getItem:k=>store[k],setItem:(k,v)=>store[k]=v}
+})
+for(const name of ['words','pages','account','study-goals','memorization-review','daily-progress','guided-lessons','daily-flashcards','quran-quiz','garden-achievements','journey','dashboard','recall','studio','academy','assessment','app-state','quran-reader','page-renderer','speech-practice','microphone-settings','app-startup']){
+ vm.runInContext(fs.readFileSync('public/'+name+'.js','utf8').split('Promise.all([fetch(')[0],context)
+}
+vm.runInContext(`
+loadPracticeData(data)
+go('Home')
+assert.match($('content').innerHTML,/Daily missions/)
+assert(!names.includes('Read'))
+assert.doesNotMatch($('content').innerHTML,/Scan Quran/)
+go('Search')
+assert.match($('results').innerHTML,/Practice surahs/)
+assert.equal(($('results').innerHTML.match(/class="surah"/g)||[]).length,23)
+search('2:255')
+assert.match($('results').innerHTML,/No matches/)
+save('lastSurah',2)
+save('recent',[2,93,92])
+assert.equal(latestPractice(),1)
+assert.equal(selection(2).length,1)
+assert.ok(dailyVerses.every(([n,i])=>isPracticeSurah(n)&&Q.text[n-1][i-1]))
+read(2)
+assert.equal(page,'Search')
+read(1)
+assert.ok($('content').innerHTML.includes('read(93)'))
+assert.equal(journey().xp,0)
+assert.deepEqual(get('days',[]),[])
+earn('read',1,1,7)
+earn('read',1,1,7)
+assert.equal(journey().xp,0)
+earn('read',2,1,3)
+earn('Check',92,1)
+earn('Hafazan',2,1)
+assert.equal(journey().xp,0)
+assert.equal(journey().log[day()].read.length,7)
+earn('read',93,1,3)
+earn('translation',1,1)
+earn('Check',1,1)
+earn('Hafazan',1,1,3)
+earn('Hafazan',1,1,3)
+assert.equal(journey().xp,75)
+assert.equal(done(journey().log[day()]),true)
+const j=journey()
+j.log.yesterday=j.log[day()]
+delete j.log[day()]
+save('journeyV1',j)
+earn('read',1,1,7)
+assert.equal(journey().xp,75)
+assert.equal(level(journey()),1)
+assert.equal(Object.keys(journey().read).length,10)
+const map=surahMap(journey())
+const counts=Array.from(map.matchAll(/(\\d+) \\/ (\\d+)<br>/g))
+assert.equal(counts.length,23)
+assert.equal(counts.reduce((sum,x)=>sum+Number(x[2]),0),164)
+assert.equal(counts.reduce((sum,x)=>sum+Number(x[1]),0),10)
+go('Progress')
+assert.match($('content').innerHTML,/164 ayat/)
+assert.equal(wordSource('2:2',4),'')
+assert.equal(ayahSource(92,1),'')
+assert.equal(Q.text[1],undefined)
+assert.equal(learnVerse(2,255),'')
+assert.ok(wordSource('112:1',0).endsWith('112_001_001.mp3'))
+for(const {id:n} of practiceSurahs()){
+ read(n)
+ const displayed=Array.from($('content').innerHTML.matchAll(/class="qWord"[^>]*>([^<]*)</g),m=>m[1]).join(' ')
+ assert.equal(displayed,Q.text[n-1].join(' '))
+ assert.equal(($('content').innerHTML.match(/class="verse"/g)||[]).length,Q.text[n-1].length)
+}
+save('goal',{target:3,focus:0})
+assert.equal(daily().target,3)
+assert.equal(missions(daily())[0][1],3)
+assert.equal(missions(journey().log[day()])[0][1],10)
+$('surah').value=1
+$('verse').value=2
+scheduleReview(90)
+assert.equal(reviewList()[0][1].step,0)
+scheduleReview(98)
+assert.equal(reviewList()[0][1].step,0)
+const plan=get('revisionPlan',{})
+assert.deepEqual(Array.from(practiceSurahs(),s=>s.id),[1,...Array.from({length:22},(_,i)=>93+i)])
+plan['2:1']={due:day(),score:90}
+plan['92:1']={due:day(),score:90}
+plan['1:2'].due=day()
+save('revisionPlan',plan)
+assert.deepEqual(reviewList().map(([key])=>key),['1:2'])
+scheduleReview(95)
+assert.equal(reviewList()[0][1].step,1)
+scheduleReview(65)
+assert.equal(reviewList()[0][1].step,0)
+assert.match(learnPage(),/Flashcards/)
+assert.equal(practiceSurahs().length,23)
+for(const {id} of practiceSurahs()){
+ startCards(id)
+ assert.equal(deck.queue.length,Q.text[id-1].length)
+ assert.ok($('games').innerHTML.includes(ayahSource(id,1)))
+}
+startCards(92)
+assert.equal(deck.n,114)
+startCards(108)
+rateCard(false)
+rateCard(true)
+rateCard(true)
+repeatCards()
+assert.deepEqual(deck.queue,[1])
+assert.equal(learnVerse(1,1),Q.text[0][0])
+assert.equal(learnVerse(93,1).split(' ').length,1)
+startCards()
+const cards=deck.refs
+assert.equal(cards.length,5)
+rateCard(false)
+startCards()
+assert.equal(deck.seen,1)
+for(let round=0;round<5;round++){
+ showGame()
+ assert.equal(puzzle.n,cards[round][0])
+ assert.equal(puzzle.i,cards[round][1])
+ assert.equal(puzzle.v,learnVerse(...cards[round]))
+ const review=quizFeedback(false,'other answer',puzzle)
+ assert.match(review,/Keep going!/)
+ assert.ok(review.includes(esc(puzzle.answer)))
+ assert.ok(review.includes('other answer'))
+ if(round===2){
+   const unused=puzzle.options.slice()
+   for(const word of puzzle.v.split(' ')){
+     const index=unused.indexOf(word)
+     assert(index>=0)
+     unused[index]=null
+     answerGame(index,{})
+   }
+ }else answerGame(puzzle.options.indexOf(puzzle.answer))
+ assert.match($('games').innerHTML,/MashaAllah!/)
+ assert.ok($('games').innerHTML.includes(esc(puzzle.answer)))
+}
+assert.equal(quizState().answers.filter(Boolean).length,5)
+assert.equal(quizState().cards[0],false)
+assert.equal(get('cardRatings',{})[day()]['108:1'],false)
+const completed=quizState()
+save('quiz',{date:'2025-01-01',answers:[true],cards:[false]})
+saveQuiz(completed)
+assert.equal(get('quizHistory',{})['2025-01-01'].answers[0],true)
+save('quiz',{...completed,answers:[true,false,true,false,true]})
+showGame()
+assert.ok($('games').innerHTML.includes('startCards(0,[1,3])'))
+save('quiz',completed)
+assert.equal(get('collection',[]).length,1)
+for(const {id} of practiceSurahs()){
+ beginLesson(id)
+ for(const t of lesson.tasks){
+   assert.equal(t.choices.length,3)
+   assert(t.choices.includes(t.answer))
+   checkLesson(t.choices.findIndex(x=>x!==t.answer))
+   drawLesson()
+   checkLesson(t.choices.indexOf(t.answer))
+   advanceLesson()
+ }
+ assert.equal(trailScores()[id],0)
+ beginLesson(id)
+ for(const t of lesson.tasks){
+   checkLesson(t.choices.indexOf(t.answer))
+   advanceLesson()
+ }
+ assert.equal(trailScores()[id],3)
+}
+showTrail()
+assert($('games').innerHTML.includes('69 / 69'))
+Object.assign($('audio'),{pause(){},load(){},removeAttribute(){},play(){return Promise.resolve()}})
+$('recBar').style={}
+$('surah').value='1'
+$('verse').value='1'
+go('Hafazan')
+assert.doesNotMatch($('content').innerHTML,/recTabs|recTest|id="mic"|id="keyboard"/)
+assert.equal($('reference').hidden,false)
+revealAyah(false)
+assert.equal($('reference').hidden,true)
+$('repeats').value='3'
+playMemory()
+$('audio').onended()
+assert.equal($('round').textContent,'2 / 3')
+$('audio').onended()
+$('audio').onended()
+assert.equal($('round').textContent,'✓')
+markMemorized()
+assert.ok(get('revisionPlan',{})['1:1'].memorized)
+assert.ok($('memorized').disabled)
+assert.doesNotMatch(reviewPanel(),/NaN|80%/)
+window.isSecureContext=true
+globalThis.navigator={}
+$('scope').options=[{}]
+$('testType').value='ayah'
+go('Check')
+assert.doesNotMatch($('content').innerHTML,/recTabs|Meaning|Memorize|listenTools|recallTab/)
+assert.match($('content').innerHTML,/Start recitation/)
+$('surah').value='1'
+$('verse').value='1'
+$('recBar').style={}
+$('recBar').children=[{classList:{contains:()=>false}}]
+$('reference').textContent=$('heard').value=Q.text[0][0]
+evaluateText()
+assert.match($('results').innerHTML,/100%/)
+assert.doesNotMatch($('results').innerHTML,/Your transcript/)
+assert.match($('results').innerHTML,/Continue to Ayah 2/)
+assert.ok($('recCount').textContent.startsWith('1 / 7'))
+assert.equal(($('results').innerHTML.match(/<br>correct/g)||[]).length,4)
+$('recBar').children[0].classList.contains=()=>true
+evaluateText()
+assert.ok($('results').innerHTML.includes('already counted'))
+$('heard').value=$('reference').textContent.split(' ')[0]
+evaluateText()
+assert.ok($('results').innerHTML.includes('Try again'))
+assert.ok(Object.values(get('scores',[]).at(-1).errors).some(e=>e.type==='missed'))
+assert.ok(!$('results').innerHTML.includes('Continue to Ayah'))
+assert.ok($('recCount').textContent.startsWith('1 / 7'))
+const beforeFull=journey().xp
+$('surah').value='112'
+practiceResult(sequenceReport(112,learnVerse(112,1)))
+assert.equal(journey().xp,beforeFull+15)
+const full=sequenceReport(112,[1,2,3,4].map(i=>learnVerse(112,i)).join(' '))
+practiceResult(full)
+practiceResult(full)
+assert.equal(journey().xp,beforeFull+60)
+assert.ok($('challenge').textContent.includes('60 XP'))
+assert.equal(alphabet.length,29)
+assert.equal(hints.length,29)
+assert.equal(Object.values(levels).flat().length,23)
+for(const n of Object.values(levels).flat()){
+ const lines=Q.text[n-1].map((_,k)=>learnVerse(n,k+1))
+ assert.equal(sequenceReport(n,lines.join(' ')).sequence,100)
+}
+assert.ok(sequenceReport(112,[2,1,4].map(i=>learnVerse(112,i)).join(' ')).misplaced.length===2)
+go('Learn')
+for(let i=0;i<29;i++){
+ showFoundation(0,i)
+ for(const mark of ['',...marks]){
+   const sample=exampleFor(alphabet[i],mark)
+   if(sample)assert.ok(practiceKey(sample.ref))
+ }
+
+}
+showFoundation(3,17)
+assert.match($('lessonBody').innerHTML,/Record sound/)
+console.log('Journey, lessons, daily quiz, goals, review and recitation tests passed')
+`,context)

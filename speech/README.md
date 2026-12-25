@@ -1,0 +1,40 @@
+# IQRA speech service
+
+Run from the Laravel project root. Single Al-Fatihah ayahs use this service for microphone recording. Other microphone tests use browser speech recognition. Typed Arabic works independently. Audio files selected in Check and recordings explicitly submitted from Learn use the same-origin Laravel endpoint /speech. The endpoint forwards signed 16-bit mono audio at 16 kHz to FastAPI on loopback. Keep this service private. Use HTTPS for deployment.
+
+    python -m pip install -r speech/requirements.txt
+    python -m uvicorn speech.service:app --host 127.0.0.1 --port 8765
+
+The current development machine has the model cached. For a fresh machine, provision the Hugging Face model jonatasgrosman/wav2vec2-large-xlsr-53-arabic including processor, vocabulary and weights, or set IQRA_ASR to its local directory before starting the service. Model loading runs offline on first use. Review the model licence before distribution. Use one worker to limit RAM. Uploaded files are decoded on the client. The app sends up to 120 seconds of PCM and processes it in memory. Disable request-body logging and debug dumps on production servers. The browser's own speech recognizer may use its provider's cloud service.
+
+## Al-Fatihah acoustic prototype
+
+Open Check, select one Al-Fatihah ayah and press Start recitation, then Stop. The microphone requires HTTPS or localhost. Recording stops automatically after 29 seconds. The browser sends mono 16 kHz PCM to Laravel, which creates a WAV and submits it to FastAPI. Open Upload audio & options to add a permitted reference, upload a recording or enable saving word results. Other surahs and full-surah microphone tests keep the browser word check.
+
+FastAPI accepts multipart POST /check with ayah (001001 to 001007), audio (WAV, 0.1 to 30 seconds, up to 5 MB), optional reference WAV and optional transcribe=true. Inspect http://127.0.0.1:8765/docs locally. Missing references return 404, invalid recordings 422 and oversized files 413. The app has a 30-second limit for these checks. The Laravel client uses 16-bit mono 16 kHz. The API also handles stereo and sample rates from 8 to 96 kHz.
+
+Put up to five reviewed WAV or MP3 tracks per ayah in speech/dataset/reference/001001/ through 001007/. The older speech/references/1/ through 7/ WAV layout also works. Use one file per reciter. File stems are displayed. Verify the verse, Hafs reading, permission and teacher review before research or distribution. When no files exist, the service streams up to five practice tracks from https://everyayah.com/data/ and caches them in memory. Set IQRA_OFFLINE=1 before launch to disable online comparison tracks. Playback in the browser still uses the selected online reciter. No learner audio goes to EveryAyah. No recordings are bundled.
+
+After trimming edge silence, the engine uses 25 ms windows at 10 ms intervals, 40 Mel bands and 13 standardized cepstral coefficients. Display plots summarize time bins. DTW uses the full feature sequence with Euclidean distance divided by path length. Minimum distance is descriptive and uncalibrated. Duration covers the entire trimmed ayah. Low energy gaps of at least 300 ms are counted as potential pauses. Noise, tempo and speaker differences influence these measures.
+
+## Offline evaluation
+
+Copy speech/metadata.example.csv to speech/dataset/metadata.csv. Use pseudonymous speaker IDs, consent=yes, file paths relative to dataset under participants/, surah 1, ayah 1 to 7, context waqaf, expert label correct or incorrect and split train, validation or test. Keep connected readings separate. Set error_type and start/end seconds for teacher annotations. Keep consent records separately. Assign speakers before tuning and lock test data until final evaluation.
+
+Run python -m speech.calibrate with fixed local references. Each ayah requires both classes in validation and test. The script minimizes the sum of validation false positive and false negative rates, then reports held-out confusion counts, precision, recall and F1. It excludes training rows, checks speaker separation and reports rejected clips. Thresholds are experimental and never applied in the app.
+
+Run `python -m unittest speech.test_service` and `node journey.test.cjs` from the project root. With Laravel on port 8123 and FastAPI on 8765, set `IQRA_TEST_SPEECH=1` for `node browser-smoke.cjs`. Also set IQRA_TEST_MIC=1 to stream the online first ayah through a simulated microphone in Chrome. These probes check integration only. Validate speech with independent speakers and teacher labels before using thresholds.
+
+## Research workflow
+
+The baseline transcribes Arabic and compares words. It uses short fixed segments for long clips, which can split words. Exact normalized verse matches in order determine the sequence percentage. Partial recognition can lower that percentage. Neither ASR nor the word score can establish correct pronunciation.
+
+The optional classifier uses pooled Wav2Vec2 features and a separate binary head for each supported isolated sound. Prepare consented, teacher-labelled, mono 16-bit PCM WAV files at 16 kHz with varied speakers. Keep all recordings outside the public directory. CSV fields are file, speaker, target, label, split. Paths are relative to the CSV. Targets use zero-based positions in the alphabet in public/academy.js, for example 17 for Ain. Labels are correct or error. Use train and test with disjoint speakers and files, multiple speakers and both labels per split.
+
+    python -m speech.train path/to/manifest.csv 17 --threshold 0.90
+    python -m unittest speech.test_service
+
+The threshold shown is illustrative. Choose thresholds on a separate development set before running the held-out test. The script reports coverage and metrics on non-abstained examples. Agreement is raw agreement with the provided labels. Candidate files are unapproved by default. Keep them outside speech/validated until expert review of the target, recording protocol, error classes, false positives, calibration, out-of-domain inputs and performance on independent speakers. Deployment expects speech/validated/<target>.npz with the candidate fields and approved set to true after review. No approved model is included. Unavailable and uncertain cases must remain unscored. The classifier cannot assess verse phonemes, Tajweed or Tarannum.
+
+Evaluate ASR separately against human transcripts using word edit distance divided by total reference words. Track response times, device/browser compatibility, learner task completion and pre/post results independently. No measured accuracy or expert endorsement is claimed.
+

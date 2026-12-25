@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 300">
+<defs>
+<linearGradient id="sky"><stop stop-color="#104a46"/><stop offset="1" stop-color="#388e80"/></linearGradient>
+<radialGradient id="light"><stop stop-color="#ffdb98" stop-opacity=".7"/><stop offset="1" stop-color="#ffd593" stop-opacity="0"/></radialGradient>
+<linearGradient id="dome"><stop stop-color="#eac68a"/><stop offset=".4" stop-color="#b79359"/><stop offset="1" stop-color="#577661"/></linearGradient>
+<pattern id="stars" width="157" height="96" patternUnits="userSpaceOnUse"><path fill="#ffe8af" d="M62 21l1 5 4 1-4 1-1 5-1-5-4-1 4-1Z"/><circle cx="12" cy="75" r="1" fill="white"/><circle cx="134" cy="52" r=".8" fill="white"/></pattern>
+<pattern id="arches" width="22" height="40" patternUnits="userSpaceOnUse"><path fill="#edcc8c" d="M6 36V17Q6 11 11 8Q16 11 16 17V36Z"/></pattern>
+<g id="tower"><path fill="#124945" d="M-10 0H10L7-130L12-138H7V-166H-7V-138H-12L-7-130Z"/><path fill="#ecc987" d="M-8-166L0-200L8-166ZM-12-138H12V-135H-12ZM-4-144V-160H-1V-144ZM2-144V-160H5V-144Z"/></g>
+<g id="hall"><path fill="url(#dome)" d="M-70 0C-94-60-22-64 0-98C22-64 94-60 70 0Z"/><path fill="#144641" d="M-74 0H74V91H-74Z"/><path fill="url(#arches)" d="M-66 8H66V40H-66Z"/><path stroke="#ffdb95" stroke-width="3" d="M-76 0H76M0-95V-113"/><path fill="#ffde9f" d="M0-110a10 10 0 1 1 5-19a9 9 0 0 0 4 13Q6-110 0-110"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0H800V300H0Z"/><path fill="url(#stars)" opacity=".7" d="M0 0H800V300H0Z"/>
+<circle cx="493" cy="172" r="230" fill="url(#light)"/><circle cx="493" cy="172" r="106" fill="#ffe3ad"/>
+<path fill="#78a790" d="M0 275Q180 240 290 195T480 185T800 145V300H0Z"/>
+<path fill="#427e70" d="M0 300Q140 183 345 219T609 192T800 175V300Z"/>
+<use href="#tower" transform="translate(408 266) scale(.83)"/><use href="#tower" transform="translate(648 270) scale(1.14)"/>
+<use href="#hall" transform="translate(450 223) scale(.57)"/><use href="#hall" transform="translate(601 221) scale(.64)"/><use href="#hall" transform="translate(531 192) scale(1.08)"/>
+<path fill="#103e3c" d="M0 300Q220 198 418 249T800 195V300Z"/>
+<path fill="#092f31" d="M250 300Q410 268 546 279T800 240V300Z"/>
+<path fill="none" stroke="#173f39" stroke-width="2" d="M323 110q9-2 14 5q3-9 12-11m-48 28q7 0 10 4q2-6 8-8m41-47q6-1 10 4q3-6 8-8"/>
+</svg>
