@@ -1,7 +1,8 @@
 CREATE TABLE IF NOT EXISTS users (
  id BIGINT PRIMARY KEY AUTO_INCREMENT, email VARCHAR(254) UNIQUE,
  password VARCHAR(255), google_id VARCHAR(128) UNIQUE,
- revision INT DEFAULT 0, snapshot MEDIUMTEXT, backup MEDIUMTEXT
+ revision INT DEFAULT 0, snapshot MEDIUMTEXT, backup MEDIUMTEXT,
+ role ENUM('learner','teacher','admin') NOT NULL DEFAULT 'learner', full_name VARCHAR(100)
 );
 CREATE TABLE IF NOT EXISTS surahs (
  id SMALLINT PRIMARY KEY, arabic_name VARCHAR(100) NOT NULL, name VARCHAR(100) NOT NULL,
@@ -106,4 +107,40 @@ CREATE TABLE IF NOT EXISTS flashcard_progress (
  user_id BIGINT, studied_on DATE, flashcard_id SMALLINT, deck VARCHAR(12), remembered BOOLEAN NOT NULL,
  PRIMARY KEY(user_id,studied_on,flashcard_id,deck), FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
  FOREIGN KEY(flashcard_id) REFERENCES flashcards(id)
+);
+CREATE TABLE IF NOT EXISTS teacher_applications (
+ user_id BIGINT PRIMARY KEY, full_name VARCHAR(100) NOT NULL, institution VARCHAR(150) NOT NULL, note VARCHAR(500),
+ status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending', applied_at DATETIME NOT NULL, decided_at DATETIME,
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS classes (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT, teacher_id BIGINT NOT NULL, code CHAR(8) NOT NULL UNIQUE,
+ title VARCHAR(100) NOT NULL, archived BOOLEAN NOT NULL DEFAULT FALSE, created_at DATETIME NOT NULL,
+ FOREIGN KEY(teacher_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS class_members (
+ class_id BIGINT, user_id BIGINT, display_name VARCHAR(100) NOT NULL, consented_at DATETIME NOT NULL,
+ PRIMARY KEY(class_id,user_id), FOREIGN KEY(class_id) REFERENCES classes(id) ON DELETE CASCADE,
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS assignments (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT, class_id BIGINT NOT NULL, surah_id SMALLINT, ayah_no SMALLINT, letter_id TINYINT,
+ instructions VARCHAR(500), due_on DATE, created_at DATETIME NOT NULL,
+ FOREIGN KEY(class_id) REFERENCES classes(id) ON DELETE CASCADE, FOREIGN KEY(surah_id) REFERENCES surahs(id),
+ FOREIGN KEY(surah_id,ayah_no) REFERENCES ayahs(surah_id,ayah_no), FOREIGN KEY(letter_id) REFERENCES hijaiyah_letters(id)
+);
+CREATE TABLE IF NOT EXISTS submissions (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT, assignment_id BIGINT NOT NULL, user_id BIGINT NOT NULL,
+ recording CHAR(40), submitted_at DATETIME NOT NULL, verdict ENUM('correct','improve'), comment VARCHAR(1000), reviewed_at DATETIME,
+ INDEX(recording), FOREIGN KEY(assignment_id) REFERENCES assignments(id) ON DELETE CASCADE,
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS feedback (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT, class_id BIGINT NOT NULL, user_id BIGINT NOT NULL,
+ body VARCHAR(1000) NOT NULL, created_at DATETIME NOT NULL,
+ FOREIGN KEY(class_id,user_id) REFERENCES class_members(class_id,user_id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS admin_log (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT, actor_id BIGINT, target_id BIGINT NOT NULL, action VARCHAR(160) NOT NULL, created_at DATETIME NOT NULL,
+ FOREIGN KEY(actor_id) REFERENCES users(id) ON DELETE SET NULL, FOREIGN KEY(target_id) REFERENCES users(id) ON DELETE CASCADE
 );

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="/iqra.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{ $register ? 'Register' : 'Sign in' }} · IQRA</title>
 <script src="/appearance.js?v={{ filemtime(public_path('appearance.js')) }}"></script>
@@ -15,7 +16,7 @@
  </div>
  <main class="authCard">
   <div class="authBanner">
-   <a href="/">IQRA’</a>
+   <a href="/"><img src="/iqra.svg" width="60" height="60" alt="">IQRA’</a>
    <div>Quran Companion</div>
   </div>
   <div class="authBody">

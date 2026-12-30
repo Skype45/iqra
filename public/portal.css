@@ -1,0 +1,41 @@
+/* Class, teacher and admin pages. Base styles come from theme.css. */
+.portal main{margin:0 auto;max-width:1040px;padding:24px 20px 64px}
+.portal header{flex-wrap:wrap}
+.portal a{color:var(--ink)}
+.brand{display:flex;align-items:center;gap:8px;font:bold 26px Georgia;text-decoration:none}
+.portalTools{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.portal [hidden]{display:none!important}
+.portal .plain{background:white;color:var(--ink);border:1px solid var(--line)}
+.portal .danger{background:white;color:#b53b37;border:1px solid currentColor}
+[data-scheme=dark] .portal :is(.plain,.danger){background:#2b3135}
+[data-scheme=dark] .portal .danger{color:#ff9d97}
+.portal article button{margin:0}
+.portal article{padding:20px}
+.portal h4{margin:18px 0 8px}
+.portal form{display:grid;gap:12px;margin:0}
+.portal label{display:grid;gap:4px;font-weight:600}
+.portal label.tick{display:flex;align-items:start;gap:10px;font-weight:400}
+.portal label.tick input{margin-top:5px}
+.portal :is(input,textarea,select){width:100%;margin:0;font-weight:400}
+.portal :is(input[type=checkbox],.portalTools select){width:auto}
+.portal textarea{min-height:76px;font-size:15px}
+.portal .muted{text-transform:none;margin:4px 0}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.head h3{margin:0}
+.code{font:bold 22px Consolas,monospace;letter-spacing:3px}
+.tag{border-radius:20px;padding:3px 11px;font-size:13px;font-weight:600;background:var(--wash);color:var(--ink)}
+.tag.improve{background:#fff0d8;color:#7d4a10}
+.scroll{overflow-x:auto}
+.portal table{width:100%;border-collapse:collapse}
+.portal :is(th,td){text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.portal th{font-size:13px}
+.item{border-top:1px solid var(--line);padding:14px 0}
+.item:first-of-type{border-top:0}
+.item p{margin:6px 0;white-space:pre-line}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.facts div{background:var(--wash);border-radius:12px;padding:12px}
+.facts b{display:block;font-size:23px}
+#notice{min-height:1.5em;margin:6px 0;color:var(--ink);font-weight:600}
+@media(max-width:800px){.portal header span{display:inline}}

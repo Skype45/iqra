@@ -236,7 +236,7 @@
  .academy .tabs button{padding:8px;font-size:13px}
 }
 
-.grid.quickAccess{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid.quickAccess{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:620px){.grid.quickAccess button{flex-direction:column;justify-content:center;text-align:center}.grid.quickAccess button>svg{display:none}.grid.quickAccess i{margin:0}}
 .letterCheck{margin:14px 0;padding:14px;border-radius:16px;background:var(--wash)}
 .letterCheck h4{margin:0 0 6px}

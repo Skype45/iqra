@@ -1,0 +1,250 @@
+<?php
+use App\{Classroom,RequireRole};
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+
+function portalPage(string $area)
+{
+    return response()->view('portal', ['area'=>$area,
+        'surahs'=>$area === 'teacher' ? iqraTable('surahs')->whereIn('id', App\StudyCatalog::ids())->orderBy('id')->get(['id', 'name', 'ayah_count']) : [],
+        'letters'=>$area === 'teacher' ? iqraTable('hijaiyah_letters')->orderBy('id')->get(['id', 'glyph', 'name']) : [],
+    ])->header('Cache-Control', 'no-store');
+}
+function portalJson($data)
+{
+    return response()->json($data)->header('Cache-Control', 'no-store');
+}
+
+// ---- Learner: classes, assignments and recordings the learner chose to send ----
+Route::prefix('class')->middleware('throttle:120,1,class')->group(function () {
+    Route::get('/', fn() => portalPage('class'));
+    Route::get('/data', function () {
+        $id = memberId();
+        $user = iqraTable('users')->find($id);
+        $classes = iqraTable('class_members')->where('class_members.user_id', $id)->join('classes', 'classes.id', '=', 'class_id')
+            ->join('users', 'users.id', '=', 'teacher_id')->orderBy('archived')->orderBy('title')
+            ->get(['classes.id', 'title', 'archived', 'users.full_name as teacher', 'display_name']);
+        $ids = $classes->pluck('id')->all();
+        return portalJson([
+            'role'=>$user->role, 'name'=>$user->full_name ?? iqraTable('user_settings')->where('user_id', $id)->value('display_name') ?? '',
+            'classes'=>$classes, 'assignments'=>Classroom::assignments($ids),
+            'submissions'=>Classroom::submissions(iqraTable('submissions')->where('submissions.user_id', $id)
+                ->join('assignments', 'assignments.id', '=', 'assignment_id')->whereIn('class_id', $ids)->select('submissions.*')),
+            'feedback'=>iqraTable('feedback')->where('user_id', $id)->orderByDesc('id')->limit(50)->get(['class_id', 'body', 'created_at']),
+            'application'=>iqraTable('teacher_applications')->where('user_id', $id)->value('status'),
+        ]);
+    });
+    Route::post('/join', function (Request $r) {
+        $id = memberId();
+        $r->validate(['code'=>'required|string|max:12', 'name'=>'required|string|max:100', 'consent'=>'accepted']);
+        $class = iqraTable('classes')->where('code', strtoupper(preg_replace('/\s+/', '', $r->code)))->where('archived', false)->first();
+        abort_unless($class, 422, 'Class code not found.');
+        abort_if((int) $class->teacher_id === $id, 422, 'You teach this class.');
+        iqraTable('class_members')->insertOrIgnore(['class_id'=>$class->id, 'user_id'=>$id,
+            'display_name'=>trim($r->name), 'consented_at'=>Classroom::now()]);
+        return portalJson(['ok'=>true]);
+    })->middleware('throttle:15,1,class-join');
+    Route::post('/leave', function (Request $r) {
+        $r->validate(['class'=>'required|integer']);
+        removeLearner((int) $r->class, memberId());
+        return portalJson(['ok'=>true]);
+    });
+    Route::post('/submit', function (Request $r) {
+        $id = memberId();
+        $r->validate(['assignment'=>'required|integer', 'pcm'=>'nullable|string|max:5120000']);
+        $open = iqraTable('assignments')->where('assignments.id', $r->assignment)->join('classes', 'classes.id', '=', 'assignments.class_id')
+            ->join('class_members', 'class_members.class_id', '=', 'classes.id')->where('class_members.user_id', $id)->where('archived', false)->exists();
+        abort_unless($open, 404, 'Assignment not found.');
+        abort_if(iqraTable('submissions')->where(['assignment_id'=>$r->assignment, 'user_id'=>$id])->count() >= Classroom::MAX_ATTEMPTS,
+            422, 'You have reached 10 attempts for this assignment.');
+        iqraTable('submissions')->insert(['assignment_id'=>$r->assignment, 'user_id'=>$id,
+            'recording'=>$r->pcm ? Classroom::store($r->pcm) : null, 'submitted_at'=>Classroom::now()]);
+        return portalJson(['ok'=>true]);
+    })->middleware('throttle:20,1,class-submit');
+    // The learner can take a recording back at any time; the teacher's comment stays.
+    Route::post('/recordings/{submission}/delete', function (int $submission) {
+        $mine = fn() => iqraTable('submissions')->where(['submissions.id'=>$submission, 'user_id'=>memberId()]);
+        abort_unless($mine()->exists(), 404);
+        Classroom::erase($mine());
+        $mine()->update(['recording'=>null]);
+        return portalJson(['ok'=>true]);
+    });
+    Route::get('/recordings/{submission}', function (int $submission) {
+        $row = iqraTable('submissions')->where('submissions.id', $submission)->where('submissions.user_id', memberId())->first();
+        abort_unless($row, 404);
+        return Classroom::play($row->recording);
+    });
+    Route::post('/apply', function (Request $r) {
+        $id = memberId();
+        $data = $r->validate(['full_name'=>'required|string|max:100', 'institution'=>'required|string|max:150', 'note'=>'nullable|string|max:500']);
+        abort_unless(iqraTable('users')->where('id', $id)->value('role') === 'learner', 422, 'You already have access.');
+        iqraTable('teacher_applications')->updateOrInsert(['user_id'=>$id],
+            ['note'=>null, ...$data, 'status'=>'pending', 'applied_at'=>Classroom::now(), 'decided_at'=>null]);
+        return portalJson(['ok'=>true]);
+    })->middleware('throttle:5,1,class-apply');
+});
+
+function removeLearner(int $class, int $user): void
+{
+    $work = fn() => iqraTable('submissions')->where('submissions.user_id', $user)
+        ->whereIn('assignment_id', iqraTable('assignments')->where('class_id', $class)->pluck('id'));
+    Classroom::erase($work());
+    $work()->delete();
+    iqraTable('class_members')->where(['class_id'=>$class, 'user_id'=>$user])->delete(); // comments go with it
+}
+/** Another teacher's class looks exactly like a missing one. */
+function taughtClass(int $id): object
+{
+    $class = iqraTable('classes')->where(['id'=>$id, 'teacher_id'=>memberId()])->first();
+    abort_unless($class, 404, 'Class not found.');
+    return $class;
+}
+function taughtSubmission(int $id): object
+{
+    $row = iqraTable('submissions')->where('submissions.id', $id)->join('assignments', 'assignments.id', '=', 'assignment_id')
+        ->join('classes', 'classes.id', '=', 'class_id')->where('teacher_id', memberId())->first(['submissions.*']);
+    abort_unless($row, 404, 'Submission not found.');
+    return $row;
+}
+
+// ---- Teacher: own classes only ----
+Route::prefix('teacher')->middleware([RequireRole::class.':teacher', 'throttle:240,1,teacher'])->group(function () {
+    Route::get('/', fn() => portalPage('teacher'));
+    Route::get('/data', function () {
+        $classes = iqraTable('classes')->where('teacher_id', memberId())->orderBy('archived')->orderByDesc('id')->get(['id', 'title', 'code', 'archived']);
+        $ids = $classes->pluck('id');
+        $learners = iqraTable('class_members')->whereIn('class_id', $ids)->groupBy('class_id')->selectRaw('class_id, COUNT(*) AS n')->pluck('n', 'class_id');
+        $waiting = iqraTable('submissions')->whereNull('reviewed_at')->join('assignments', 'assignments.id', '=', 'assignment_id')
+            ->whereIn('class_id', $ids)->groupBy('class_id')->selectRaw('class_id, COUNT(*) AS n')->pluck('n', 'class_id');
+        foreach ($classes as $class) {
+            $class->learners = $learners[$class->id] ?? 0;
+            $class->waiting = $waiting[$class->id] ?? 0;
+        }
+        return portalJson(['classes'=>$classes, 'name'=>iqraTable('users')->where('id', memberId())->value('full_name') ?? '']);
+    });
+    Route::post('/classes', function (Request $r) {
+        $r->validate(['title'=>'required|string|max:100', 'name'=>'required|string|max:100']);
+        abort_if(iqraTable('classes')->where('teacher_id', memberId())->count() >= 50, 422, 'You have reached 50 classes.');
+        iqraTable('users')->where('id', memberId())->update(['full_name'=>trim($r->name)]);
+        $id = iqraTable('classes')->insertGetId(['teacher_id'=>memberId(), 'code'=>Classroom::newCode(),
+            'title'=>trim($r->title), 'created_at'=>Classroom::now()]);
+        return portalJson(['id'=>$id]);
+    });
+    Route::get('/classes/{class}', function (int $class) {
+        $row = taughtClass($class);
+        return portalJson(['class'=>$row, 'learners'=>Classroom::summary($class), 'assignments'=>Classroom::assignments([$class]),
+            'submissions'=>Classroom::submissions(iqraTable('submissions')->join('assignments', 'assignments.id', '=', 'assignment_id')
+                ->where('class_id', $class)->select('submissions.*'))]);
+    });
+    Route::post('/classes/{class}/update', function (Request $r, int $class) {
+        taughtClass($class);
+        $r->validate(['action'=>'required|in:archive,restore,new-code']);
+        iqraTable('classes')->where('id', $class)->update($r->action === 'new-code' ? ['code'=>Classroom::newCode()] : ['archived'=>$r->action === 'archive']);
+        return portalJson(['ok'=>true]);
+    });
+    Route::post('/classes/{class}/assignments', function (Request $r, int $class) {
+        abort_if(taughtClass($class)->archived, 422, 'This class is archived.');
+        $data = $r->validate(['surah_id'=>'required_without:letter_id|nullable|integer|prohibits:letter_id', 'ayah_no'=>'nullable|integer|min:1',
+            'letter_id'=>'nullable|integer', 'instructions'=>'nullable|string|max:500', 'due_on'=>'nullable|date_format:Y-m-d']);
+        if (!empty($data['surah_id'])) {
+            $size = in_array((int) $data['surah_id'], App\StudyCatalog::ids(), true) ? iqraTable('surahs')->where('id', $data['surah_id'])->value('ayah_count') : 0;
+            abort_if(!$size || ($data['ayah_no'] ?? 1) > $size, 422, 'Choose a surah and ayah from the list.');
+        } else {
+            $data['ayah_no'] = null;
+            abort_unless(iqraTable('hijaiyah_letters')->where('id', $data['letter_id'])->exists(), 422, 'Choose a letter from the list.');
+        }
+        iqraTable('assignments')->insert($data + ['class_id'=>$class, 'created_at'=>Classroom::now()]);
+        return portalJson(['ok'=>true]);
+    });
+    Route::post('/assignments/{assignment}/delete', function (int $assignment) {
+        $class = iqraTable('assignments')->where('id', $assignment)->value('class_id');
+        taughtClass((int) $class);
+        Classroom::erase(iqraTable('submissions')->where('assignment_id', $assignment));
+        iqraTable('assignments')->where('id', $assignment)->delete();
+        return portalJson(['ok'=>true]);
+    });
+    Route::get('/classes/{class}/learners/{learner}', function (int $class, int $learner) {
+        taughtClass($class);
+        $member = iqraTable('class_members')->where(['class_id'=>$class, 'user_id'=>$learner])->first();
+        abort_unless($member, 404, 'Learner not found.');
+        return portalJson(['id'=>$learner, 'name'=>$member->display_name] + Classroom::progress($learner) + [
+            'feedback'=>iqraTable('feedback')->where(['class_id'=>$class, 'user_id'=>$learner])->orderByDesc('id')->limit(50)->get(['body', 'created_at'])]);
+    });
+    Route::post('/classes/{class}/learners/{learner}/remove', function (int $class, int $learner) {
+        taughtClass($class);
+        removeLearner($class, $learner);
+        return portalJson(['ok'=>true]);
+    });
+    Route::post('/classes/{class}/learners/{learner}/feedback', function (Request $r, int $class, int $learner) {
+        taughtClass($class);
+        $r->validate(['body'=>'required|string|max:1000']);
+        abort_unless(iqraTable('class_members')->where(['class_id'=>$class, 'user_id'=>$learner])->exists(), 404, 'Learner not found.');
+        iqraTable('feedback')->insert(['class_id'=>$class, 'user_id'=>$learner, 'body'=>$r->body, 'created_at'=>Classroom::now()]);
+        return portalJson(['ok'=>true]);
+    });
+    Route::get('/recordings/{submission}', fn(int $submission) => Classroom::play(taughtSubmission($submission)->recording));
+    Route::post('/submissions/{submission}/review', function (Request $r, int $submission) {
+        taughtSubmission($submission);
+        $r->validate(['verdict'=>'required|in:correct,improve', 'comment'=>'nullable|string|max:1000']);
+        iqraTable('submissions')->where('id', $submission)->update(['verdict'=>$r->verdict, 'comment'=>$r->comment, 'reviewed_at'=>Classroom::now()]);
+        return portalJson(['ok'=>true]);
+    });
+});
+
+// ---- Admin: accounts and classes. No learning records, comments or recordings. ----
+function adminLog(int $target, string $action): void
+{
+    iqraTable('admin_log')->insert(['actor_id'=>memberId(), 'target_id'=>$target, 'action'=>$action, 'created_at'=>Classroom::now()]);
+}
+Route::prefix('admin')->middleware([RequireRole::class.':admin', 'throttle:120,1,admin'])->group(function () {
+    Route::get('/', fn() => portalPage('admin'));
+    Route::get('/data', function (Request $r) {
+        $r->validate(['q'=>'nullable|string|max:100']);
+        $users = iqraTable('users')->orderByRaw("FIELD(role,'admin','teacher','learner')")->orderByDesc('id');
+        if ($r->q) $users->where(fn($w) => $w->where('email', 'like', '%'.addcslashes($r->q, '%_\\').'%')->orWhere('full_name', 'like', '%'.addcslashes($r->q, '%_\\').'%'));
+        $roles = iqraTable('users')->groupBy('role')->selectRaw('role, COUNT(*) AS n')->pluck('n', 'role');
+        return portalJson([
+            'me'=>memberId(), 'counts'=>['learners'=>$roles['learner'] ?? 0, 'teachers'=>$roles['teacher'] ?? 0, 'classes'=>iqraTable('classes')->where('archived', false)->count()],
+            'applications'=>iqraTable('teacher_applications')->where('status', 'pending')->join('users', 'users.id', '=', 'user_id')
+                ->orderBy('applied_at')->get(['user_id', 'email', 'teacher_applications.full_name', 'institution', 'note', 'applied_at']),
+            'users'=>$users->limit(50)->get(['id', 'email', 'full_name', 'role']),
+            'classes'=>iqraTable('classes')->join('users', 'users.id', '=', 'teacher_id')->orderBy('archived')->orderByDesc('classes.id')->limit(100)
+                ->get(['classes.id', 'title', 'archived', 'users.full_name as teacher', 'users.email'])
+                ->each(fn($c) => $c->learners = iqraTable('class_members')->where('class_id', $c->id)->count()),
+            'log'=>iqraTable('admin_log')->leftJoin('users as actor', 'actor.id', '=', 'actor_id')->join('users as target', 'target.id', '=', 'target_id')
+                ->orderByDesc('admin_log.id')->limit(30)->get(['action', 'created_at', 'actor.email as actor', 'target.email as target']),
+        ]);
+    });
+    Route::post('/applications/{user}', function (Request $r, int $user) {
+        $r->validate(['decision'=>'required|in:approved,rejected']);
+        iqraTable('users')->getConnection()->transaction(function () use ($r, $user) {
+            $application = iqraTable('teacher_applications')->where(['user_id'=>$user, 'status'=>'pending'])->lockForUpdate()->first();
+            abort_unless($application, 404, 'Application not found.');
+            iqraTable('teacher_applications')->where('user_id', $user)->update(['status'=>$r->decision, 'decided_at'=>Classroom::now()]);
+            // Only a learner is promoted: an application must never lower an admin.
+            if ($r->decision === 'approved') iqraTable('users')->where(['id'=>$user, 'role'=>'learner'])->update(['role'=>'teacher', 'full_name'=>$application->full_name]);
+            adminLog($user, 'Teacher application '.$r->decision);
+        });
+        return portalJson(['ok'=>true]);
+    });
+    Route::post('/users/{user}/role', function (Request $r, int $user) {
+        $r->validate(['role'=>'required|in:learner,teacher,admin']);
+        // Nobody changes their own role, so at least one admin always remains.
+        abort_if($user === memberId(), 422, 'You cannot change your own role.');
+        abort_unless(iqraTable('users')->where('id', $user)->exists(), 404, 'Account not found.');
+        iqraTable('users')->getConnection()->transaction(function () use ($r, $user) {
+            iqraTable('users')->where('id', $user)->update(['role'=>$r->role]);
+            iqraTable('teacher_applications')->where('user_id', $user)->delete();
+            adminLog($user, 'Role changed to '.$r->role);
+        });
+        return portalJson(['ok'=>true]);
+    });
+    Route::post('/classes/{class}/archive', function (Request $r, int $class) {
+        $r->validate(['archived'=>'required|boolean']);
+        $row = iqraTable('classes')->where('id', $class)->first();
+        abort_unless($row, 404, 'Class not found.');
+        iqraTable('classes')->where('id', $class)->update(['archived'=>$r->boolean('archived')]);
+        adminLog((int) $row->teacher_id, $r->boolean('archived') ? 'Class archived' : 'Class restored');
+        return portalJson(['ok'=>true]);
+    });
+});

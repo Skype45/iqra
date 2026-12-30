@@ -15,6 +15,8 @@ Route::get('/quran-data',function(){
 require __DIR__.'/speech.php';
 
 require __DIR__.'/sebutan.php';
+
+require __DIR__.'/classroom.php';
 });
 
 require __DIR__.'/community.php';

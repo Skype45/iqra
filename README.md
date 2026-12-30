@@ -55,6 +55,18 @@ New XP comes from Hafazan (20 XP) and Check (15 XP) once per ayah per mode each 
 * The Profile reminder is device-specific. Without a background worker, the page must be open during the chosen minute. Online recitation needs audio hosting. Browser speech recognition may transmit audio to the browser provider. Typed Arabic is available. Scores reflect word matching only.
 * Use the browser install menu or Add to Home Screen after the first online load. Offline reading includes both translations and works while an account is signed in on the device. Account and circle requests bypass the offline cache.
 
+## Classes, teachers and admin
+
+Existing installations: back up the database, then run `php database/upgrade.php`. New installations get the tables from `setup.php`.
+
+1. Register an account in the app, then make it the first admin: `php artisan iqra:make-admin you@example.com`. Sign in again to open `/admin`.
+2. Teachers register, open **My class** and apply. An admin approves them in `/admin`.
+3. The teacher creates a class in `/teacher` and gives learners its code. Learners join in **My class** and agree to share their progress.
+
+Class recordings are encrypted in `storage/app/class-recordings` with `APP_KEY`; changing the key makes them unreadable. `php artisan iqra:purge-recordings` deletes those older than 90 days. It runs daily only where the Laravel scheduler runs.
+
+Test with a local server on port 8123: `node portal.test.cjs` (set `PHP` if php is not on PATH).
+
 ## Google sign-in
 
 Create a web application OAuth client and register the exact callback on the deployment origin, for example http://localhost:8000/google/callback for local testing. Download the web client JSON to storage/app/google-client.json outside the public directory, or set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_REDIRECT_URI in .env and restart PHP. The login screen enables Google only when the current origin matches the callback. Keep credentials private. Use the matching hostname for the initial login. Password and Google accounts with matching addresses are not automatically linked. See [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect).

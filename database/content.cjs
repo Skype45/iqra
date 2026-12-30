@@ -4,7 +4,7 @@ const context=vm.createContext({
  window:{addEventListener(){}},paths:{},getData(){},saveData(){},
  data:require('../storage/app/quran/quran_uthmani.json')
 })
-for(const file of ['daily','academy','assessment','app']){
+for(const file of ['study-goals','memorization-review','daily-progress','guided-lessons','daily-flashcards','academy','assessment','app-state','app-startup']){
  const source=fs.readFileSync(__dirname+'/../public/'+file+'.js','utf8')
  vm.runInContext(source.split('Promise.all([fetch(')[0],context)
 }

@@ -28,7 +28,6 @@ function go(p){
  const name=get('name','').trim()
  $('title').textContent=p==='Home'?'Assalamualaikum'+(name?', '+name:''):labels[p]||p
  displayDates()
- $('logo').innerHTML=icon('Read')
  $('actions').innerHTML=`<button aria-label="Search Quran" onclick="go('Search')">${icon('Search')}<span>Search Quran</span></button>${p==='Home'||p==='Progress'?'':appearanceControl()}${member?'':'<a class="authLink" href="/login">Sign in</a>'}<button aria-label="Profile" onclick="go('Profile')">${icon('Profile')}</button>`
  $('nav').innerHTML=names.map((n,i)=>`${i===0?'<small>Menu</small>':n==='Bookmarks'?'<small>Personal</small>':''}<button ${n===(names.includes(p)?p:'Home')?'aria-current="page"':''} onclick="go('${n}')">${icon(n)}${n==='Progress'?'<span><span class="progressPrefix">Learning </span>Progress</span>':labels[n]||n}</button>`).join('')
  $('nav').querySelector('[aria-current]').scrollIntoView({block:'nearest',inline:'nearest'})
@@ -42,7 +41,7 @@ function home(){
  const setup=get('goal',null)?'':setupGoal(true)
  return `<div class="homeStart"><div>${garden(j,n)}</div>${setup}</div>
  ${learningHome()}${todayPanel()}<h3>Quick access</h3>
- <div class="grid quickAccess">${['Search','Bookmarks','Circles'].map(n=>`<button onclick="go('${n}')"><i>${icon(n)}</i>${n==='Search'?'Read Quran':labels[n]||n}${icon('Arrow')}</button>`).join('')}</div>
+ <div class="grid quickAccess">${['Search','Bookmarks','Circles'].map(n=>`<button onclick="go('${n}')"><i>${icon(n)}</i>${n==='Search'?'Read Quran':labels[n]||n}${icon('Arrow')}</button>`).join('')}<button onclick="location.href='/class'"><i>${icon('Profile')}</i>My class${icon('Arrow')}</button></div>
  <div id="dailyQuote">${dailyQuote()}</div>
  ${weekly(j)}<div class="row"><h3>Achievements</h3><button onclick="go('Progress')">Journey map &rarr;</button></div>${awards(j)}<div class="row"><h3>Explore surahs</h3><button onclick="go('Search')">View all ${icon('Arrow')}</button></div>
  <div class="tabs">${['Popular','Short surahs','Recently opened'].map((t,i)=>`<button aria-pressed="${!i}" onclick="tab(this,${i})">${t}</button>`).join('')}</div>

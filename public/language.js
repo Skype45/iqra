@@ -710,6 +710,168 @@ Only part of an ayah was recognised. Choose the ayah you recited.|Hanya sebahagi
 No practice ayah matched the recording.|Tiada ayat latihan yang sepadan dengan rakaman.
 No Arabic speech was recognised.|Tiada pertuturan bahasa Arab dikenal pasti.
 Speech recognition is unavailable.|Pengecaman suara tidak tersedia.
+My class|Kelas saya
+Teacher|Guru
+Teachers|Guru
+Admin|Pentadbir
+Learner|Pelajar
+Learners|Pelajar
+Learning app|Aplikasi belajar
+Open the learning app|Buka aplikasi belajar
+Loading…|Memuatkan…
+Assignments|Tugasan
+Assignment|Tugasan
+Letter|Huruf
+Whole surah|Seluruh surah
+Due #-#-#|Tarikh akhir #-#-#
+Waiting for teacher|Menunggu guru
+Needs practice|Perlu latihan
+Play recording|Mainkan rakaman
+No recording|Tiada rakaman
+Archived|Diarkibkan
+Record for teacher|Rakam untuk guru
+Mark as done|Tandakan selesai
+Practise first|Berlatih dahulu
+Delete recording|Padam rakaman
+No assignments yet.|Belum ada tugasan.
+Teacher comments|Komen guru
+No comments yet.|Belum ada komen.
+Leave class|Keluar kelas
+Join a class|Sertai kelas
+Join class|Sertai kelas
+Class code|Kod kelas
+Your name for the teacher|Nama anda untuk guru
+I agree that this teacher can see my name and my learning progress in IQRA, including past results. Recordings are shared only when I send them.|Saya bersetuju guru ini boleh melihat nama dan kemajuan pembelajaran saya dalam IQRA, termasuk keputusan lepas. Rakaman hanya dikongsi apabila saya menghantarnya.
+Recordings you send are kept for up to 90 days. You can delete them or leave the class at any time.|Rakaman yang anda hantar disimpan sehingga 90 hari. Anda boleh memadamnya atau keluar kelas pada bila-bila masa.
+Are you a teacher?|Adakah anda seorang guru?
+Your application is waiting for an admin.|Permohonan anda sedang menunggu pentadbir.
+Your last application was not approved. You can apply again.|Permohonan terakhir anda tidak diluluskan. Anda boleh memohon semula.
+Apply for a teacher account. An admin checks each application.|Mohon akaun guru. Pentadbir menyemak setiap permohonan.
+Apply|Mohon
+Full name|Nama penuh
+School or institution|Sekolah atau institusi
+Note for the admin|Nota untuk pentadbir
+Send application|Hantar permohonan
+Open the admin page|Buka halaman pentadbir
+Open the teacher page|Buka halaman guru
+Send to teacher|Hantar kepada guru
+Recording…|Sedang merakam…
+# learners|# pelajar
+# to review|# untuk disemak
+Open class|Buka kelas
+Create a class, then give learners its code.|Cipta kelas, kemudian beri kodnya kepada pelajar.
+New class|Kelas baharu
+Class name|Nama kelas
+Your name shown to learners|Nama anda yang dipaparkan kepada pelajar
+Create class|Cipta kelas
+Result|Keputusan
+Comment|Komen
+Choose a result|Pilih keputusan
+Save review|Simpan semakan
+← All classes|← Semua kelas
+Learners join from My class with this code.|Pelajar menyertai melalui Kelas saya dengan kod ini.
+Restore class|Pulihkan kelas
+New code|Kod baharu
+Archive class|Arkibkan kelas
+To review|Untuk disemak
+Nothing to review.|Tiada yang perlu disemak.
+Reviewed|Telah disemak
+Name|Nama
+Last active|Aktif terakhir
+Active days (#)|Hari aktif (#)
+Ayat memorised|Ayat dihafal
+Checks|Semakan
+View|Lihat
+No learners yet.|Belum ada pelajar.
+Submitted by # of #|Dihantar oleh # daripada #
+Delete assignment|Padam tugasan
+New assignment|Tugasan baharu
+Type|Jenis
+Surah or ayah|Surah atau ayat
+Due date|Tarikh akhir
+Instructions|Arahan
+Give assignment|Beri tugasan
+← Back to class|← Kembali ke kelas
+Lessons done|Pelajaran selesai
+Reviews due|Ulang kaji perlu dibuat
+Quiz answers correct|Jawapan kuiz betul
+Letters to listen to|Huruf untuk didengar
+None recorded.|Tiada rekod.
+From the experimental letter check. It can be wrong: listen before you decide.|Daripada semakan huruf percubaan. Ia boleh tersilap: dengar dahulu sebelum membuat keputusan.
+Recent checks|Semakan terkini
+Date|Tarikh
+Word match compares words only. It is not a tajwid or pronunciation score.|Padanan perkataan hanya membandingkan perkataan. Ia bukan markah tajwid atau sebutan.
+Comments|Komen
+New comment|Komen baharu
+Send comment|Hantar komen
+Remove from class|Keluarkan daripada kelas
+Active classes|Kelas aktif
+Applications|Permohonan
+Teacher applications|Permohonan guru
+Approve|Luluskan
+Reject|Tolak
+No applications waiting.|Tiada permohonan menunggu.
+Accounts|Akaun
+Search by email or name|Cari emel atau nama
+Email|Emel
+Role|Peranan
+Up to 50 accounts are listed. Search to find others.|Sehingga 50 akaun disenaraikan. Gunakan carian untuk mencari yang lain.
+Classes|Kelas
+Class|Kelas
+No classes yet.|Belum ada kelas.
+Admin activity|Aktiviti pentadbir
+No activity yet.|Belum ada aktiviti.
+Teacher application approved|Permohonan guru diluluskan
+Teacher application rejected|Permohonan guru ditolak
+Role changed to learner|Peranan ditukar kepada pelajar
+Role changed to teacher|Peranan ditukar kepada guru
+Role changed to admin|Peranan ditukar kepada pentadbir
+Class archived|Kelas diarkibkan
+Class restored|Kelas dipulihkan
+Sent to your teacher.|Dihantar kepada guru anda.
+Marked as done.|Ditandakan selesai.
+Delete this recording?|Padam rakaman ini?
+Recording deleted.|Rakaman dipadam.
+Leave this class? Your recordings, submissions and comments for it will be deleted.|Keluar daripada kelas ini? Rakaman, hantaran dan komen anda untuk kelas ini akan dipadam.
+You left the class.|Anda telah keluar daripada kelas.
+Recording no longer available.|Rakaman tidak lagi tersedia.
+Archive this class? Learners can no longer send work.|Arkibkan kelas ini? Pelajar tidak lagi boleh menghantar tugasan.
+Restore this class?|Pulihkan kelas ini?
+Make a new code? The old code stops working.|Buat kod baharu? Kod lama tidak lagi berfungsi.
+Saved.|Disimpan.
+Delete this assignment and all work sent for it?|Padam tugasan ini dan semua hantaran untuknya?
+Assignment deleted.|Tugasan dipadam.
+Remove this learner? Their recordings, submissions and comments for this class will be deleted.|Keluarkan pelajar ini? Rakaman, hantaran dan komen mereka untuk kelas ini akan dipadam.
+Learner removed.|Pelajar dikeluarkan.
+Approve this teacher?|Luluskan guru ini?
+Reject this application?|Tolak permohonan ini?
+Open the learning app first so your progress can finish saving.|Buka aplikasi belajar dahulu supaya kemajuan anda selesai disimpan.
+You joined the class.|Anda telah menyertai kelas.
+Application sent.|Permohonan dihantar.
+Class created.|Kelas dicipta.
+Assignment given.|Tugasan diberikan.
+Review saved.|Semakan disimpan.
+Comment sent.|Komen dihantar.
+Change this account’s role?|Tukar peranan akaun ini?
+Role changed.|Peranan ditukar.
+Something went wrong. Try again.|Ada masalah. Cuba lagi.
+You do not have access to this page.|Anda tiada akses ke halaman ini.
+Class code not found.|Kod kelas tidak dijumpai.
+You teach this class.|Anda mengajar kelas ini.
+Class not found.|Kelas tidak dijumpai.
+Learner not found.|Pelajar tidak dijumpai.
+Assignment not found.|Tugasan tidak dijumpai.
+Submission not found.|Hantaran tidak dijumpai.
+Application not found.|Permohonan tidak dijumpai.
+Account not found.|Akaun tidak dijumpai.
+You already have access.|Anda sudah mempunyai akses.
+You cannot change your own role.|Anda tidak boleh menukar peranan sendiri.
+You have reached 10 attempts for this assignment.|Anda telah mencapai 10 percubaan untuk tugasan ini.
+You have reached 50 classes.|Anda telah mencapai 50 kelas.
+This class is archived.|Kelas ini telah diarkibkan.
+Record between 1 second and 2 minutes.|Rakam antara 1 saat hingga 2 minit.
+Choose a surah and ayah from the list.|Pilih surah dan ayat daripada senarai.
+Choose a letter from the list.|Pilih huruf daripada senarai.
 `.trim().split('\n').map(line=>line.split('|')))
 
 const original=new WeakMap()

@@ -25,6 +25,10 @@ if (in_array('members',$tables,true)) {
 foreach (explode(';',file_get_contents('database/iqra.sql')) as $sql) {
     if (trim($sql)!=='') $admin->exec($sql.' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
 }
+// Accounts created before the teacher and admin areas have no role yet: they become learners.
+$columns=$admin->query('SHOW COLUMNS FROM users')->fetchAll(PDO::FETCH_COLUMN);
+if (!in_array('role',$columns,true)) $admin->exec("ALTER TABLE users ADD role ENUM('learner','teacher','admin') NOT NULL DEFAULT 'learner'");
+if (!in_array('full_name',$columns,true)) $admin->exec('ALTER TABLE users ADD full_name VARCHAR(100)');
 if (!$admin->query("SHOW TABLES LIKE 'members'")->fetchColumn()) {
     $admin->exec('CREATE SQL SECURITY INVOKER VIEW members AS SELECT * FROM users');
 }

@@ -20,6 +20,10 @@ function beginAccount($id){
  session()->regenerate(true);
  session(['member'=>$id]);
 }
+// Where each role starts after signing in.
+function roleHome($id){
+ return match(iqraTable('users')->find($id)->role??'learner'){'admin'=>'/admin','teacher'=>'/teacher',default=>'/'};
+}
 function accountState(){
  $id=session('member');
  $state=['csrf'=>csrf_token(),'push'=>!!env('PUSH_CONTACT'),'google'=>googleClient()!==null];
@@ -29,7 +33,7 @@ function accountState(){
    session()->invalidate();
    abort(401);
  }
- return $state+['id'=>$id,'email'=>$row->email,'revision'=>$row->revision,
+ return $state+['id'=>$id,'role'=>$row->role??'learner','email'=>$row->email,'revision'=>$row->revision,
  'snapshot'=>$row->snapshot?Crypt::decryptString($row->snapshot):null,'backup'=>!!$row->backup];
 }
 Route::get('/account',fn()=>response()->json(accountState())->header('Cache-Control','no-store'));
@@ -64,7 +68,7 @@ Route::post('/account/{action}',function(Request $r,$action){
  beginAccount($id);
  if($r->expectsJson())return accountState();
  // New accounts start on Profile, where earlier guest progress can be imported.
- return $action==='register'?redirect('/?account=1'):redirect()->intended('/');
+ return $action==='register'?redirect('/?account=1'):redirect()->intended(roleHome($id));
 })->whereIn('action',['register','login','logout'])->middleware('throttle:8,1,account');
 
 require __DIR__.'/google.php';

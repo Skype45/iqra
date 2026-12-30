@@ -46,5 +46,5 @@ Route::get('/google/callback',function(Request $r){
    if(!$id)return redirect('/login?login_error=existing');
  }
  beginAccount($id);
- return $new?redirect('/?account=1'):redirect()->intended('/');
+ return $new?redirect('/?account=1'):redirect()->intended(roleHome($id));
 })->middleware('throttle:10,1,google');

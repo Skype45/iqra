@@ -23,4 +23,23 @@ Artisan::command('iqra:remove-smoke-account {email}',function($email){
  if(!preg_match('/^smoke-[0-9a-f-]{36}@iqra\.invalid$/D',$email)){$this->error('Not a smoke test account.');return 1;}
  $this->info(iqraTable('users')->where('email',$email)->delete().' test account removed');
 });
+// Admins are appointed from the server only; the admin page can then manage everyone else.
+Artisan::command('iqra:make-admin {email}',function($email){
+ $user=iqraTable('users')->where('email',strtolower(trim($email)));
+ if(!$user->exists()){$this->error('No account with that email. Register in the app first.');return 1;}
+ $user->update(['role'=>'admin']);
+ $this->info('This account is now an admin. Sign in again to open /admin.');
+});
+// Class recordings are kept for 90 days. Also clears files whose submission no longer exists.
+Artisan::command('iqra:purge-recordings',function(){
+ iqraTable('submissions')->where('submitted_at','<',now('Asia/Kuala_Lumpur')->subDays(90)->toDateTimeString())->update(['recording'=>null]);
+ $kept=iqraTable('submissions')->whereNotNull('recording')->pluck('recording')->flip();
+ $removed=0;
+ foreach(glob(App\Classroom::path('*')) as $file){
+   // An hour's grace: a file is written just before its database row.
+   if(!isset($kept[basename($file)])&&filemtime($file)<time()-3600&&unlink($file))$removed++;
+ }
+ $this->info($removed.' recordings removed');
+});
+Schedule::command('iqra:purge-recordings')->daily();
 Schedule::command('iqra:reminders')->everyMinute()->withoutOverlapping(5);

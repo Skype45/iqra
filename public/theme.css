@@ -9,8 +9,7 @@ svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 aside{position:fixed;inset:0 auto 0 0;width:223px;background:white;border-right:1px solid var(--line);padding:28px 19px;display:flex;flex-direction:column;overflow:auto}
 h1{display:flex;align-items:center;margin:0 12px 32px;color:var(--accent);font:bold 32px Georgia;letter-spacing:1px}
 h1 span{color:#cd9448}
-#logo{display:grid;place-items:center;background:var(--accent);color:white;border-radius:50% 50% 12px 12px;width:41px;height:43px;margin-right:10px}
-#logo svg{width:26px;height:26px}
+aside h1 img,.authBanner img{width:1.5em;height:1.5em;margin-right:.28em;vertical-align:middle}
 nav{display:grid;gap:5px;margin-bottom:24px}
 small{text-transform:uppercase;font-size:11px;font-weight:700;letter-spacing:1.6px}
 nav small{color:#738681;margin:16px 16px 7px}
@@ -217,7 +216,6 @@ button[data-task]:disabled{opacity:.7;cursor:default}
 body{--ink:#116552;--wash:#e9f5ef;--studio:#10594c}
 [data-scheme=dark] body{--ink:#9fe5ce;--wash:#213d37}
 nav [aria-current],h1,#actions>button:last-child,.surah span{color:var(--ink)}
-#logo{background:var(--studio)}
 .discover,.scripture{border-radius:24px;color:white;background:#104a46;padding:32px}
 .discover{background:linear-gradient(90deg,#104a46 28%,transparent 88%),url('/sky.svg') right center/auto 100% no-repeat,#104a46;padding:34px 4%}
 .discover small,.scripture small{color:#ffdfa1}
@@ -523,7 +521,7 @@ body.reading::before{opacity:.13}
 .authCard{display:grid;grid-template-columns:42% 58%;padding:0;margin:0;background:white;overflow:hidden;border-radius:26px;border:1px solid var(--line);box-shadow:0 18px 60px #00291f1c}
 [data-scheme=dark] .authCard{background:#242d2d}
 .authBanner{background:#104a46 url('/sky.svg') 75% bottom / auto 72% no-repeat;color:#ffe6b0;padding:42px 34px;letter-spacing:1px}
-.authBanner a{font:bold 42px Georgia;color:white;text-decoration:none}
+.authBanner a{display:inline-flex;align-items:center;font:bold 42px Georgia;color:white;text-decoration:none}
 .authBody{padding:clamp(22px,4vw,48px);min-width:0}
 .authBody h1{margin:0;letter-spacing:-1px;font:700 29px "Segoe UI",sans-serif;color:inherit}
 .authBody p{margin:8px 0 24px}

@@ -2,6 +2,16 @@
 
 Speech-service changes are listed in [speech/CHANGELOG.md](../speech/CHANGELOG.md).
 
+## Classes, teachers and admin (2026-12-30)
+
+- Accounts now have a role: learner, teacher or admin. Existing accounts are learners.
+- **My class** (`/class`): join with a class code after agreeing to share progress, see assignments, send a recording or mark work as done, read the teacher's reviews and comments. Learners can delete a recording or leave the class at any time.
+- **Teacher** (`/teacher`): classes, assignments (surah, ayah or letter), learner progress, recordings to review and comments. A teacher sees only their own classes and never sees learners' email addresses.
+- **Admin** (`/admin`): approve teacher applications, change roles, archive classes and read the activity log. Admins cannot open learning records, comments or recordings.
+- Class recordings are the only audio IQRA stores. They are sent only when the learner presses Send, encrypted outside the public folder, and removed after 90 days by `iqra:purge-recordings`, which needs the Laravel scheduler. Check and Learn recordings are still not stored.
+- The teacher's result is "Correct" or "Needs practice". No pronunciation score is shown, and letter-check results stay labelled experimental.
+- Fixed: `database/upgrade.php` and `setup.php` failed because the catalogue script still opened renamed files.
+
 ## Letter audio, Check-style letter practice and Malay text (2026-12-30)
 
 - Fixed: after sign-in, a browser holding an old cached script could show "Connect to the internet and sign in". Every script and stylesheet address now carries a version.

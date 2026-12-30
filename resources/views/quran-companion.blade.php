@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/iqra.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/iqra-192.png">
 <meta name="theme-color" content="#10594c">
 <title>IQRA • Quran companion</title>
@@ -17,7 +18,7 @@
 </head>
 <body>
 <aside>
-<h1><span id="logo"></span>IQRA<span>’</span></h1>
+<h1><img src="/iqra.svg" width="48" height="48" alt="">IQRA<span>’</span></h1>
 <nav id="nav" aria-label="Main"></nav>
 <footer id="streak"></footer>
 </aside>
@@ -45,6 +46,7 @@
 <script src="/recall.js?v={{ filemtime(public_path('recall.js')) }}" defer></script>
 <script src="/studio.js?v={{ filemtime(public_path('studio.js')) }}" defer></script>
 <script src="/academy.js?v={{ filemtime(public_path('academy.js')) }}" defer></script>
+<script src="/audio-clip.js?v={{ filemtime(public_path('audio-clip.js')) }}" defer></script>
 <script src="/assessment.js?v={{ filemtime(public_path('assessment.js')) }}" defer></script>
 <script src="/app-state.js?v={{ filemtime(public_path('app-state.js')) }}" defer></script>
 <script src="/quran-reader.js?v={{ filemtime(public_path('quran-reader.js')) }}" defer></script>
