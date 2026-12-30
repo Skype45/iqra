@@ -2,6 +2,14 @@
 
 Speech-service changes are listed in [speech/CHANGELOG.md](../speech/CHANGELOG.md).
 
+## Letter audio, Check-style letter practice and Malay text (2026-12-30)
+
+- Fixed: after sign-in, a browser holding an old cached script could show "Connect to the internet and sign in". Every script and stylesheet address now carries a version.
+- Tapping a letter in Learn says it with the device's Arabic voice (a computer voice). Devices without one play the reciter's example word.
+- Letter practice follows the Check flow: Start, Stop, then the result. The recording is sent to the speech service automatically, for the 15 letters it can check. Other letters are played back to compare. The letter check stays experimental and shows no score.
+- The Check page no longer describes the transcription method. The privacy notice is kept under a "Privacy" link.
+- Added 70 missing Malay translations, including three makhraj guides. The tajwid wording needs a teacher's review.
+
 ## Sign-in required (2026-12-30)
 
 IQRA now opens on the sign-in page. The app, Quran data, speech routes and `/sebutan` all need an account; guest use is gone.

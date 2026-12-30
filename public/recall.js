@@ -84,16 +84,16 @@ function recitationCard(){
  <b>Recitation test</b><div class="waveStage"><div class="recOrb">${icon('Check')}</div></div>
  <h2>Ready to recite?</h2><div id="promptText"></div>
  <div class="recHint">${icon('Hidden')} Quran text is hidden</div>
- <div><button id="mic" onclick="speak()">Start recitation</button></div>
- <p id="micPrivacy" class="micPrivacy"></p></div>
+ <div><button id="mic" onclick="speak()">Start recitation</button></div></div>
  <div id="micStatus" role="status"></div>${audioUpload()}</div>
  <div id="results" aria-live="polite"></div>
  <details id="keyboard"><summary>${icon('Keys')}<span>Test using keyboard<br><small>Type or paste your recitation</small></span></summary>
- <textarea id="heard" dir="rtl" lang="ar" aria-label="Your transcript" placeholder="اكتب الآية هنا"></textarea>
+ <textarea id="heard" dir="rtl" lang="ar" aria-label="Your recitation" placeholder="اكتب الآية هنا"></textarea>
  <button onclick="evaluateText()">Check accuracy ${icon('Arrow')}</button></details>
  <div class="micTools"><a id="localPractice" class="authLink" hidden>Open microphone practice</a>
  <button id="testMic" onclick="testInput()" hidden>Test microphone</button>
  <meter id="micVolume" min="0" max="1" value="0" aria-label="Microphone level" hidden></meter></div>
+ <details class="micPrivacy"><summary>Privacy</summary><p id="micPrivacy"></p></details>
  </div>`
 }
 function recallProgress(n,i){
@@ -146,7 +146,7 @@ function recallResult(score,words,detail,persist=true,evidence=null){
  <div class="recBreak"><strong>Recitation breakdown</strong><div class="recStats">
  ${labels.map((label,k)=>`<div class="r${k}"><b>${['✓','•','×','−','+'][k]}</b><span>${words.filter(w=>w.kind===k).length}</span>${label}</div>`).join('')}</div>
  <h4>Answer revealed</h4><div class="recWords" dir="rtl">${words.map(w=>`<div class="r${w.kind}"><span lang="ar">${esc(w.text)}</span>${w.heard?`<br>← ${esc(w.heard)}`:''}<br>${labels[w.kind].toLowerCase()}</div>`).join('')}</div>
- <small>${evidence?'Word match compares the transcript of your recording with the selected Quran text. It is not a tajwid or pronunciation score.':'Word match compares the words in your transcript with the selected Quran text.'}</small></div>
+ <small>${evidence?'Word match compares your recitation with the selected Quran text. It is not a tajwid or pronunciation score.':'Word match compares your recitation with the selected Quran text.'}</small></div>
  ${evidence?evidencePanel(evidence):''}
  ${passed && !detail?($('testType').value==='random'?'<button onclick="changeTest()">Shuffle again</button>':i<Q.text[n-1].length?`<button onclick="moveAyah(1)">→ Continue to Ayah ${i+1}</button>`:'<button onclick="nextChallenge()">Next challenge →</button>'):''}
  <button class="retry" onclick="choose(false)">↻ &nbsp; Try again</button>`

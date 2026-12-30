@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>IQRA • Pronunciation check</title>
-<script src="/appearance.js"></script>
+<script src="/appearance.js?v={{ filemtime(public_path('appearance.js')) }}"></script>
 <link rel="stylesheet" href="/sebutan.css?v={{ filemtime(public_path('sebutan.css')) }}">
 </head>
 <body>

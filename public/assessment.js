@@ -41,7 +41,7 @@ function prepareTest(n,i){
    return choose(false)
  }
  const full=mode==='full'
- $('micStatus').textContent=mode==='scan'?'IQRA identifies the ayah from your recording, then checks it.':'IQRA compares the Arabic transcript with the selected Quran text.'
+ $('micStatus').textContent=mode==='scan'?'IQRA identifies the ayah from your recording, then checks it.':''
  if(full)$('reference').textContent=Q.text[n-1].map((_,k)=>learnVerse(n,k+1)).join(' ')
  $('testCue').innerHTML=mode==='continue'?`<article>Continue after Ayah ${i-1}<div class="arabic" dir="rtl">${esc(learnVerse(n,i-1))}</div></article>`:
  mode==='random'?`<button onclick="changeTest()">Shuffle · Ayah ${i}</button>`:''
@@ -78,7 +78,7 @@ function testFeedback(detail,words){
 }
 function audioUpload(){
  return `<details class="audioUpload"><summary>Upload audio &amp; options</summary>
- <p>Choose a file to send audio to IQRA for transcription. Audio is processed in memory. Maximum 2 minutes, 12 MB.</p>
+ <p>Choose a file to send to IQRA for checking. Audio is processed in memory. Maximum 2 minutes, 12 MB.</p>
  <label><input type="checkbox" class="persist"> Save word result and activity</label>
 
  <input type="file" accept="audio/*" aria-label="Your recitation" onchange="analyzeClip(this,this.files[0])">
@@ -135,7 +135,7 @@ async function analyzeClip(control,file,target=null){
    }
    if(!norm(result.text||''))throw Error('No Arabic speech recognized. Try again with a clearer recording.')
    $('heard').value=result.text
-   status.textContent='Transcript received.'
+   status.textContent='Recitation received.'
    evaluateText(persist)
  }catch(e){
    if(current())status.textContent=e.message

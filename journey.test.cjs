@@ -316,9 +316,10 @@ for(let i=0;i<29;i++){
 
 }
 showFoundation(3,17)
-assert.match($('lessonBody').innerHTML,/Record sound/)
+assert.match($('lessonBody').innerHTML,/Ready to say it/)
+assert.equal(spokenNames.length,29)
 // Experimental letter check: harakat choice, availability from coverage, tentative result wording.
-assert.match($('lessonBody').innerHTML,/Check letter \\(experimental\\)/)
+assert.match($('lessonBody').innerHTML,/recordSound\\(17,/)
 assert.match($('lessonBody').innerHTML,/Dammah/)
 assert.equal(drillPrompt(17,0),'عَ')
 assert.equal(drillPrompt(0,1),'إِ')
@@ -345,6 +346,9 @@ assert.deepEqual(ayatWithLetter('غ')[0],[1,7])
 serviceAyat=null
 console.log('Journey, lessons, daily quiz, goals, review and recitation tests passed')
 `,context)
+// Every articulation guide needs a Malay translation.
+const malay=new Set(fs.readFileSync('public/language.js','utf8').split(/\r?\n/).map(line=>line.split('|')[0]))
+for(const text of vm.runInContext('[...hints,...regions.flatMap(r=>[r[1],r[3]])]',context))assert.ok(malay.has(text),'No Malay translation: '+text)
 // Letter check request: saved locally with the server's tentative status, never a score.
 vm.runInContext(`
 ;(async()=>{

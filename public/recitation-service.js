@@ -160,7 +160,7 @@ async function analysePcm(pcm,persist,current,status){
  if(!scanMode()){
    const result=await serviceCheck(pcm,currentAyahId())
    if(!current())return
-   status.textContent='Transcript received.'
+   status.textContent='Recitation received.'
    return showServiceResult(result,persist)
  }
  const result=await servicePost('/speech/scan',{pcm,mode:'check'})
@@ -272,7 +272,7 @@ function evidencePanel(result){
  const notes=result.warnings.filter(w=>SERVICE_WARNINGS[w.code]).map(w=>SERVICE_WARNINGS[w.code])
  const references=result.acoustic_distance?.references||[]
  return `<details class="recBreak serviceEvidence" open><summary><strong>Recording analysis (experimental)</strong></summary>
- <p>Word results come from automatic speech recognition, which can mishear correct recitation. Treat them as prompts to listen again, not as a judgement of your tajwid.</p>
+ <p>Word results are automatic and can mishear correct recitation. Treat them as prompts to listen again, not as a judgement of your tajwid.</p>
  ${lastClip?`<p><small>Your recording (kept on this device only)</small><br><audio controls src="${lastClip}"></audio></p>`:''}
  <h4>Words to review</h4>
  ${result.findings.length?`<ul class="serviceFindings">${result.findings.map(f=>`<li><span lang="ar" dir="rtl">${esc(f.word||'')}</span> · <span>${labels[f.type]||f.type}</span>${f.start_ms!=null?` · ${seconds(f.start_ms)}–${seconds(f.end_ms)} s`:''}</li>`).join('')}</ul>`:'<p>No words to review.</p>'}

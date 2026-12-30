@@ -296,3 +296,20 @@
  .wordNext button{order:-1;width:100%}
  .wordChoices button{font-size:23px;padding-inline:12px}
 }
+/* Letter practice: the Check page's recitation panel, for one letter. */
+.letterPanel{
+ --paper:#fcfaf6;--mint:color-mix(in srgb,var(--ink) 18%,var(--paper));--edge:color-mix(in srgb,var(--ink) 31%,var(--paper));
+ --halo:color-mix(in srgb,var(--ink) 24%,transparent);--panel:var(--paper);
+ background:radial-gradient(ellipse at top,var(--mint),var(--paper) 94%);color:inherit;margin:16px 0
+}
+[data-scheme=dark] .letterPanel{--paper:#2b3135}
+.letterPanel h2{font:700 26px Georgia,serif;margin:8px 0}
+.letterPanel p{margin:8px 0}
+.letterPanel .recOrb{color:white}
+.letterPrompt{font:54px/1.7 Amiri,serif;color:var(--ink)}
+.academy .letterPanel #capture{width:100%;max-width:410px;min-height:48px;margin:10px auto;justify-content:center;border-radius:40px;background:var(--accent);color:white;font-weight:600}
+.academy .letterPanel #capture.listening{background:#a6384f}
+.letterPanel #soundStatus:empty{display:none}
+.letterPanel details{font-size:12px;margin-top:10px}
+.letterPanel summary{font-weight:400;color:inherit;opacity:.75;list-style:none}
+.soundCard button{margin:0 6px 8px 0}

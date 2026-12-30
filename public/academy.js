@@ -1,5 +1,7 @@
 const alphabet='ابتثجحخدذرزسشصضطظعغفقكلمنهويء'
 const letterNames='Alif Ba Ta Tha Jim Ḥa Kha Dal Dhal Ra Zay Sin Shin Sad Dad Ṭa Ẓa ʿAin Ghayn Fa Qaf Kaf Lam Mim Nun Ha Waw Ya Hamzah'.split(' ')
+// Spoken names, fully vowelled for the Arabic voice.
+const spokenNames='أَلِف بَاء تَاء ثَاء جِيم حَاء خَاء دَال ذَال رَاء زَاي سِين شِين صَاد ضَاد طَاء ظَاء عَيْن غَيْن فَاء قَاف كَاف لَام مِيم نُون هَاء وَاو يَاء هَمْزَة'.split(' ')
 const vowels=['Fathah','Kasrah','Dammah'],marks=['َ','ِ','ُ']
 const regions=[
  ['Al-Jawf','Mouth and throat cavity','اوي','Sustain the long vowel without closing the airflow.'],
@@ -43,7 +45,7 @@ function learningHome(){
 function foundations(){
  return `<article class="academy"><div class="studyBanner"><small>Quran foundations</small><h2>Learn the sounds</h2><span id="lessonCount"></span></div>
  <div id="subjects" class="tabs"></div><div id="lessonBody"></div>
- <details><summary>About these examples</summary>Listen for the highlighted sound in a Quranic word. Examples use Quran.com word audio. Articulation guidance is introductory and needs teacher review.
+ <details><summary>About these examples</summary>Letters are spoken by your device's Arabic voice, a computer voice: use it as a guide and follow a teacher or reciter for exact makhraj. Listen for the highlighted sound in a Quranic word. Examples use Quran.com word audio. Articulation guidance is introductory and needs teacher review.
  <a href="https://madrasahonline.org/wp-content/uploads/2021/06/Tajweed-Final-Nov-2020.pdf#page=75" target="_blank" rel="noopener">Articulation reference</a></details></article>`
 }
 function regionMap(area){
@@ -52,6 +54,33 @@ function regionMap(area){
  <path d="M140 121V96Q172 29 119 10Q61 -7 47 26L25 48Q22 52 40 53L34 61L38 66Q30 81 48 91L87 94L89 121"/>
  <path d="M41 54Q61 55 92 44Q101 26 52 34M38 62Q102 38 114 68L116 115M42 70Q102 52 105 88L106 115"/>
  <circle cx="${x}" cy="${y}" r="11" fill="currentColor" opacity=".2"/><circle cx="${x}" cy="${y}" r="5" fill="currentColor"/></svg>`
+}
+window.speechSynthesis?.getVoices() // some browsers load their voices only after the first call
+// Say a letter's name, or the letter with a vowel, in the device's Arabic voice.
+// Devices without one play the reciter's example word instead.
+function speakLetter(index,vowel=null){
+ if(capture)return // never play over a recording
+ const example=()=>{
+   const audio=document.getElementById('sample')||document.getElementById('wordSample')
+   if(audio?.getAttribute('src'))startAudio(audio)
+ }
+ document.querySelectorAll('audio').forEach(audio=>audio.pause())
+ const synth=window.speechSynthesis
+ const voices=(synth?.getVoices()||[]).filter(v=>/^ar\b/i.test(v.lang.replace('_','-')))
+ const voice=voices.find(v=>v.localService&&/SA$/i.test(v.lang))||voices.find(v=>v.localService)||voices[0]
+ if(!voice)return example()
+ synth.cancel()
+ const speech=new SpeechSynthesisUtterance(vowel===null?spokenNames[index]:drillPrompt(index,vowel))
+ speech.voice=voice
+ speech.lang=voice.lang
+ speech.rate=.8
+ speech.onerror=event=>{if(!['interrupted','canceled'].includes(event.error))example()}
+ synth.speak(speech)
+}
+// The letter open in the lessons: its name in Hijaiyah and Makhraj, its sound in Harakat and Practice.
+function speakCurrent(){
+ const {section=0,index=0,vowel=0}=get('foundation',{})
+ speakLetter(index,section===1||section===3?vowel:null)
 }
 const samples=new Map()
 function exampleFor(letter,vowel){
@@ -94,7 +123,7 @@ function showFoundation(section,index,vowel,area){
  save('foundation',{...state,section,index,vowel})
  $('lessonCount').textContent=Object.keys(state.done||{}).length+' lessons completed'
  $('subjects').innerHTML=['Hijaiyah','Harakat','Makhraj','Practice'].map((name,k)=>`<button aria-pressed="${section===k}" onclick="showFoundation(${k},${index})">${icon(['Read','Translate','Listen','Check'][k])}${name}</button>`).join('')
- const button=(l)=>`<button data-done="${!!state.done?.[lessonKey(alphabet.indexOf(l))]}" lang="ar" aria-label="${letterNames[alphabet.indexOf(l)]}" aria-pressed="${l===letter}" onclick="showFoundation(${section},${alphabet.indexOf(l)},${vowel}${section===2?','+area:''});focusSound()">${l}</button>`
+ const button=(l)=>`<button data-done="${!!state.done?.[lessonKey(alphabet.indexOf(l))]}" lang="ar" aria-label="${letterNames[alphabet.indexOf(l)]}" aria-pressed="${l===letter}" onclick="showFoundation(${section},${alphabet.indexOf(l)},${vowel}${section===2?','+area:''});focusSound();speakCurrent()">${l}</button>`
  $('lessonBody').innerHTML=`
  ${section===2?`<div class="regionChoice">${regions.map(([name],k)=>`<button aria-pressed="${area===k}" onclick="showFoundation(2,${alphabet.indexOf(regions[k][2][0])},0,${k})">${name}</button>`).join('')}</div>
  <div class="regionMap">${regionMap(area)}<div><strong>${zone[1]}</strong><p>${zone[3]}</p></div></div>`:''}
@@ -102,16 +131,24 @@ function showFoundation(section,index,vowel,area){
  ${section===1||section===3?`<div class="tabs">${vowels.map((v,k)=>`<button aria-pressed="${vowel===k}" onclick="showFoundation(${section},${index},${k})">${v}</button>`).join('')}</div>`:''}
  <section class="soundCard"><div class="glyph" lang="ar">${sound}</div><div><strong>${letterNames[index]}${section===1||section===3?' · '+vowels[vowel]+' /'+['a','i','u'][vowel]+'/':''}</strong>
  <p>${area===4||area===0&&index!==0?zone[3]:hints[index]}</p>
- ${example?`<button onclick="startAudio($('sample'))">${icon('Listen')} <bdi lang="ar">${esc(example.word)}</bdi>${example.ref?' · '+example.ref:''}</button>
+ <button onclick="speakCurrent()">${icon('Listen')} Hear the letter</button>
+ ${example?`<button onclick="window.speechSynthesis?.cancel();startAudio($('sample'))">${icon('Listen')} <bdi lang="ar">${esc(example.word)}</bdi>${example.ref?' · '+example.ref:''}</button>
  <audio id="sample" src="${example.src}" preload="none"></audio>`:'No matching example in the practice surahs.'}</div></section>
- ${section===3?`<p>Compare similar letters. Listen, record yourself, then play both sounds back.</p>
- <div class="pairs">${contrasts.map(pair=>`<div>${[...pair].map(button).join('')}</div>`).join('')}</div>
- <button id="capture" onclick="recordSound()">${icon('Check')} Record sound</button>
+ ${section===3?`<section class="recPanel letterPanel"><b>Letter practice</b>
+ <div class="waveStage"><div class="recOrb">${icon('Check')}</div></div>
+ <h2>Ready to say it?</h2><div class="letterPrompt" lang="ar">${sound}</div>
+ <p>Listen first, then say this sound once.</p>
+ ${window.isSecureContext===false?`<p>This HTTP address blocks microphone access. Open IQRA on HTTPS or localhost.</p>
+ ${location.hostname==='iqra_laravel.test'?'<a class="authLink" href="http://127.0.0.1:8000/">Open microphone practice</a>':''}`
+ :`<button id="capture" onclick="recordSound(${index},${vowel})">Start</button>`}
+ <p role="status" id="soundStatus"></p>
  <audio id="playback" controls hidden></audio>
- <button hidden id="assessSound" onclick="checkLetter(this,${index},${vowel})">Check letter (experimental)</button><p role="status" id="soundStatus">Recordings stay on this device unless you send them.</p>
- <div id="letterResult"></div>`:''}
+ <details><summary>Privacy</summary><p>When IQRA checks a letter, your recording is sent to the IQRA server, processed in memory and not stored. Other letter recordings stay on this device.</p></details></section>
+ <div id="letterResult" aria-live="polite"></div>
+ <h3 class="letterHeading">Compare similar letters</h3>
+ <div class="pairs">${contrasts.map(pair=>`<div>${[...pair].map(button).join('')}</div>`).join('')}</div>`:''}
  <div class="row"><button onclick="completeFoundation('${key}',this)" ${state.done?.[key]?'disabled':''}>${state.done?.[key]?'✓ Completed':'Mark complete'}</button>
- <button onclick="showFoundation(${section},${section===2?alphabet.indexOf(zone[2][(zone[2].indexOf(letter)+1)%zone[2].length]):(index+1)%alphabet.length},${vowel},${section===2?area:'undefined'})">Next letter →</button></div>
+ <button onclick="showFoundation(${section},${section===2?alphabet.indexOf(zone[2][(zone[2].indexOf(letter)+1)%zone[2].length]):(index+1)%alphabet.length},${vowel},${section===2?area:'undefined'});speakCurrent()">Next letter →</button></div>
  <h3 class="letterHeading">Choose a letter</h3>
  <div class="letters" dir="rtl">${[...(section===2?zone[2]:section===1?alphabet.slice(1):alphabet)].map(button).join('')}</div>`
 }
@@ -130,6 +167,7 @@ function completeFoundation(key,button){
 }
 let capture=null,clip=null,captureBlob=null
 function stopRecording(){
+ window.speechSynthesis?.cancel()
  if(capture){
    capture.onstop=null
    capture.stream.getTracks().forEach(t=>t.stop())
@@ -139,42 +177,51 @@ function stopRecording(){
  clip=null
  captureBlob=null
 }
-async function recordSound(){
+// Same flow as an ayah check: Start, Stop, then the result. Letters IQRA cannot check are played back to compare.
+async function recordSound(index,vowel){
  if(capture){if(capture.state==='recording')capture.stop();return}
- const btn=$('capture'),status=$('soundStatus')
+ const btn=$('capture'),status=$('soundStatus'),playback=$('playback')
  btn.disabled=true
  stopRecording()
  $('sample')?.pause()
- $('playback').pause()
- $('playback').hidden=true
- $('assessSound').hidden=true
- $('assessSound').disabled=false
+ playback.pause()
+ playback.hidden=true
  $('letterResult').replaceChildren()
  letterJob=null
+ const coverage=serviceAvailable?null:loadServiceCoverage() // the engine may have started since the page opened
+ status.textContent='Starting microphone…'
  let stream
  try{
    stream=await navigator.mediaDevices.getUserMedia({audio:true})
    if(!btn.isConnected){stream.getTracks().forEach(t=>t.stop());return}
    const recorder=capture=new MediaRecorder(stream),chunks=[]
    recorder.ondataavailable=e=>chunks.push(e.data)
-   recorder.onstop=()=>{
+   recorder.onstop=async()=>{
      stream.getTracks().forEach(t=>t.stop())
      capture=null
      captureBlob=new Blob(chunks,{type:recorder.mimeType})
      clip=URL.createObjectURL(captureBlob)
-     $('assessSound').hidden=!letterCheckAvailable()||!checkedLetters.includes(alphabet[get('foundation',{}).index??0])
-     $('playback').src=clip
-     $('playback').hidden=false
+     playback.src=clip
+     playback.hidden=false
+     btn.classList.remove('listening')
      btn.textContent='Record again'
-     status.textContent=!$('assessSound').hidden?'Compare your recording with the example, or ask IQRA to check the letter.':'Compare your recording with the example. Pronunciation is unscored.'
+     if(!checkedLetters.includes(alphabet[index])){status.textContent='IQRA cannot check this letter yet. Compare your recording with the example.';return}
+     btn.disabled=true
+     await coverage
+     btn.disabled=false
+     if(!btn.isConnected||capture||!captureBlob)return
+     if(!letterCheckAvailable())status.textContent='The letter check is unavailable right now. Compare your recording with the example.'
+     else checkLetter(btn,index,vowel)
    }
    recorder.start()
    btn.textContent='Stop'
-   status.textContent='Recording on this device · up to 6 seconds'
+   btn.classList.add('listening')
+   status.textContent='Recording… Say the letter now, then press Stop.'
    setTimeout(()=>{if(recorder.state==='recording')recorder.stop()},6000)
  }catch{
    stream?.getTracks().forEach(t=>t.stop())
    capture=null
+   btn.classList.remove('listening')
    status.textContent='Recording unavailable. Check microphone permission and use HTTPS or localhost.'
  }finally{btn.disabled=false}
 }
@@ -206,6 +253,8 @@ async function checkLetter(button,index,vowel){
    if(letterJob!==job||!panel.isConnected)return
    save('letterChecks',[...get('letterChecks',[]),{date:day(),letter:index,vowel,status:result.status,competitor:result.competitor||null}].slice(-300))
    panel.innerHTML=letterResult(result,index,vowel)
+   $('playback').hidden=true // the result has its own player
+   panel.scrollIntoView?.({block:'nearest'})
    if($('letterFocus'))$('letterFocus').innerHTML=letterFocus()
    status.textContent='Experimental and uncalibrated. A teacher decides whether a letter is correct.'
  }catch(error){
@@ -339,7 +388,7 @@ function showWords(index=focusLetter(),pick=0){
  <div class="wordChoices" dir="rtl">${words.map((w,k)=>`<button lang="ar" aria-pressed="${k===pick}" onclick="showWords(${index},${k})">${esc(w.word)}</button>`).join('')}</div>`
  :'<p>No word with this letter in the practice surahs.</p>'}
  <h3 class="letterHeading">Choose a letter</h3>
- <div class="letters" dir="rtl">${[...alphabet].map((l,k)=>`<button lang="ar" aria-label="${letterNames[k]}" aria-pressed="${k===index}" onclick="showWords(${k})">${l}</button>`).join('')}</div></div></article>`
+ <div class="letters" dir="rtl">${[...alphabet].map((l,k)=>`<button lang="ar" aria-label="${letterNames[k]}" aria-pressed="${k===index}" onclick="showWords(${k});speakLetter(${k})">${l}</button>`).join('')}</div></div></article>`
 }
 async function recordWord(){
  if(capture){if(capture.state==='recording')capture.stop();return}

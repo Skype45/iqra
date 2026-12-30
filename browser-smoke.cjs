@@ -119,6 +119,9 @@ async function main(){
    go('Home')
  })()`})
  if(bilingual.exceptionDetails)throw Error(bilingual.exceptionDetails.exception.description)
+ // One unversioned file can stay stale in the browser cache and break the newer ones.
+ const stale=await send('Runtime.evaluate',{returnByValue:true,expression:"[...document.querySelectorAll('script[src],link[rel=stylesheet]')].map(e=>e.src||e.href).filter(u=>!/[?]v=[0-9]+$/.test(u)).join(' ')"})
+ if(stale.result.value!=='')throw Error('Unversioned files: '+stale.result.value)
  console.log('Checking screens');const result=await send('Runtime.evaluate',{returnByValue:true,expression:`(()=>{
  const check=(ok,m)=>{if(!ok)throw Error(m)}
  check(document.querySelectorAll('nav button').length===6,'nav '+document.body.innerText.slice(0,150))
@@ -140,6 +143,26 @@ async function main(){
    widths[p]=document.documentElement.scrollWidth
  }
  go('Learn');showFoundation(1,17,2);showFoundation(2,17);showFoundation(3,17)
+ // A letter tap speaks: the name in Hijaiyah, the letter with its vowel in Practice.
+ const spoken=[],voices=[{lang:'en-US',localService:true},{lang:'ar-SA',localService:true}]
+ Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{getVoices:()=>voices,cancel(){},speak:u=>spoken.push(u.text)}})
+ const Utterance=window.SpeechSynthesisUtterance
+ window.SpeechSynthesisUtterance=function(text){this.text=text}
+ const tap=()=>document.querySelector('.letters [aria-label=Ba]').click()
+ showFoundation(0,0);tap()
+ showFoundation(3,2,1);tap()
+ check(spoken.join()==='بَاء,بِ','Letter audio '+spoken)
+ check($('capture')&&document.querySelector('.letterPanel .recOrb'),'Letter practice panel')
+ widths.Letter=document.documentElement.scrollWidth
+ voices.length=1 // no Arabic voice: the reciter's word plays instead
+ const play=HTMLMediaElement.prototype.play
+ let played=''
+ HTMLMediaElement.prototype.play=function(){played=this.id;return Promise.resolve()}
+ tap()
+ HTMLMediaElement.prototype.play=play
+ window.SpeechSynthesisUtterance=Utterance
+ delete window.speechSynthesis
+ check(played==='sample'&&spoken.length===2,'Reciter fallback '+played)
  showWords(3)
  widths.Words=document.documentElement.scrollWidth
  check(document.querySelector('.wordPractice mark'),'word practice highlights the letter')

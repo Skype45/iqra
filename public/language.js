@@ -41,7 +41,6 @@ Foundation|Asas
 # XP to level #|# XP ke tahap #
 # reading goals reached|# sasaran bacaan dicapai
 # flowers|# bunga
-Start|Mula
 Continue|Teruskan
 Garden collection|Koleksi taman
 Garden achievements|Pencapaian taman
@@ -140,7 +139,7 @@ Next letter →|Huruf seterusnya →
 Choose a letter|Pilih huruf
 Choose a word|Pilih perkataan
 About these examples|Tentang contoh ini
-Listen for the highlighted sound in a Quranic word. Examples use Quran.com word audio. Articulation guidance is introductory and needs teacher review.|Dengar bunyi yang diserlahkan dalam perkataan Al-Quran. Audio contoh daripada Quran.com. Panduan asas sebutan ini perlu disemak oleh guru.
+Letters are spoken by your device's Arabic voice, a computer voice: use it as a guide and follow a teacher or reciter for exact makhraj. Listen for the highlighted sound in a Quranic word. Examples use Quran.com word audio. Articulation guidance is introductory and needs teacher review.|Huruf disebut oleh suara bahasa Arab peranti anda, iaitu suara komputer: gunakannya sebagai panduan dan ikut guru atau qari untuk makhraj yang tepat. Dengar bunyi yang diserlahkan dalam perkataan Al-Quran. Audio contoh daripada Quran.com. Panduan asas sebutan ini perlu disemak oleh guru.
 Articulation reference|Rujukan makhraj
 Sounds on|Bunyi dihidupkan
 Sounds off|Bunyi dimatikan
@@ -182,9 +181,9 @@ Recite Ayah # from memory.|Baca ayat # daripada ingatan.
 Recite the entire surah in order. Press Stop when finished.|Baca seluruh surah mengikut urutan. Tekan Berhenti apabila selesai.
 Quran text is hidden|Teks Al-Quran disembunyikan
 Start recitation|Mula membaca
-IQRA compares the Arabic transcript with the selected Quran text.|IQRA membandingkan transkrip bahasa Arab dengan teks Al-Quran yang dipilih.
+Privacy|Privasi
 Upload audio & options|Muat naik audio dan pilihan
-Choose a file to send audio to IQRA for transcription. Audio is processed in memory. Maximum 2 minutes, 12 MB.|Pilih fail audio untuk ditranskripsikan oleh IQRA. Audio diproses dalam memori. Had 2 minit, 12 MB.
+Choose a file to send to IQRA for checking. Audio is processed in memory. Maximum 2 minutes, 12 MB.|Pilih fail untuk dihantar kepada IQRA bagi semakan. Audio diproses dalam memori. Had 2 minit, 12 MB.
 Save word result and activity|Simpan keputusan perkataan dan aktiviti
 Test using keyboard|Uji dengan papan kekunci
 Type or paste your recitation|Taip atau tampal bacaan anda
@@ -207,7 +206,7 @@ close|hampir
 wrong|salah
 missed|tertinggal
 extra|tambahan
-Word match compares the words in your transcript with the selected Quran text.|Padanan perkataan membandingkan transkrip anda dengan teks Al-Quran yang dipilih.
+Word match compares your recitation with the selected Quran text.|Padanan perkataan membandingkan bacaan anda dengan teks Al-Quran yang dipilih.
 → Continue to Ayah #|→ Teruskan ke ayat #
 ↻ Try again|↻ Cuba lagi
 Completed today|Selesai hari ini
@@ -218,7 +217,7 @@ Practice only|Latihan sahaja
 Result not saved.|Keputusan tidak disimpan.
 Stop|Berhenti
 Processing audio…|Sedang memproses audio…
-Transcript received.|Transkrip diterima.
+Recitation received.|Bacaan diterima.
 Starting microphone…|Sedang menghidupkan mikrofon…
 Listening… Recite the ayah now.|Sedang mendengar… Baca ayat sekarang.
 Finishing…|Sedang menyiapkan…
@@ -387,15 +386,18 @@ Previous|Sebelumnya
 Audio unavailable. Please try again.|Audio tidak tersedia. Sila cuba lagi.
 Umm al-Qura calendar · Local dates may differ|Kalendar Umm al-Qura · Tarikh tempatan mungkin berbeza
 ✓ Completed|✓ Selesai
-Compare similar letters. Listen, record yourself, then play both sounds back.|Bandingkan huruf yang hampir sama. Dengar, rakam suara anda dan mainkan semula kedua-dua bunyi.
-Record sound|Rakam bunyi
+Compare similar letters|Bandingkan huruf yang hampir sama
+Hear the letter|Dengar huruf
+Letter practice|Latihan huruf
+Ready to say it?|Bersedia untuk menyebutnya?
+Listen first, then say this sound once.|Dengar dahulu, kemudian sebut bunyi ini sekali.
+Start|Mula
+Recording… Say the letter now, then press Stop.|Merakam… Sebut huruf sekarang, kemudian tekan Berhenti.
 Send to IQRA for sound assessment|Hantar kepada IQRA untuk semakan sebutan
 Recordings stay on this device unless you send them. Feedback requires a validated sound model.|Rakaman kekal pada peranti ini kecuali jika anda menghantarnya. Maklum balas memerlukan model bunyi yang disahkan.
-Recordings stay on this device unless you send them.|Rakaman kekal pada peranti ini kecuali jika anda menghantarnya.
-Check letter (experimental)|Semak huruf (percubaan)
+When IQRA checks a letter, your recording is sent to the IQRA server, processed in memory and not stored. Other letter recordings stay on this device.|Apabila IQRA menyemak huruf, rakaman anda dihantar ke pelayan IQRA, diproses dalam memori dan tidak disimpan. Rakaman huruf lain kekal pada peranti ini.
+The letter check is unavailable right now. Compare your recording with the example.|Semakan huruf tidak tersedia sekarang. Bandingkan rakaman anda dengan contoh.
 Checking letter…|Menyemak huruf…
-Compare your recording with the example. Pronunciation is unscored.|Bandingkan rakaman anda dengan contoh. Sebutan tidak diberi skor.
-Compare your recording with the example, or ask IQRA to check the letter.|Bandingkan rakaman anda dengan contoh, atau minta IQRA menyemak huruf ini.
 Recording on this device|Merakam pada peranti ini
 up to 6 seconds|sehingga 6 saat
 Experimental and uncalibrated. A teacher decides whether a letter is correct.|Percubaan dan belum ditentukur. Guru yang menentukan sama ada sebutan huruf itu betul.
@@ -453,6 +455,76 @@ Tongue|Lidah
 Nasal passage|Rongga hidung
 Sustain the long vowel without closing the airflow.|Panjangkan bunyi vokal tanpa menyekat aliran udara.
 Listen for the nasal resonance of ghunnah in a doubled Nun or Mim.|Dengar bunyi dengung pada Nun atau Mim bersabdu.
+Hamzah and Ha begin deep in the throat. ʿAin and Ḥa use the middle, Ghayn and Kha the upper throat.|Hamzah dan Ha bermula di pangkal tekak. ʿAin dan Ḥa di tengah tekak, manakala Ghayn dan Kha di hujung tekak berhampiran mulut.
+Notice which part of the tongue approaches the palate, teeth or gums.|Perhatikan bahagian lidah yang menghampiri lelangit, gigi atau gusi.
+Bring both lips together for Ba and Mim. Touch the lower lip to the upper teeth for Fa. Round the lips for Waw.|Rapatkan kedua-dua bibir untuk Ba dan Mim. Sentuhkan bibir bawah pada gigi atas untuk Fa. Muncungkan bibir untuk Waw.
+Switch light / dark mode|Tukar mod cerah / gelap
+Purpose|Tujuan
+Current ayah|Ayat semasa
+Microphone level|Aras mikrofon
+Sort bookmarks|Susun penanda
+Emerald|Zamrud
+Ocean|Lautan
+Indigo|Nila
+Rose|Merah jambu
+Amber|Kuning jingga
+Reminder time|Masa peringatan
+No matches. Try a surah name or a reference such as 93:5.|Tiada padanan. Cuba nama surah atau rujukan seperti 93:5.
+Flashcard deck|Set kad imbasan
+Listen to the ayah|Dengar ayat
+Your answer ·|Jawapan anda ·
+Unit # of #|Unit # daripada #
+# of # lessons complete|# daripada # pelajaran selesai
+Browser storage full. Keep this tab open until sync finishes.|Storan pelayar penuh. Biarkan tab ini terbuka sehingga penyelarasan selesai.
+Sync conflict. Open Profile to resolve.|Data bercanggah. Buka Profil untuk menyelesaikannya.
+Sync pending. Check your connection or sign in again.|Penyelarasan belum selesai. Semak sambungan anda atau log masuk semula.
+Finish syncing or resolve changes before signing out.|Selesaikan penyelarasan atau percanggahan data sebelum log keluar.
+Sign in again.|Log masuk semula.
+Finish syncing in Profile before sharing.|Selesaikan penyelarasan di Profil sebelum berkongsi.
+Goal reached!|Sasaran dicapai!
+#% milestone reached|#% sasaran dicapai
+Share unique practice ayat read|Kongsi ayat latihan berbeza yang telah dibaca
+Active group days since joining|Hari aktif kumpulan sejak menyertai
+Ends #/#/#|Tamat #/#/#
+Ayat read since joining|Ayat dibaca sejak menyertai
+#/# active days|#/# hari aktif
+# members|# ahli
+Audio unavailable. Check your connection.|Audio tidak tersedia. Semak sambungan anda.
+Quiz results|Keputusan kuiz
+Resume quiz|Sambung kuiz
+Mark your first ayah as read to unlock First step.|Tandakan ayat pertama sebagai sudah dibaca untuk membuka Langkah pertama.
+Choose a time on this device. Allow notifications for background reminders.|Pilih masa pada peranti ini. Benarkan pemberitahuan untuk peringatan latar belakang.
+Scheduled at #:#|Dijadualkan pada #:#
+Select a reminder time.|Pilih masa peringatan.
+In-app reminder at #:#|Peringatan dalam aplikasi pada #:#
+Notifications scheduled at #:#|Pemberitahuan dijadualkan pada #:#
+In-app reminder only. Background setup failed.|Peringatan dalam aplikasi sahaja. Persediaan latar belakang gagal.
+Check notification settings to confirm background reminders are off.|Semak tetapan pemberitahuan untuk memastikan peringatan latar belakang dimatikan.
+Take a moment for your daily reading.|Luangkan masa untuk bacaan harian anda.
+Daily missions complete!|Misi harian selesai!
+Reading logged|Bacaan direkodkan
+Translation logged|Terjemahan direkodkan
+Already counted today|Sudah dikira hari ini
+All practice ayat completed today|Semua ayat latihan selesai hari ini
+Consistent Learner|Pelajar Konsisten
+Dedicated Reader|Pembaca Tekun
+Word audio unavailable. Check your connection and try again.|Audio perkataan tidak tersedia. Semak sambungan anda dan cuba lagi.
+Reveal ayah|Tunjukkan ayat
+Change photo|Tukar gambar
+Choose a JPG, PNG or WebP up to 5 MB.|Pilih JPG, PNG atau WebP sehingga 5 MB.
+Profile photo saved|Gambar profil disimpan
+Could not save photo. Check the file and browser storage.|Gambar tidak dapat disimpan. Semak fail dan storan pelayar.
+Profile photo removed|Gambar profil dibuang
+Possible sound mismatch. Review the articulation guide and retry.|Bunyi mungkin tidak sepadan. Semak panduan makhraj dan cuba lagi.
+The supported sound matched the example class.|Bunyi yang disokong sepadan dengan contoh.
+Low confidence. Try a clearer recording.|Tahap keyakinan rendah. Cuba rakaman yang lebih jelas.
+This HTTP address blocks microphone access. Open IQRA on HTTPS or localhost.|Alamat HTTP ini menyekat akses mikrofon. Buka IQRA melalui HTTPS atau localhost.
+Speak for 5 seconds. This test stays on your device.|Bercakap selama 5 saat. Ujian ini kekal pada peranti anda.
+Sound detected. Press Start recitation to try Arabic recognition.|Bunyi dikesan. Tekan Mula membaca untuk mencuba semakan bacaan.
+Very little sound detected. Check mute and the input selected in Windows.|Bunyi terlalu perlahan. Semak sama ada mikrofon disenyapkan dan input yang dipilih dalam Windows.
+Allow microphone access for this site in Chrome and Windows.|Benarkan akses mikrofon untuk laman ini dalam Chrome dan Windows.
+No microphone found. Connect an input device.|Tiada mikrofon dijumpai. Sambungkan peranti input.
+Cannot open microphone. Check your input device and try again.|Mikrofon tidak dapat dibuka. Semak peranti input anda dan cuba lagi.
 Lengthen the preceding fathah. Alif carries a long ā sound.|Panjangkan bunyi baris atas sebelumnya. Alif membawa bunyi ā yang panjang.
 Close both lips, then release.|Rapatkan kedua-dua bibir, kemudian lepaskan.
 Touch the upper front gum line with the tongue tip.|Sentuh gusi hadapan atas dengan hujung lidah.
@@ -549,7 +621,7 @@ Replace local changes with the selected server copy?|Gantikan perubahan tempatan
 Copy guest progress and settings into your empty account?|Salin kemajuan dan tetapan tetamu ke akaun kosong anda?
 Leave this circle and remove your contribution?|Keluar daripada kumpulan dan buang sumbangan anda?
 Mark all # ayat in this surah as read today?|Tandakan semua # ayat dalam surah ini sebagai sudah dibaca hari ini?
-Transcript too long|Transkrip terlalu panjang
+Recitation too long|Bacaan terlalu panjang
 Google sign-in cancelled.|Log masuk Google dibatalkan.
 Use your existing email and password to sign in.|Gunakan e-mel dan kata laluan sedia ada untuk log masuk.
 Google sign-in failed. Try again.|Log masuk Google gagal. Cuba lagi.
@@ -609,9 +681,9 @@ uncertain|tidak pasti
 possible substitution|mungkin tertukar
 possibly missed|mungkin tertinggal
 possible extra|mungkin tambahan
-Word match compares the transcript of your recording with the selected Quran text. It is not a tajwid or pronunciation score.|Padanan perkataan membandingkan transkrip rakaman anda dengan teks Al-Quran yang dipilih. Ia bukan skor tajwid atau sebutan.
+Word match compares your recitation with the selected Quran text. It is not a tajwid or pronunciation score.|Padanan perkataan membandingkan bacaan anda dengan teks Al-Quran yang dipilih. Ia bukan skor tajwid atau sebutan.
 Recording analysis (experimental)|Analisis rakaman (percubaan)
-Word results come from automatic speech recognition, which can mishear correct recitation. Treat them as prompts to listen again, not as a judgement of your tajwid.|Keputusan perkataan dihasilkan oleh pengecaman suara automatik, yang boleh tersilap mendengar bacaan yang betul. Anggap ia sebagai peringatan untuk mendengar semula, bukan penilaian tajwid anda.
+Word results are automatic and can mishear correct recitation. Treat them as prompts to listen again, not as a judgement of your tajwid.|Keputusan perkataan dibuat secara automatik dan boleh tersilap mendengar bacaan yang betul. Anggap ia sebagai peringatan untuk mendengar semula, bukan penilaian tajwid anda.
 Your recording (kept on this device only)|Rakaman anda (disimpan pada peranti ini sahaja)
 Words to review|Perkataan untuk disemak
 No words to review.|Tiada perkataan untuk disemak.

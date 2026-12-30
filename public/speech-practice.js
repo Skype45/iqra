@@ -76,7 +76,7 @@ function speak(browserOnly=false){
    submitSpeech()
  }
  function submitSpeech(){
-   finish('Transcript received.')
+   finish('Recitation received.')
    evaluateText()
  }
  session.onerror = event => finish(messages[event.error] || 'Unable to recognise speech. Try again or type below.')
@@ -93,7 +93,7 @@ function evaluateText(persist=true){
  const original=$('reference').textContent.split(/\s+/).filter(w=>norm(w))
  const a=original.map(norm),b=norm($('heard').value).split(' ').filter(Boolean)
  if(!b.length)return notify('Recite or type in Arabic first')
- if(b.length>500)return alert(iqraText('Transcript too long'))
+ if(b.length>500)return alert(iqraText('Recitation too long'))
  cancelSpeech()
  const d=Array.from({length:a.length+1},(_,i)=>Array.from({length:b.length+1},(_,j)=>i===0?j:j===0?i:0))
  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)

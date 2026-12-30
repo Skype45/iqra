@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{ $register ? 'Register' : 'Sign in' }} · IQRA</title>
-<script src="/appearance.js"></script>
-<script src="/language.js" defer></script>
-<link rel="stylesheet" href="/theme.css">
+<script src="/appearance.js?v={{ filemtime(public_path('appearance.js')) }}"></script>
+<script src="/language.js?v={{ filemtime(public_path('language.js')) }}" defer></script>
+<link rel="stylesheet" href="/theme.css?v={{ filemtime(public_path('theme.css')) }}">
 </head>
 <body class="authPage">
 <div class="authFrame">
