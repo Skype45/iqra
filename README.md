@@ -60,7 +60,7 @@ New XP comes from Hafazan (20 XP) and Check (15 XP) once per ayah per mode each 
 Existing installations: back up the database, then run `php database/upgrade.php`. New installations get the tables from `setup.php`.
 
 1. Register an account in the app, then make it the first admin: `php artisan iqra:make-admin you@example.com`. Sign in again to open `/admin`.
-2. Teachers register, open **My class** and apply. An admin approves them in `/admin`.
+2. Teachers choose **Teacher** when they register, or apply later in **My class**. An admin approves them in `/admin`.
 3. The teacher creates a class in `/teacher` and gives learners its code. Learners join in **My class** and agree to share their progress.
 
 Class recordings are encrypted in `storage/app/class-recordings` with `APP_KEY`; changing the key makes them unreadable. `php artisan iqra:purge-recordings` deletes those older than 90 days. It runs daily only where the Laravel scheduler runs.

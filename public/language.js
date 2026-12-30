@@ -744,7 +744,11 @@ Your name for the teacher|Nama anda untuk guru
 I agree that this teacher can see my name and my learning progress in IQRA, including past results. Recordings are shared only when I send them.|Saya bersetuju guru ini boleh melihat nama dan kemajuan pembelajaran saya dalam IQRA, termasuk keputusan lepas. Rakaman hanya dikongsi apabila saya menghantarnya.
 Recordings you send are kept for up to 90 days. You can delete them or leave the class at any time.|Rakaman yang anda hantar disimpan sehingga 90 hari. Anda boleh memadamnya atau keluar kelas pada bila-bila masa.
 Are you a teacher?|Adakah anda seorang guru?
-Your application is waiting for an admin.|Permohonan anda sedang menunggu pentadbir.
+Your teacher application is waiting for an admin.|Permohonan guru anda sedang menunggu pentadbir.
+Your teacher page opens after approval. You can use IQRA as a student while you wait.|Halaman guru dibuka selepas permohonan diluluskan. Sementara menunggu, anda boleh menggunakan IQRA sebagai pelajar.
+I am a|Saya seorang
+Student|Pelajar
+An admin checks each teacher account. You can use IQRA as a student while you wait.|Pentadbir menyemak setiap akaun guru. Sementara menunggu, anda boleh menggunakan IQRA sebagai pelajar.
 Your last application was not approved. You can apply again.|Permohonan terakhir anda tidak diluluskan. Anda boleh memohon semula.
 Apply for a teacher account. An admin checks each application.|Mohon akaun guru. Pentadbir menyemak setiap permohonan.
 Apply|Mohon

@@ -53,6 +53,10 @@ Route::post('/account/{action}',function(Request $r,$action){
  }
  $rules=['email'=>'required|email|max:254','password'=>'required|string|min:12|max:128'];
  if($action==='register' && (!$r->expectsJson()||$r->has('password_confirmation'))) $rules['password'].='|confirmed';
+ // Choosing Teacher only files an application: an admin still grants the role.
+ $teacher=$action==='register' && $r->role==='teacher';
+ if($action==='register')$rules['role']='nullable|in:learner,teacher';
+ if($teacher)$rules+=['full_name'=>'required|string|max:100','institution'=>'required|string|max:150'];
  $r->validate($rules);
  $email=strtolower(trim($r->email));
  $members=iqraTable('users');
@@ -60,6 +64,8 @@ Route::post('/account/{action}',function(Request $r,$action){
    $id=$members->insertOrIgnore(['email'=>$email,'password'=>password_hash($r->password,PASSWORD_ARGON2ID)]);
    if(!$id)throw \Illuminate\Validation\ValidationException::withMessages(['email'=>'Unable to register. Try signing in.']);
    $id=$members->where('email',$email)->value('id');
+   if($teacher)iqraTable('teacher_applications')->insert(['user_id'=>$id,'full_name'=>trim($r->full_name),'institution'=>trim($r->institution),
+     'status'=>'pending','applied_at'=>App\Classroom::now()]);
  }else{
    $row=$members->where('email',$email)->first();
    if(!$row?->password || !password_verify($r->password,$row->password))throw \Illuminate\Validation\ValidationException::withMessages(['email'=>'Check your login details.']);
@@ -67,6 +73,7 @@ Route::post('/account/{action}',function(Request $r,$action){
  }
  beginAccount($id);
  if($r->expectsJson())return accountState();
+ if($teacher)return redirect('/class');
  // New accounts start on Profile, where earlier guest progress can be imported.
  return $action==='register'?redirect('/?account=1'):redirect()->intended(roleHome($id));
 })->whereIn('action',['register','login','logout'])->middleware('throttle:8,1,account');

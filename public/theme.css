@@ -704,3 +704,10 @@ body:has(#wordPanel) .reader{padding-bottom:140px}
 html[lang=ms] .progressPrefix,html[lang=ms] .topics .muted{display:none}
 html[lang=ms] nav button{overflow-wrap:anywhere}
 @media(max-width:760px){.siteTools{width:100%;justify-content:space-between;gap:4px}.siteTools select{padding:9px 5px;font-size:13px}html[lang=ms] nav button{font-size:10px}}
+/* Student or teacher on the register form */
+.rolePick{border:0;margin:0 0 14px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:0}
+.rolePick legend{font-weight:600;padding:0;margin-bottom:6px}
+.authBody .rolePick label{display:flex;align-items:center;gap:10px;margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.authBody .rolePick label:has(:checked){border-color:var(--ink);background:var(--wash)}
+.authBody .rolePick input{width:auto;margin:0;accent-color:var(--accent)}
+.authBody .rolePick label:focus-within{outline:3px solid #cf913f;outline-offset:2px}

@@ -52,11 +52,11 @@ function classPage(){
  <label class="tick"><input type="checkbox" name="consent" required><span>I agree that this teacher can see my name and my learning progress in IQRA, including past results. Recordings are shared only when I send them.</span></label>
  <p class="muted">Recordings you send are kept for up to 90 days. You can delete them or leave the class at any time.</p>
  <div><button>Join class</button></div></form></article>
- ${role==='learner'?`<article><h3>Are you a teacher?</h3>${application==='pending'?'<p>Your application is waiting for an admin.</p>':`
+ ${role==='learner'&&application!=='pending'?`<article><h3>Are you a teacher?</h3>
  ${application==='rejected'?'<p>Your last application was not approved. You can apply again.</p>':'<p>Apply for a teacher account. An admin checks each application.</p>'}
  <details><summary>Apply</summary><form data-send="apply"><div class="pair">${field('Full name',`<input name="full_name" required maxlength="100" value="${esc(name)}">`)}
  ${field('School or institution','<input name="institution" required maxlength="150">')}</div>
- ${field('Note for the admin','<textarea name="note" maxlength="500"></textarea>')}<div><button>Send application</button></div></form></details>`}</article>`:
+ ${field('Note for the admin','<textarea name="note" maxlength="500"></textarea>')}<div><button>Send application</button></div></form></details></article>`:role==='learner'?'':
  `<p><a href="/${role}">${role==='admin'?'Open the admin page':'Open the teacher page'}</a></p>`}`
 }
 function stopRecorder(cancel){
@@ -178,7 +178,7 @@ function adminPage(){
 // ---- Loading and actions ----
 function draw(){
  stopRecorder(true)
- root.innerHTML=(area==='class'?classPage:area==='teacher'?teacherPage:adminPage)()
+ root.innerHTML=(area==='class'?()=>(data.application==='pending'?'<article><strong>Your teacher application is waiting for an admin.</strong><p>Your teacher page opens after approval. You can use IQRA as a student while you wait.</p></article>':'')+classPage():area==='teacher'?teacherPage:adminPage)()
  assignmentFields()
 }
 async function load(){

@@ -24,6 +24,22 @@
    <p>{{ $register ? 'Keep your bookmarks and progress across devices.' : 'Sign in to continue your Quran journey.' }}</p>
    <form action="{{ $register ? '/account/register' : '/account/login' }}" method="post">
     @csrf
+    @if($register)
+    <fieldset class="rolePick">
+     <legend>I am a</legend>
+     <label><input type="radio" name="role" value="learner" @checked(old('role')!=='teacher')> <span>Student</span></label>
+     <label><input type="radio" name="role" value="teacher" @checked(old('role')==='teacher')> <span>Teacher</span></label>
+    </fieldset>
+    <div id="teacherFields" @if(old('role')!=='teacher') hidden @endif>
+     <p>An admin checks each teacher account. You can use IQRA as a student while you wait.</p>
+     <label>Full name
+      <input name="full_name" maxlength="100" autocomplete="name" value="{{ old('full_name') }}">
+     </label>
+     <label>School or institution
+      <input name="institution" maxlength="150" autocomplete="organization" value="{{ old('institution') }}">
+     </label>
+    </div>
+    @endif
     <label>Email address
      <input type="email" name="email" required maxlength="254" autocomplete="email" placeholder="you@example.com" value="{{ old('email') }}">
     </label>
@@ -56,5 +72,15 @@ document.getElementById('authTheme').innerHTML=appearanceControl()
 document.getElementById('showPass').onchange=function(){
  for(const input of document.querySelectorAll('input[name^="password"]'))input.type=this.checked?'text':'password'
 }
+// Teacher details are asked for, and required, only when Teacher is chosen.
+function showTeacherFields(){
+ const box=document.getElementById('teacherFields')
+ if(!box)return
+ box.hidden=document.querySelector('[name=role]:checked')?.value!=='teacher'
+ for(const input of box.querySelectorAll('input'))input.required=!box.hidden
+}
+for(const input of document.querySelectorAll('[name=role]'))input.onchange=showTeacherFields
+showTeacherFields()
+window.addEventListener('pageshow',showTeacherFields)
 </script>
 </body></html>

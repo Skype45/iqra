@@ -2,6 +2,11 @@
 
 Speech-service changes are listed in [speech/CHANGELOG.md](../speech/CHANGELOG.md).
 
+## Student or teacher at registration (2026-12-30)
+
+- The register form asks whether the new account is for a student or a teacher. Teachers give their name and institution, which files the application at once; an admin still approves it before the teacher page opens.
+- Accounts made with Google start as students and can apply in My class.
+
 ## Classes, teachers and admin (2026-12-30)
 
 - Accounts now have a role: learner, teacher or admin. Existing accounts are learners.

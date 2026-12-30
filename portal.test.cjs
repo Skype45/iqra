@@ -53,6 +53,19 @@ async function main(){
  assert.equal(await admin.status('/teacher/data'),403,'admin is not a teacher')
  assert.equal(await teacher.status('/admin/data'),403)
 
+ // Choosing Teacher at registration files an application and nothing more
+ const applicant=new Member()
+ people.push(applicant)
+ applicant.csrf=(await applicant.ok('/account')).csrf
+ const form={email:applicant.email,password:applicant.password,role:'teacher'}
+ assert.equal(await applicant.status('/account/register',{...form,role:'admin'}),422,'admin cannot be chosen')
+ assert.equal(await applicant.status('/account/register',form),422,'teacher details needed')
+ const made=await applicant.ok('/account/register',{...form,full_name:'Ustaz Baru',institution:'Sekolah Ujian'})
+ applicant.csrf=made.csrf;applicant.id=made.id
+ assert.equal(made.role,'learner')
+ assert.equal(await applicant.status('/teacher/data'),403)
+ assert.equal((await applicant.ok('/class/data')).application,'pending')
+
  // Class and consent
  const {id}=await teacher.ok('/teacher/classes',{title:'Kelas Ujian',name:'Ustazah Ujian'})
  const {code}=(await teacher.ok('/teacher/data')).classes[0]
