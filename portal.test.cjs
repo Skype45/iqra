@@ -59,7 +59,8 @@ async function main(){
  applicant.csrf=(await applicant.ok('/account')).csrf
  const form={email:applicant.email,password:applicant.password,role:'teacher'}
  assert.equal(await applicant.status('/account/register',{...form,role:'admin'}),422,'admin cannot be chosen')
- assert.equal(await applicant.status('/account/register',form),422,'teacher details needed')
+ assert.equal(await applicant.status('/account/register',{...form,full_name:'Ustaz Baru',institution:'Sekolah Ujian',password:'12345'}),422,'five characters are too few')
+ form.password=applicant.password=applicant.password.slice(0,6)
  const made=await applicant.ok('/account/register',{...form,full_name:'Ustaz Baru',institution:'Sekolah Ujian'})
  applicant.csrf=made.csrf;applicant.id=made.id
  assert.equal(made.role,'learner')

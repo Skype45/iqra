@@ -44,11 +44,11 @@
      <input type="email" name="email" required maxlength="254" autocomplete="email" placeholder="you@example.com" value="{{ old('email') }}">
     </label>
     <label>Password
-     <input type="password" name="password" required minlength="12" maxlength="128" autocomplete="{{ $register ? 'new-password' : 'current-password' }}" placeholder="At least 12 characters">
+     <input type="password" name="password" required minlength="6" maxlength="128" autocomplete="{{ $register ? 'new-password' : 'current-password' }}" placeholder="At least 6 characters">
     </label>
     @if($register)
     <label>Confirm password
-     <input type="password" name="password_confirmation" required minlength="12" maxlength="128" autocomplete="new-password">
+     <input type="password" name="password_confirmation" required minlength="6" maxlength="128" autocomplete="new-password">
     </label>
     @endif
     <label class="showPassword"><input type="checkbox" id="showPass"> Show password</label>

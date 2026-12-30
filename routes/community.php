@@ -51,7 +51,7 @@ Route::post('/account/{action}',function(Request $r,$action){
  if($action==='logout'){
    session()->invalidate();session()->regenerateToken();return accountState();
  }
- $rules=['email'=>'required|email|max:254','password'=>'required|string|min:12|max:128'];
+ $rules=['email'=>'required|email|max:254','password'=>'required|string|min:6|max:128'];
  if($action==='register' && (!$r->expectsJson()||$r->has('password_confirmation'))) $rules['password'].='|confirmed';
  // Choosing Teacher only files an application: an admin still grants the role.
  $teacher=$action==='register' && $r->role==='teacher';

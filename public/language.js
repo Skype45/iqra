@@ -249,7 +249,7 @@ Sign in to continue your Quran journey.|Log masuk untuk meneruskan pembelajaran 
 Email address|Alamat e-mel
 Password|Kata laluan
 Confirm password|Sahkan kata laluan
-At least 12 characters|Sekurang-kurangnya 12 aksara
+At least 6 characters|Sekurang-kurangnya 6 aksara
 Show password|Tunjukkan kata laluan
 Connect to the internet and sign in to use IQRA.|Sambung ke internet dan log masuk untuk menggunakan IQRA.
 or|atau
@@ -628,7 +628,7 @@ Google sign-in failed. Try again.|Log masuk Google gagal. Cuba lagi.
 Check your login details.|Semak maklumat log masuk anda.
 Unable to register. Try signing in.|Pendaftaran gagal. Cuba log masuk.
 The password field confirmation does not match.|Pengesahan kata laluan tidak sepadan.
-The password field must be at least 12 characters.|Kata laluan mesti mengandungi sekurang-kurangnya 12 aksara.
+The password field must be at least 6 characters.|Kata laluan mesti mengandungi sekurang-kurangnya 6 aksara.
 The email field must be a valid email address.|Masukkan alamat e-mel yang sah.
 Speech recognition unavailable. Upload audio or type your Arabic recitation below.|Pengecaman suara tidak tersedia. Muat naik audio atau taip bacaan Arab anda di bawah.
 No speech detected. Check your microphone input and mute switch, then press Start recitation again.|Suara tidak dikesan. Semak mikrofon dan suis senyap, kemudian tekan Mula membaca lagi.

@@ -2,6 +2,10 @@
 
 Speech-service changes are listed in [speech/CHANGELOG.md](../speech/CHANGELOG.md).
 
+## Shorter passwords (2026-12-30)
+
+- Passwords now need at least 6 characters instead of 12, letters or numbers. Existing passwords still work.
+
 ## Student or teacher at registration (2026-12-30)
 
 - The register form asks whether the new account is for a student or a teacher. Teachers give their name and institution, which files the application at once; an admin still approves it before the teacher page opens.
