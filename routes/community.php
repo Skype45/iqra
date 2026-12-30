@@ -55,7 +55,7 @@ Route::post('/account/{action}',function(Request $r,$action){
  if($action==='register' && (!$r->expectsJson()||$r->has('password_confirmation'))) $rules['password'].='|confirmed';
  // Choosing Teacher only files an application: an admin still grants the role.
  $teacher=$action==='register' && $r->role==='teacher';
- if($action==='register')$rules['role']='nullable|in:learner,teacher';
+ if($action==='register')$rules['role']='nullable|in:learner,general,teacher';
  if($teacher)$rules+=['full_name'=>'required|string|max:100','institution'=>'required|string|max:150'];
  $r->validate($rules);
  $email=strtolower(trim($r->email));
@@ -64,6 +64,7 @@ Route::post('/account/{action}',function(Request $r,$action){
    $id=$members->insertOrIgnore(['email'=>$email,'password'=>password_hash($r->password,PASSWORD_ARGON2ID)]);
    if(!$id)throw \Illuminate\Validation\ValidationException::withMessages(['email'=>'Unable to register. Try signing in.']);
    $id=$members->where('email',$email)->value('id');
+   if($r->role==='general')$members->where('id',$id)->update(['role'=>'general']);
    if($teacher)iqraTable('teacher_applications')->insert(['user_id'=>$id,'full_name'=>trim($r->full_name),'institution'=>trim($r->institution),
      'status'=>'pending','applied_at'=>App\Classroom::now()]);
    if($teacher)App\Classroom::notifyAdmins(trim($r->full_name));

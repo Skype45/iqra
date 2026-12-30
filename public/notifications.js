@@ -7,7 +7,7 @@ const texts={
  comment:'New comment from your teacher',removed:'You were removed from a class',class_archived:'Class archived',class_restored:'Class restored',
  joined:'A learner joined your class',left:'A learner left your class',submitted:'New work to review',
  application:'New teacher application',approved:'Your teacher application was approved',rejected:'Your teacher application was not approved',
- role_learner:'Your account is now a student account',role_teacher:'Your account is now a teacher account',role_admin:'Your account is now an admin account'
+ role_general:'Your account is now a general account',role_learner:'Your account is now a student account',role_teacher:'Your account is now a teacher account',role_admin:'Your account is now an admin account'
 }
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const bell='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4M12 3v2"/></svg>'

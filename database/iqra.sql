@@ -2,7 +2,7 @@ CREATE TABLE IF NOT EXISTS users (
  id BIGINT PRIMARY KEY AUTO_INCREMENT, email VARCHAR(254) UNIQUE,
  password VARCHAR(255), google_id VARCHAR(128) UNIQUE,
  revision INT DEFAULT 0, snapshot MEDIUMTEXT, backup MEDIUMTEXT,
- role ENUM('learner','teacher','admin') NOT NULL DEFAULT 'learner', full_name VARCHAR(100)
+ role ENUM('learner','teacher','admin','general') NOT NULL DEFAULT 'learner', full_name VARCHAR(100)
 );
 CREATE TABLE IF NOT EXISTS surahs (
  id SMALLINT PRIMARY KEY, arabic_name VARCHAR(100) NOT NULL, name VARCHAR(100) NOT NULL,

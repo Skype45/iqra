@@ -34,12 +34,21 @@ Route::prefix('class')->middleware('throttle:120,1,class')->group(function () {
             'application'=>iqraTable('teacher_applications')->where('user_id', $id)->value('status'),
         ]);
     });
+    // A general user learns alone. Joining a class starts with switching to a student account, and back only without classes.
+    Route::post('/account', function (Request $r) {
+        $id = memberId();
+        $r->validate(['role'=>'required|in:learner,general']);
+        abort_if($r->role === 'general' && iqraTable('class_members')->where('user_id', $id)->exists(), 422, 'Leave your classes first.');
+        iqraTable('users')->where('id', $id)->whereIn('role', ['learner', 'general'])->update(['role'=>$r->role]);
+        return portalJson(['ok'=>true]);
+    });
     Route::post('/join', function (Request $r) {
         $id = memberId();
         $r->validate(['code'=>'required|string|max:12', 'name'=>'required|string|max:100', 'consent'=>'accepted']);
         $class = iqraTable('classes')->where('code', strtoupper(preg_replace('/\s+/', '', $r->code)))->where('archived', false)->first();
         abort_unless($class, 422, 'Class code not found.');
         abort_if((int) $class->teacher_id === $id, 422, 'You teach this class.');
+        abort_if(iqraTable('users')->where('id', $id)->value('role') === 'general', 422, 'Switch to a student account first.');
         $joined = iqraTable('class_members')->insertOrIgnore(['class_id'=>$class->id, 'user_id'=>$id,
             'display_name'=>trim($r->name), 'consented_at'=>Classroom::now()]);
         if ($joined) Classroom::notify([$class->teacher_id], 'joined', trim($r->name).' · '.$class->title, "/teacher#class/$class->id/learners");
@@ -216,13 +225,13 @@ function adminLog(int $target, string $action): void
 Route::prefix('admin')->middleware([RequireRole::class.':admin', 'throttle:120,1,admin'])->group(function () {
     Route::get('/', fn() => portalPage('admin'));
     Route::get('/data', function (Request $r) {
-        $r->validate(['q'=>'nullable|string|max:100', 'role'=>'nullable|in:learner,teacher,admin']);
-        $users = iqraTable('users')->orderByRaw("FIELD(role,'admin','teacher','learner')")->orderByDesc('id');
+        $r->validate(['q'=>'nullable|string|max:100', 'role'=>'nullable|in:learner,general,teacher,admin']);
+        $users = iqraTable('users')->orderByRaw("FIELD(role,'admin','teacher','learner','general')")->orderByDesc('id');
         if ($r->q) $users->where(fn($w) => $w->where('email', 'like', '%'.addcslashes($r->q, '%_\\').'%')->orWhere('full_name', 'like', '%'.addcslashes($r->q, '%_\\').'%'));
         if ($r->role) $users->where('role', $r->role);
         $roles = iqraTable('users')->groupBy('role')->selectRaw('role, COUNT(*) AS n')->pluck('n', 'role');
         return portalJson([
-            'me'=>memberId(), 'counts'=>['learners'=>$roles['learner'] ?? 0, 'teachers'=>$roles['teacher'] ?? 0, 'classes'=>iqraTable('classes')->where('archived', false)->count()],
+            'me'=>memberId(), 'counts'=>['learners'=>$roles['learner'] ?? 0, 'general'=>$roles['general'] ?? 0, 'teachers'=>$roles['teacher'] ?? 0, 'classes'=>iqraTable('classes')->where('archived', false)->count()],
             'applications'=>iqraTable('teacher_applications')->where('status', 'pending')->join('users', 'users.id', '=', 'user_id')
                 ->orderBy('applied_at')->get(['user_id', 'email', 'teacher_applications.full_name', 'institution', 'note', 'applied_at']),
             'users'=>$users->limit(50)->get(['id', 'email', 'full_name', 'role']),
@@ -239,24 +248,26 @@ Route::prefix('admin')->middleware([RequireRole::class.':admin', 'throttle:120,1
             $application = iqraTable('teacher_applications')->where(['user_id'=>$user, 'status'=>'pending'])->lockForUpdate()->first();
             abort_unless($application, 404, 'Application not found.');
             iqraTable('teacher_applications')->where('user_id', $user)->update(['status'=>$r->decision, 'decided_at'=>Classroom::now()]);
-            // Only a learner is promoted: an application must never lower an admin.
-            if ($r->decision === 'approved') iqraTable('users')->where(['id'=>$user, 'role'=>'learner'])->update(['role'=>'teacher', 'full_name'=>$application->full_name]);
+            // Only a student or general user is promoted: an application must never lower an admin.
+            if ($r->decision === 'approved') iqraTable('users')->where('id', $user)->whereIn('role', ['learner', 'general'])->update(['role'=>'teacher', 'full_name'=>$application->full_name]);
             adminLog($user, 'Teacher application '.$r->decision);
         });
         Classroom::notify([$user], $r->decision, '', $r->decision === 'approved' ? '/teacher' : '/class');
         return portalJson(['ok'=>true]);
     });
     Route::post('/users/{user}/role', function (Request $r, int $user) {
-        $r->validate(['role'=>'required|in:learner,teacher,admin']);
+        $r->validate(['role'=>'required|in:learner,general,teacher,admin']);
         // Nobody changes their own role, so at least one admin always remains.
         abort_if($user === memberId(), 422, 'You cannot change your own role.');
         abort_unless(iqraTable('users')->where('id', $user)->exists(), 404, 'Account not found.');
+        // A general user is never followed by a teacher.
+        abort_if($r->role === 'general' && iqraTable('class_members')->where('user_id', $user)->exists(), 422, 'This learner is still in a class.');
         iqraTable('users')->getConnection()->transaction(function () use ($r, $user) {
             iqraTable('users')->where('id', $user)->update(['role'=>$r->role]);
             iqraTable('teacher_applications')->where('user_id', $user)->delete();
             adminLog($user, 'Role changed to '.$r->role);
         });
-        Classroom::notify([$user], 'role_'.$r->role, '', ['learner'=>'/', 'teacher'=>'/teacher', 'admin'=>'/admin'][$r->role]);
+        Classroom::notify([$user], 'role_'.$r->role, '', ['learner'=>'/', 'general'=>'/', 'teacher'=>'/teacher', 'admin'=>'/admin'][$r->role]);
         return portalJson(['ok'=>true]);
     });
     Route::post('/classes/{class}/archive', function (Request $r, int $class) {

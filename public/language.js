@@ -746,7 +746,6 @@ Recordings you send are kept for up to 90 days. You can delete them or leave the
 Are you a teacher?|Adakah anda seorang guru?
 Your teacher application is waiting for an admin.|Permohonan guru anda sedang menunggu pentadbir.
 Your teacher page opens after approval. You can use IQRA as a student while you wait.|Halaman guru dibuka selepas permohonan diluluskan. Sementara menunggu, anda boleh menggunakan IQRA sebagai pelajar.
-I am a|Saya seorang
 Student|Pelajar
 An admin checks each teacher account. You can use IQRA as a student while you wait.|Pentadbir menyemak setiap akaun guru. Sementara menunggu, anda boleh menggunakan IQRA sebagai pelajar.
 Your last application was not approved. You can apply again.|Permohonan terakhir anda tidak diluluskan. Anda boleh memohon semula.
@@ -943,6 +942,29 @@ Your teacher application was not approved|Permohonan guru anda tidak diluluskan
 Your account is now a student account|Akaun anda kini akaun pelajar
 Your account is now a teacher account|Akaun anda kini akaun guru
 Your account is now an admin account|Akaun anda kini akaun pentadbir
+How will you use IQRA?|Bagaimana anda akan menggunakan IQRA?
+Learn with a teacher in a class.|Belajar bersama guru dalam kelas.
+General user|Pengguna umum
+General users|Pengguna umum
+Learn on my own, without a teacher.|Belajar sendiri, tanpa guru.
+Teach a class and review learners.|Mengajar kelas dan menyemak pelajar.
+Learn with a teacher|Belajar dengan guru
+You are learning on your own|Anda sedang belajar sendiri
+No teacher can see your progress. All lessons, Hafazan, Check and quizzes work as usual.|Tiada guru boleh melihat kemajuan anda. Semua pelajaran, Hafazan, Semak dan kuiz berfungsi seperti biasa.
+Want to learn with a teacher?|Mahu belajar dengan guru?
+Switch to a student account to join a class. Your progress is kept, and nothing is shared until you join a class and agree.|Tukar kepada akaun pelajar untuk menyertai kelas. Kemajuan anda kekal, dan tiada apa-apa dikongsi sehingga anda menyertai kelas dan bersetuju.
+Switch to a student account|Tukar kepada akaun pelajar
+Back to learning|Kembali belajar
+Prefer to learn on your own?|Lebih suka belajar sendiri?
+A general account has every lesson but no classes or teacher.|Akaun umum mempunyai semua pelajaran, tetapi tiada kelas atau guru.
+Switch to a general account|Tukar kepada akaun umum
+Account type changed.|Jenis akaun ditukar.
+Learns alone. No classes, and no teacher sees their progress.|Belajar sendiri. Tiada kelas, dan tiada guru melihat kemajuannya.
+Role changed to general|Peranan ditukar kepada pengguna umum
+Your account is now a general account|Akaun anda kini akaun umum
+Leave your classes first.|Keluar daripada semua kelas dahulu.
+Switch to a student account first.|Tukar kepada akaun pelajar dahulu.
+This learner is still in a class.|Pelajar ini masih berada dalam kelas.
 `.trim().split('\n').map(line=>line.split('|')))
 
 const original=new WeakMap()

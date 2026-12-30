@@ -32,6 +32,9 @@ const player=s=>s.has_recording?`<div data-player>${button('Play recording','pla
 // ---- Learner ----
 function classPage(){
  const {classes,assignments,submissions,feedback,application,role,name}=data
+ if(role==='general')return `<article><h3>You are learning on your own</h3><p>No teacher can see your progress. All lessons, Hafazan, Check and quizzes work as usual.</p>
+ <h4>Want to learn with a teacher?</h4><p>Switch to a student account to join a class. Your progress is kept, and nothing is shared until you join a class and agree.</p>
+ <div class="acts">${button('Switch to a student account','switchAccount',{to:'learner'})}<a href="/">Back to learning</a></div></article>`
  return classes.map(c=>`<article><div class="head"><h3>${own(c.title)}</h3>${c.archived?'<span class="tag">Archived</span>':''}</div>
  <p class="muted"><span>Teacher</span>: ${own(c.teacher)}</p>
  <h4>Assignments</h4>${assignments.filter(a=>a.class_id===c.id).map(a=>{
@@ -52,6 +55,7 @@ function classPage(){
  <label class="tick"><input type="checkbox" name="consent" required><span>I agree that this teacher can see my name and my learning progress in IQRA, including past results. Recordings are shared only when I send them.</span></label>
  <p class="muted">Recordings you send are kept for up to 90 days. You can delete them or leave the class at any time.</p>
  <div><button>Join class</button></div></form></article>
+ ${role==='learner'&&!classes.length?`<article><h3>Prefer to learn on your own?</h3><p>A general account has every lesson but no classes or teacher.</p>${button('Switch to a general account','switchAccount',{to:'general'},'plain')}</article>`:''}
  ${role==='learner'&&application!=='pending'?`<article><h3>Are you a teacher?</h3>
  ${application==='rejected'?'<p>Your last application was not approved. You can apply again.</p>':'<p>Apply for a teacher account. An admin checks each application.</p>'}
  <details><summary>Apply</summary><form data-send="apply"><div class="pair">${field('Full name',`<input name="full_name" required maxlength="100" value="${esc(name)}">`)}
@@ -198,12 +202,12 @@ function learnerPage(){
 }
 
 // ---- Admin ----
-const roleNames={learner:'Student',teacher:'Teacher',admin:'Admin'}
+const roleNames={learner:'Student',general:'General user',teacher:'Teacher',admin:'Admin'}
 function adminPage(){
  const {counts,applications}=data
  const parts={applications:applicationsPart,accounts:accountsPart,classes:adminClassesPart,activity:activityPart}
  const part=parts[route().name]?route().name:applications.length?'applications':'accounts'
- return `<div class="facts">${[[counts.learners,'Students'],[counts.teachers,'Teachers'],[counts.classes,'Active classes']].map(([n,t])=>`<div><b>${n}</b><span>${t}</span></div>`).join('')}</div>
+ return `<div class="facts">${[[counts.learners,'Students'],[counts.general,'General users'],[counts.teachers,'Teachers'],[counts.classes,'Active classes']].map(([n,t])=>`<div><b>${n}</b><span>${t}</span></div>`).join('')}</div>
  ${sections('Admin sections',[['applications','Teacher applications',applications.length],['accounts','Accounts'],['classes','Classes'],['activity','Activity']],part)}${parts[part]()}`
 }
 function applicationsPart(){
@@ -216,7 +220,7 @@ function accountsPart(){
  const {users,me}=data
  return `<article><form data-send="search"><div class="pair">${field('Search by email or name',`<input name="q" type="search" maxlength="100" value="${esc(filter.q)}">`)}
  ${field('Show',`<select name="role"><option value="">All roles</option>${Object.entries(roleNames).map(([k,t])=>`<option value="${k}" ${k===filter.role?'selected':''}>${t}</option>`).join('')}</select>`)}</div><div><button>Search</button></div></form>
- <details><summary>What can each role do?</summary><dl><dt>Student</dt><dd>Learns, joins classes and sends work.</dd><dt>Teacher</dt><dd>Creates classes, gives assignments and reviews work, for their own classes only.</dd><dt>Admin</dt><dd>Approves teachers, changes roles and archives classes. Cannot open recordings or learning records.</dd></dl></details></article>
+ <details><summary>What can each role do?</summary><dl><dt>Student</dt><dd>Learns, joins classes and sends work.</dd><dt>General user</dt><dd>Learns alone. No classes, and no teacher sees their progress.</dd><dt>Teacher</dt><dd>Creates classes, gives assignments and reviews work, for their own classes only.</dd><dt>Admin</dt><dd>Approves teachers, changes roles and archives classes. Cannot open recordings or learning records.</dd></dl></details></article>
  <article>${users.length?`<div class="scroll"><table><thead><tr><th>Account</th><th>Role</th></tr></thead><tbody>${users.map(u=>`<tr><td>${u.full_name?`<strong>${own(u.full_name)}</strong><br>`:''}${own(u.email)}</td>
  <td>${u.id===me?`<span>${roleNames[u.role]}</span> <span class="tag">You</span>`:`<select aria-label="Role" data-role="${u.id}" data-now="${u.role}">${Object.entries(roleNames).map(([k,t])=>`<option value="${k}" ${k===u.role?'selected':''}>${t}</option>`).join('')}</select>`}</td></tr>`).join('')}</tbody></table></div>`:empty('No accounts found.')}
  ${users.length===50?empty('Up to 50 accounts are listed. Search to find others.'):''}</article>`
@@ -267,6 +271,7 @@ const actions={
  record:d=>record(d.id),
  stop:()=>stopRecorder(false),
  sendRecording:async d=>change('/class/submit',{assignment:+d.id,pcm:await encodeClip(document.querySelector(`[data-recorder="${d.id}"]`).clip,120)},'Sent to your teacher.'),
+ switchAccount:d=>change('/class/account',{role:d.to},'Account type changed.'),
  done:d=>change('/class/submit',{assignment:+d.id},'Marked as done.'),
  unrecord:d=>ask('Delete this recording?')&&change(`/class/recordings/${d.id}/delete`,{},'Recording deleted.'),
  leave:d=>ask('Leave this class? Your recordings, submissions and comments for it will be deleted.')&&change('/class/leave',{class:+d.id},'You left the class.'),

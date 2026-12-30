@@ -21,11 +21,11 @@ class Member{
    assert.equal(response.status,200,path+' '+text.slice(0,300))
    return JSON.parse(text)
  }
- async register(){
+ async register(role='learner'){
    this.csrf=(await this.ok('/account')).csrf
-   const state=await this.ok('/account/register',{email:this.email,password:this.password})
+   const state=await this.ok('/account/register',{email:this.email,password:this.password,role})
    this.csrf=state.csrf;this.id=state.id
-   assert.equal(state.role,'learner')
+   assert.equal(state.role,role)
    return this
  }
 }
@@ -35,7 +35,7 @@ async function main(){
  const before=recordings().length
  const guest=new Member()
  for(const area of ['class','teacher','admin'])assert.equal(await guest.status(`/${area}/data`),401,area+' closed to guests')
- for(let i=0;i<5;i++){const person=new Member();people.push(person);await person.register()}
+ for(let i=0;i<5;i++){const person=new Member();people.push(person);await person.register(i===4?'general':'learner')}
  const [admin,teacher,other,learner,outsider]=people
 
  // Roles
@@ -78,6 +78,18 @@ async function main(){
  assert.equal(await teacher.status('/class/join',{code,name:'Saya',consent:true}),422,'own class')
  await learner.ok('/class/join',{code:code.toLowerCase(),name:'Aminah',consent:true})
  assert.equal((await learner.ok('/class/data')).classes[0].teacher,'Ustazah Ujian')
+
+ // General users stay outside classes until they switch
+ assert.equal(await outsider.status('/class/join',{code,name:'Umum',consent:true}),422,'general user cannot join')
+ assert.equal(await learner.status('/class/account',{role:'general'}),422,'leave classes first')
+ assert.equal(await admin.status(`/admin/users/${learner.id}/role`,{role:'general'}),422,'still in a class')
+ assert.equal(await outsider.status('/class/account',{role:'teacher'}),422,'no self-promotion')
+ await outsider.ok('/class/account',{role:'learner'})
+ assert.equal((await outsider.ok('/class/data')).role,'learner')
+ await outsider.ok('/class/account',{role:'general'})
+ assert.equal((await outsider.ok('/account')).role,'general')
+ await admin.ok('/class/account',{role:'learner'})
+ assert.equal((await admin.ok('/account')).role,'admin','staff roles are not touched')
 
  // Assignments
  const add=body=>teacher.status(`/teacher/classes/${id}/assignments`,body)

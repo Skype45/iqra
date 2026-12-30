@@ -135,7 +135,7 @@ function accountPanel(){
  <button onclick="reconcile('server')">Load server copy</button>
  ${member.revision>1?'<button onclick="reconcile(\'restore\')">Restore previous save</button>':''}
  ${!Object.keys(personal).length?'<button onclick="importGuest()">Import guest data</button>':''}
- <a class="authLink" href="/class">My class</a>${member.role==='teacher'?' <a class="authLink" href="/teacher">Teacher</a>':member.role==='admin'?' <a class="authLink" href="/admin">Admin</a>':''}
+ <a class="authLink" href="/class">${member.role==='general'?'Learn with a teacher':'My class'}</a>${member.role==='teacher'?' <a class="authLink" href="/teacher">Teacher</a>':member.role==='admin'?' <a class="authLink" href="/admin">Admin</a>':''}
  <button onclick="signOut()">Sign out</button>`:`
  <p>Save your progress and photo across devices. Guest data stays on this device unless imported.</p>
  <a class="authLink" href="/login">Sign in</a> <a class="authLink" href="/register">Register</a>`}</article>`

@@ -26,9 +26,10 @@
     @csrf
     @if($register)
     <fieldset class="rolePick">
-     <legend>I am a</legend>
-     <label><input type="radio" name="role" value="learner" @checked(old('role')!=='teacher')> <span>Student</span></label>
-     <label><input type="radio" name="role" value="teacher" @checked(old('role')==='teacher')> <span>Teacher</span></label>
+     <legend>How will you use IQRA?</legend>
+     @foreach (['learner'=>['Student','Learn with a teacher in a class.'],'general'=>['General user','Learn on my own, without a teacher.'],'teacher'=>['Teacher','Teach a class and review learners.']] as $role=>[$label,$about])
+     <label><input type="radio" name="role" value="{{ $role }}" @checked(old('role','learner')===$role)> <span><b>{{ $label }}</b><br><span>{{ $about }}</span></span></label>
+     @endforeach
     </fieldset>
     <div id="teacherFields" @if(old('role')!=='teacher') hidden @endif>
      <p>An admin checks each teacher account. You can use IQRA as a student while you wait.</p>

@@ -2,6 +2,13 @@
 
 Speech-service changes are listed in [speech/CHANGELOG.md](../speech/CHANGELOG.md).
 
+## General users (2026-12-30)
+
+- New account type for people who learn on their own: every lesson, no classes, and no teacher sees their progress. It is a choice on the register form.
+- General users can switch to a student account to join a class, and back once they have left their classes. Progress is kept.
+- Admins can filter by and assign the role, but not while the person is in a class.
+- Existing installations: back up, then run `php database/upgrade.php`. Existing accounts keep their role.
+
 ## Notifications (2026-12-30)
 
 - A bell in the learning app and on the class, teacher and admin pages shows unread notifications. Choosing one opens the right page.
