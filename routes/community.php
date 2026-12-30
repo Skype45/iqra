@@ -66,6 +66,7 @@ Route::post('/account/{action}',function(Request $r,$action){
    $id=$members->where('email',$email)->value('id');
    if($teacher)iqraTable('teacher_applications')->insert(['user_id'=>$id,'full_name'=>trim($r->full_name),'institution'=>trim($r->institution),
      'status'=>'pending','applied_at'=>App\Classroom::now()]);
+   if($teacher)App\Classroom::notifyAdmins(trim($r->full_name));
  }else{
    $row=$members->where('email',$email)->first();
    if(!$row?->password || !password_verify($r->password,$row->password))throw \Illuminate\Validation\ValidationException::withMessages(['email'=>'Check your login details.']);

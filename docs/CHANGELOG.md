@@ -2,6 +2,13 @@
 
 Speech-service changes are listed in [speech/CHANGELOG.md](../speech/CHANGELOG.md).
 
+## Notifications (2026-12-30)
+
+- A bell in the learning app and on the class, teacher and admin pages shows unread notifications. Choosing one opens the right page.
+- Learners: new assignments, reviews, comments, removal from a class. Teachers: learners joining or leaving, new work, application results, classes archived by an admin. Admins: new teacher applications. Everyone: role changes.
+- The bell checks for news every minute while the page is open. Nothing is sent by email or to a closed browser. Notifications are deleted after 90 days with class recordings.
+- Existing installations: back up, then run `php database/upgrade.php`.
+
 ## Clearer teacher and admin pages (2026-12-30)
 
 - Teacher: each class has four sections (To review, Learners, Assignments, Settings), a short checklist for new classes, a copy button for the class code and one-tap review results.

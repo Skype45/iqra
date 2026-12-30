@@ -14,6 +14,24 @@ final class Classroom
         return now('Asia/Kuala_Lumpur')->toDateTimeString();
     }
 
+    /** Tells members about something. An unread notice of the same thing moves up instead of repeating. */
+    public static function notify(iterable $users, string $kind, string $subject = '', ?string $link = null): void
+    {
+        // A failed notice must never undo or block the action itself.
+        rescue(function () use ($users, $kind, $subject, $link) {
+            foreach ($users as $user) {
+                $same = ['user_id'=>$user, 'kind'=>$kind, 'subject'=>mb_substr($subject, 0, 220), 'link'=>$link];
+                iqraTable('notifications')->where($same)->whereNull('read_at')->delete();
+                iqraTable('notifications')->insert($same + ['created_at'=>self::now()]);
+            }
+        });
+    }
+
+    public static function notifyAdmins(string $name): void
+    {
+        self::notify(rescue(fn() => iqraTable('users')->where('role', 'admin')->pluck('id'), []), 'application', $name, '/admin#applications');
+    }
+
     public static function path(string $name): string
     {
         return storage_path('app/class-recordings/'.$name);

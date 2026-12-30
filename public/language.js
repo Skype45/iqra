@@ -925,6 +925,24 @@ Archiving stops new work in a class. Nothing is deleted.|Mengarkibkan kelas meng
 The last 30 changes made by admins.|30 perubahan terakhir yang dibuat oleh pentadbir.
 By|Oleh
 Done|Selesai
+Notifications|Notifikasi
+Notifications, # unread|Notifikasi, # belum dibaca
+Notification|Notifikasi
+Mark all as read|Tandakan semua dibaca
+No notifications yet.|Belum ada notifikasi.
+Your work was reviewed: Correct|Hantaran anda telah disemak: Betul
+Your work was reviewed: Needs practice|Hantaran anda telah disemak: Perlu latihan
+New comment from your teacher|Komen baharu daripada guru anda
+You were removed from a class|Anda telah dikeluarkan daripada kelas
+A learner joined your class|Seorang pelajar menyertai kelas anda
+A learner left your class|Seorang pelajar keluar daripada kelas anda
+New work to review|Hantaran baharu untuk disemak
+New teacher application|Permohonan guru baharu
+Your teacher application was approved|Permohonan guru anda diluluskan
+Your teacher application was not approved|Permohonan guru anda tidak diluluskan
+Your account is now a student account|Akaun anda kini akaun pelajar
+Your account is now a teacher account|Akaun anda kini akaun guru
+Your account is now an admin account|Akaun anda kini akaun pentadbir
 `.trim().split('\n').map(line=>line.split('|')))
 
 const original=new WeakMap()

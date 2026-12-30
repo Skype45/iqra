@@ -30,10 +30,11 @@ Artisan::command('iqra:make-admin {email}',function($email){
  $user->update(['role'=>'admin']);
  $this->info('This account is now an admin. Sign in again to open /admin.');
 });
-// Class recordings are kept for 90 days. Also clears files whose submission no longer exists.
+// Class recordings and notifications are kept for 90 days. Also clears files whose submission no longer exists.
 Artisan::command('iqra:purge-recordings',function(){
  iqraTable('submissions')->where('submitted_at','<',now('Asia/Kuala_Lumpur')->subDays(90)->toDateTimeString())->update(['recording'=>null]);
  $kept=iqraTable('submissions')->whereNotNull('recording')->pluck('recording')->flip();
+ iqraTable('notifications')->where('created_at','<',now('Asia/Kuala_Lumpur')->subDays(90)->toDateTimeString())->delete();
  $removed=0;
  foreach(glob(App\Classroom::path('*')) as $file){
    // An hour's grace: a file is written just before its database row.

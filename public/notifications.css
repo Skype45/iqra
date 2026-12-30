@@ -1,0 +1,16 @@
+/* Notification bell: the learning app, class, teacher and admin pages. */
+[data-bell]{position:relative;display:inline-flex}
+[data-bell] .bell{position:relative;padding:11px;border-radius:50%;background:var(--wash);color:var(--ink);border:1px solid var(--line)}
+.bell b{position:absolute;top:-5px;right:-5px;min-width:21px;padding:0 5px;border-radius:11px;background:#b53b37;color:white;font-size:12px;line-height:21px;text-align:center}
+.bellPanel{position:absolute;z-index:30;top:calc(100% + 8px);right:0;width:350px;max-height:min(480px,75vh);overflow:auto;padding:16px;text-align:left;background:white;color:inherit;border:1px solid var(--line);border-radius:18px;box-shadow:0 14px 44px #00291f33}
+[data-scheme=dark] .bellPanel{background:#2b3135;color:#edf5f3}
+.bellHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.bellHead strong{font-size:17px}
+.bellPanel button{margin:0;background:transparent;color:var(--ink);font-size:14px}
+.bellPanel .bellHead button{padding:6px 8px}
+.bellPanel .note{display:grid;gap:2px;justify-content:stretch;justify-items:start;width:100%;padding:12px;border-radius:12px;text-align:left;color:inherit;font-weight:400;transform:none}
+.bellPanel .note.new{background:var(--wash);font-weight:600}
+.bellPanel .note+.note{margin-top:4px}
+.bellPanel .note span{overflow-wrap:anywhere}
+.bellPanel .note time{font-size:12px;font-weight:400;opacity:.75}
+@media(max-width:800px){.bellPanel{position:fixed;top:12px;left:12px;right:12px;width:auto}[data-bell] .bell{padding:9px}}

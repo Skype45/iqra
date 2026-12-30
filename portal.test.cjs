@@ -152,6 +152,23 @@ async function main(){
  assert.equal(await teacher.status(`/teacher/classes/${id}/learners/${learner.id}`),404,'access ends on leaving')
  assert.equal((await teacher.ok('/teacher/classes/'+id)).submissions.length,0)
 
+ // Notifications: the right people, their own only, repeats collapsed
+ const kinds=async person=>(await person.ok('/notifications')).items.map(n=>n.kind)
+ const learnerKinds=await kinds(learner)
+ for(const kind of ['assignment','review_improve','comment'])assert.equal(learnerKinds.filter(k=>k===kind).length,1,'learner '+kind)
+ const inbox=await teacher.ok('/notifications')
+ for(const kind of ['approved','joined','submitted','class_archived','left'])assert.equal(inbox.items.filter(n=>n.kind===kind).length,1,'teacher '+kind)
+ assert.equal(inbox.items.find(n=>n.kind==='submitted').link,`/teacher#class/${id}/review`)
+ assert.ok((await admin.ok('/notifications')).items.some(n=>n.kind==='application'&&n.subject==='Ustaz Baru'))
+ assert.deepEqual(await kinds(outsider),[])
+ assert.equal(await guest.status('/notifications'),401)
+ await outsider.ok('/notifications/read',{id:inbox.items[0].id})
+ assert.equal((await teacher.ok('/notifications')).unread,inbox.unread,'only the owner marks as read')
+ await teacher.ok('/notifications/read',{id:inbox.items[0].id})
+ assert.equal((await teacher.ok('/notifications')).unread,inbox.unread-1)
+ await teacher.ok('/notifications/read',{})
+ assert.equal((await teacher.ok('/notifications')).unread,0)
+
  // A demoted teacher is shut out at once
  await admin.ok(`/admin/users/${teacher.id}/role`,{role:'learner'})
  assert.equal(await teacher.status('/teacher/classes/'+id),403)

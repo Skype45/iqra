@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="/recall.css?v={{ filemtime(public_path('recall.css')) }}">
 <link rel="stylesheet" href="/academy.css?v={{ filemtime(public_path('academy.css')) }}">
 <link rel="stylesheet" href="/companion.css?v={{ filemtime(public_path('companion.css')) }}">
+<link rel="stylesheet" href="/notifications.css?v={{ filemtime(public_path('notifications.css')) }}">
 </head>
 <body>
 <aside>
@@ -25,7 +26,7 @@
 <main>
 <header>
 <div><h2 id="title">Assalamualaikum</h2><div id="date"></div></div>
-<div class="siteTools"><span data-ui-language></span><div id="actions"></div></div>
+<div class="siteTools"><span data-ui-language></span><span data-bell></span><div id="actions"></div></div>
 </header>
 <section id="content">Loading Quran…</section>
 </main>
@@ -55,6 +56,7 @@
 <script src="/recitation-service.js?v={{ filemtime(public_path('recitation-service.js')) }}" defer></script>
 <script src="/microphone-settings.js?v={{ filemtime(public_path('microphone-settings.js')) }}" defer></script>
 <script src="/app-startup.js?v={{ filemtime(public_path('app-startup.js')) }}" defer></script>
+<script src="/notifications.js?v={{ filemtime(public_path('notifications.js')) }}" defer></script>
 <div id="scrollLine" aria-hidden="true"></div>
 <button id="toTop" hidden aria-label="Back to top" onclick="window.scrollTo({top:0,behavior:reducedMotion.matches?'instant':'smooth'})">&uarr;</button>
 <script src="/motion.js?v={{ filemtime(public_path('motion.js')) }}" defer></script>
