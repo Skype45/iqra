@@ -25,13 +25,16 @@ function accountState(){
  $state=['csrf'=>csrf_token(),'push'=>!!env('PUSH_CONTACT'),'google'=>googleClient()!==null];
  if(!$id)return $state;
  $row=iqraTable('users')->find($id);
- abort_unless($row,401);
+ if(!$row){ // The account was deleted: end the session so the login page opens again.
+   session()->invalidate();
+   abort(401);
+ }
  return $state+['id'=>$id,'email'=>$row->email,'revision'=>$row->revision,
  'snapshot'=>$row->snapshot?Crypt::decryptString($row->snapshot):null,'backup'=>!!$row->backup];
 }
 Route::get('/account',fn()=>response()->json(accountState())->header('Cache-Control','no-store'));
 Route::get('/{mode}',function($mode){
- if(session('member'))return redirect('/?account=1');
+ if(session('member'))return redirect('/');
  $errors=['cancelled'=>'Google sign-in cancelled.','existing'=>'Use your existing email and password to sign in.','failed'=>'Google sign-in failed. Try again.'];
  $error=request()->query('login_error');
  return response()->view('auth',[
@@ -59,7 +62,9 @@ Route::post('/account/{action}',function(Request $r,$action){
    $id=$row->id;
  }
  beginAccount($id);
- return $r->expectsJson()?accountState():redirect('/?account=1');
+ if($r->expectsJson())return accountState();
+ // New accounts start on Profile, where earlier guest progress can be imported.
+ return $action==='register'?redirect('/?account=1'):redirect()->intended('/');
 })->whereIn('action',['register','login','logout'])->middleware('throttle:8,1,account');
 
 require __DIR__.'/google.php';
@@ -83,7 +88,7 @@ Route::post('/sync',function(Request $r){
      'revision'=>$row->revision+1,'snapshot'=>$restore?$row->backup:Crypt::encryptString($raw),'backup'=>$row->snapshot]);
    return ['revision'=>$row->revision+1];
  },3);
-})->middleware('throttle:90,1,sync');
+})->middleware([App\RequireMember::class,'throttle:90,1,sync']);
 
 function contribution($member,$kind){
  $read=iqraTable('daily_activity')->where('user_id',$member)->where('activity','read')->whereIn('surah_id',App\StudyCatalog::ids());
@@ -126,11 +131,11 @@ Route::post('/circles',function(Request $r){
    $row->members=$lists->count();
  }
  return $rows;
-})->middleware('throttle:45,1,circle');
+})->middleware([App\RequireMember::class,'throttle:45,1,circle']);
 Route::post('/reminders',function(Request $r){
  $r->validate(['endpoint'=>'required|url:https|max:2048','zone'=>'required|timezone','clock'=>'nullable|date_format:H:i']);
  $key=['id'=>hash('sha256',$r->endpoint)];
  if(!$r->clock)iqraTable('reminders')->where($key)->delete();
  else iqraTable('reminders')->updateOrInsert($key,['endpoint'=>$r->endpoint,'zone'=>$r->zone,'clock'=>$r->clock]);
  return ['ok'=>true];
-})->middleware('throttle:12,1,reminder');
+})->middleware([App\RequireMember::class,'throttle:12,1,reminder']);

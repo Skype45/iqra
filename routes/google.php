@@ -39,11 +39,12 @@ Route::get('/google/callback',function(Request $r){
  if(($info['email_verified']??false)!==true||empty($info['sub'])||!filter_var($info['email']??'',FILTER_VALIDATE_EMAIL))return redirect('/login?login_error=failed');
  $email=strtolower($info['email']);
  $id=iqraTable('users')->where('google_id',$info['sub'])->value('id');
- if(!$id){
+ $new=!$id;
+ if($new){
    iqraTable('users')->insertOrIgnore(['email'=>$email,'google_id'=>$info['sub']]);
    $id=iqraTable('users')->where('google_id',$info['sub'])->value('id');
    if(!$id)return redirect('/login?login_error=existing');
  }
  beginAccount($id);
- return redirect('/?account=1');
+ return $new?redirect('/?account=1'):redirect()->intended('/');
 })->middleware('throttle:10,1,google');

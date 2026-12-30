@@ -1,5 +1,6 @@
 // Run against a local Laravel instance, using a disposable Chrome profile.
 const {spawn}=require('node:child_process'),fs=require('node:fs'),path=require('node:path'),os=require('node:os')
+const smokeAccount=require('./smoke-account.cjs')
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'iqra-smoke-'))
 // IQRA_TEST_MIC_FILE: a 16-bit PCM WAV of one Al-Fatihah ayah, fed to Chrome as the microphone.
 // With IQRA_TEST_MIC_SCAN=1 the file may be any practice ayah and is recorded in Scan mode instead.
@@ -16,7 +17,27 @@ function send(method,params={}){
    socket.send(JSON.stringify({id,method,params,sessionId}))
  })
 }
-const timer=setTimeout(()=>{console.error('Timeout',seq);chrome.kill();process.exit(1)},process.env.IQRA_TEST_SPEECH?150000:45000)
+const timer=setTimeout(()=>{console.error('Timeout',seq);chrome.kill();smokeAccount.remove();process.exit(1)},process.env.IQRA_TEST_SPEECH?150000:45000)
+// Malay must survive navigation on each page.
+async function checkLanguage(pages){
+ await send('Runtime.evaluate',{expression:"localStorage.setItem('iqra.language','ms')"})
+ for(const [path,expected] of pages){
+   await send('Page.navigate',{url:'http://127.0.0.1:8123/'+path})
+   let ready=false
+   for(let i=0;i<50&&!ready;i++){
+     await new Promise(r=>setTimeout(r,100))
+     const state=await send('Runtime.evaluate',{expression:`location.pathname==='/${path}' && document.documentElement.lang==='ms' &&
+       document.querySelector('[data-ui-language] select')?.value==='ms' &&
+       document.querySelector('#authSubmit,nav button')?.textContent.trim()==='${expected}'`})
+     ready=state.result?.value
+   }
+   if(!ready){
+     const seen=await send('Runtime.evaluate',{returnByValue:true,expression:`JSON.stringify([location.pathname,document.documentElement.lang,
+       document.querySelector('[data-ui-language] select')?.value,document.querySelector('#authSubmit,nav button')?.textContent.trim()])`})
+     throw Error('Language persistence '+path+' '+seen.result?.value)
+   }
+ }
+}
 async function main(){
  const file=path.join(profile,'DevToolsActivePort')
  while(!fs.existsSync(file)&&chrome.exitCode===null)await new Promise(r=>setTimeout(r,100))
@@ -33,6 +54,24 @@ async function main(){
  console.log('Chrome connected');const {targetId}=await send('Target.createTarget',{url:'about:blank'})
  sessionId=(await send('Target.attachToTarget',{targetId,flatten:true})).sessionId
  await send('Emulation.setDeviceMetricsOverride',{width:360,height:800,deviceScaleFactor:1,mobile:true})
+ // The app needs an account: check the gate, then register a throwaway one.
+ await send('Page.navigate',{url:'http://127.0.0.1:8123/'})
+ let gated=false
+ for(let i=0;i<50&&!gated;i++){
+   await new Promise(r=>setTimeout(r,100))
+   gated=(await send('Runtime.evaluate',{expression:"location.pathname==='/login'&&document.readyState==='complete'&&!!document.querySelector('#authSubmit')"})).result.value
+ }
+ if(!gated)throw Error('Guests must land on the login page')
+ await checkLanguage([['login','Log masuk'],['register','Buka akaun']])
+ const account=await send('Runtime.evaluate',{awaitPromise:true,returnByValue:true,expression:`(async()=>{
+   for(const url of ['/quran-data','/speech/coverage','/sebutan/status']){
+     const status=(await fetch(url)).status
+     if(status!==401)throw Error(url+' open to guests: '+status)
+   }
+   await ${smokeAccount.register}
+   localStorage.setItem('iqra.language','en')
+ })()`})
+ if(account.exceptionDetails)throw Error(account.exceptionDetails.exception.description)
  await send('Page.navigate',{url:'http://127.0.0.1:8123/'})
  console.log('Opened app');for(let i=0;i<50;i++){
    await new Promise(r=>setTimeout(r,200))
@@ -51,23 +90,7 @@ async function main(){
      }
    }
  }
- await send('Runtime.evaluate',{expression:"localStorage.setItem('iqra.language','ms')"})
- for(const [path,expected] of [['login','Log masuk'],['register','Buka akaun'],['','Utama']]){
-   await send('Page.navigate',{url:'http://127.0.0.1:8123/'+path})
-   let ready=false
-   for(let i=0;i<50&&!ready;i++){
-     await new Promise(r=>setTimeout(r,100))
-     const state=await send('Runtime.evaluate',{expression:`location.pathname==='/${path}' && document.documentElement.lang==='ms' &&
-       document.querySelector('[data-ui-language] select')?.value==='ms' &&
-       document.querySelector('#authSubmit,nav button')?.textContent.trim()==='${expected}'`})
-     ready=state.result?.value
-   }
-   if(!ready){
-     const seen=await send('Runtime.evaluate',{returnByValue:true,expression:`JSON.stringify([location.pathname,document.documentElement.lang,
-       document.querySelector('[data-ui-language] select')?.value,document.querySelector('#authSubmit,nav button')?.textContent.trim()])`})
-     throw Error('Language persistence '+path+' '+seen.result?.value)
-   }
- }
+ await checkLanguage([['','Utama']])
  const bilingual=await send('Runtime.evaluate',{awaitPromise:true,returnByValue:true,expression:`(async()=>{
    const assert=(value,message)=>{if(!value)throw Error(message)}
    const tick=()=>new Promise(resolve=>setTimeout(resolve,20))
@@ -285,4 +308,15 @@ async function main(){
    console.log('Speech API connected. Synthetic probe result',probe.result.value)
  }
 }
-main().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{clearTimeout(timer);chrome.kill()})
+// Sign out from the app and confirm it is closed again.
+async function checkSignOut(){
+ // /quran-data is no use here: the service worker answers it from its cache.
+ await send('Runtime.evaluate',{awaitPromise:true,expression:"(async()=>{for(let i=0;i<50&&syncing;i++)await new Promise(r=>setTimeout(r,100));await syncNow();await signOut()})()"}).catch(()=>{})
+ for(let i=0;i<50;i++){
+   await new Promise(r=>setTimeout(r,100))
+   const seen=await send('Runtime.evaluate',{awaitPromise:true,returnByValue:true,expression:"location.pathname==='/login'&&fetch('/sebutan/status').then(r=>r.status)"}).catch(()=>null)
+   if(seen?.result?.value===401)return console.log('Signed out to the login page')
+ }
+ throw Error('Sign out did not return to the login page')
+}
+main().then(checkSignOut).catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{clearTimeout(timer);chrome.kill();smokeAccount.remove()})

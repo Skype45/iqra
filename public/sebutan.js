@@ -75,6 +75,7 @@ function show(){
 async function checkService(){
  try{
    const response=await fetch('/sebutan/status',{cache:'no-store',headers:{Accept:'application/json'}})
+   if(response.status===401)return location.replace('/login')
    if(!response.ok)throw 0
    service=await response.json()
  }catch{service={ready:false,demo:false,reason:navigator.onLine?'offline':'internet'}}

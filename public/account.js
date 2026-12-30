@@ -26,6 +26,7 @@ async function api(url,data){
  const result=await response.json()
  if(!response.ok){
    if(response.status===409)conflict=true
+   if(response.status===401)location.replace('/login')
    throw Error(response.status===429?'Too many attempts. Try again in a minute.':response.status===422?result.message:response.status===409?'Sync conflict. Open Profile to resolve.':response.status===419?'Refresh your session.':'Request failed. Please try again.')
  }
  if(result.csrf)document.querySelector('meta[name=csrf-token]').content=result.csrf
@@ -75,15 +76,18 @@ window.addEventListener('storage',event=>{
  if(event.key==='iqra-active' && event.newValue!==(member?String(member.id):null)) location.reload()
 })
 
+// Resolves to whether a member is signed in, or was on this device when offline.
 async function initAccount(){
  try{
    const state=await api('/account')
    pushReady=state.push
    useAccount(state)
+   if(!member)location.replace('/login')
  }catch{
    const cached=JSON.parse(localStorage.getItem(stateKey(localStorage.getItem('iqra-active')))||'null')
    if(cached){member=cached;personal=cached.personal}
  }
+ return !!member
 }
 async function signOut(){
  try{
@@ -95,8 +99,7 @@ async function signOut(){
    clearTimeout(syncTimer)
    localStorage.removeItem(stateKey(member.id))
    useAccount(state)
-   go('Profile')
-   notify('Signed out')
+   location.replace('/login')
  }catch(e){notify(e.message)}
 }
 async function reconcile(action){

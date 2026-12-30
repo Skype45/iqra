@@ -9,7 +9,11 @@ function loadPracticeData(data){
  })
  ;[Q,M,E]=indexed
 }
-Promise.all([fetch('/quran-data').then(r=>r.json()),initAccount()]).then(([d])=>{
+Promise.all([fetch('/quran-data').then(r=>r.json()),initAccount()]).then(([d,signedIn])=>{
+ if(!signedIn){
+   $('content').textContent=iqraText('Connect to the internet and sign in to use IQRA.')
+   return
+ }
  loadPracticeData(d)
  document.body.style.setProperty('--accent',get('theme','#176b59'))
  go(location.search.includes('account=1')?'Profile':practiceLink()||'Home')

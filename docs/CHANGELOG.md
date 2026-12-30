@@ -2,6 +2,14 @@
 
 Speech-service changes are listed in [speech/CHANGELOG.md](../speech/CHANGELOG.md).
 
+## Sign-in required (2026-12-30)
+
+IQRA now opens on the sign-in page. The app, Quran data, speech routes and `/sebutan` all need an account; guest use is gone.
+
+- After sign-in the learner goes to the page they asked for, or Home. New accounts start on Profile, where guest progress already in the browser can be imported.
+- Signing out returns to the sign-in page. Offline use works only while an account is signed in on the device.
+- Tests: the browser smoke tests check the gate and use a throwaway account.
+
 ## Ghunnah and qalqalah measurements, research only (2026-12-26)
 
 No change to the app. Ghunnah and qalqalah stay **unsupported** in the recitation check until teacher-labelled validation.

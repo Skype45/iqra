@@ -11,7 +11,6 @@
 <body class="authPage">
 <div class="authFrame">
  <div class="authNav">
-  <a href="/">← Continue as guest</a>
   <span data-ui-language></span><div id="authTheme"></div>
  </div>
  <main class="authCard">

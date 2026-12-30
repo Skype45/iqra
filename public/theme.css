@@ -518,7 +518,7 @@ body.reading::before{opacity:.13}
 .authLink,.googleEntry{display:inline-flex;justify-content:center;padding:11px 16px;text-decoration:none;border-radius:12px;font-weight:600}
 .authPage{display:grid;min-height:100dvh;place-items:center;padding:24px 16px}
 .authFrame{width:min(900px,100%);min-width:0}
-.authNav{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:8px;flex-wrap:wrap}
+.authNav{display:flex;justify-content:flex-end;align-items:center;margin-bottom:18px;gap:8px;flex-wrap:wrap}
 .authNav a,.authSwitch a{color:var(--ink);font-weight:600}
 .authCard{display:grid;grid-template-columns:42% 58%;padding:0;margin:0;background:white;overflow:hidden;border-radius:26px;border:1px solid var(--line);box-shadow:0 18px 60px #00291f1c}
 [data-scheme=dark] .authCard{background:#242d2d}

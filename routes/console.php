@@ -18,4 +18,9 @@ Artisan::command('iqra:reminders {--dry-run}',function(){
    else $this->error('Delivery failed: '.$status);
  }
 });
+// The browser smoke tests register a throwaway account on each run and remove it here.
+Artisan::command('iqra:remove-smoke-account {email}',function($email){
+ if(!preg_match('/^smoke-[0-9a-f-]{36}@iqra\.invalid$/D',$email)){$this->error('Not a smoke test account.');return 1;}
+ $this->info(iqraTable('users')->where('email',$email)->delete().' test account removed');
+});
 Schedule::command('iqra:reminders')->everyMinute()->withoutOverlapping(5);

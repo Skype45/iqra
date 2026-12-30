@@ -1,5 +1,7 @@
 <?php
 use Illuminate\Support\Facades\Route;
+// Everything except sign-in needs an account.
+Route::middleware(App\RequireMember::class)->group(function(){
 Route::get('/',function(){return view('quran-companion');});
 Route::get('/quran-data',function(){
     try {
@@ -10,8 +12,9 @@ Route::get('/quran-data',function(){
     }
 });
 
-require __DIR__.'/community.php';
-
 require __DIR__.'/speech.php';
 
 require __DIR__.'/sebutan.php';
+});
+
+require __DIR__.'/community.php';

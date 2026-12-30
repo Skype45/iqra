@@ -252,7 +252,7 @@ Password|Kata laluan
 Confirm password|Sahkan kata laluan
 At least 12 characters|Sekurang-kurangnya 12 aksara
 Show password|Tunjukkan kata laluan
-← Continue as guest|← Teruskan sebagai tetamu
+Connect to the internet and sign in to use IQRA.|Sambung ke internet dan log masuk untuk menggunakan IQRA.
 or|atau
 Continue with Google|Teruskan dengan Google
 Already have an account?|Sudah ada akaun?
