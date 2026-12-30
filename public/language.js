@@ -876,6 +876,55 @@ This class is archived.|Kelas ini telah diarkibkan.
 Record between 1 second and 2 minutes.|Rakam antara 1 saat hingga 2 minit.
 Choose a surah and ayah from the list.|Pilih surah dan ayat daripada senarai.
 Choose a letter from the list.|Pilih huruf daripada senarai.
+My classes|Kelas saya
+Review work|Semak hantaran
+Archived classes|Kelas diarkibkan
+Create your first class|Cipta kelas pertama anda
+You will get a code to give your learners.|Anda akan mendapat kod untuk diberikan kepada pelajar.
+Give learners the class code|Beri kod kelas kepada pelajar
+Give the first assignment|Beri tugasan pertama
+Review the work they send|Semak hantaran mereka
+Copy code|Salin kod
+Code copied.|Kod disalin.
+Class sections|Bahagian kelas
+Settings|Tetapan
+Marked as done without a recording.|Ditandakan selesai tanpa rakaman.
+Comment (optional)|Komen (pilihan)
+Listen to the recording, then choose a result. The learner sees it with your comment.|Dengar rakaman, kemudian pilih keputusan. Pelajar akan melihatnya bersama komen anda.
+New work from learners appears here.|Hantaran baharu daripada pelajar dipaparkan di sini.
+Already reviewed (#)|Telah disemak (#)
+Choose a learner to see their progress or write a comment.|Pilih pelajar untuk melihat kemajuan atau menulis komen.
+Not active this week|Tidak aktif minggu ini
+Give learners the class code above.|Beri kod kelas di atas kepada pelajar.
+They sign in to IQRA and open My class.|Mereka log masuk ke IQRA dan membuka Kelas saya.
+They enter the code and agree to share their progress.|Mereka memasukkan kod dan bersetuju untuk berkongsi kemajuan.
+Due date (optional)|Tarikh akhir (pilihan)
+Instructions (optional)|Arahan (pilihan)
+Every learner in this class receives it.|Semua pelajar dalam kelas ini akan menerimanya.
+Submitted|Dihantar
+Learners can send work again.|Pelajar boleh menghantar tugasan semula.
+Use this if the code reached the wrong people. The old code stops working; learners already in the class stay.|Guna jika kod sampai kepada orang yang salah. Kod lama tidak lagi berfungsi; pelajar yang sudah berada dalam kelas kekal.
+Use this when the class has ended. Nothing is deleted, but learners can no longer send work. You can restore it later.|Guna apabila kelas sudah tamat. Tiada apa-apa dipadam, tetapi pelajar tidak lagi boleh menghantar tugasan. Anda boleh memulihkannya kemudian.
+Write a comment|Tulis komen
+Needs attention|Perlu perhatian
+Students|Pelajar
+Admin sections|Bahagian pentadbir
+Check that each person is really a teacher. Approving opens the teacher page for them.|Pastikan setiap pemohon benar-benar seorang guru. Selepas diluluskan, halaman guru dibuka untuk mereka.
+Note|Nota
+New teacher applications appear here.|Permohonan guru yang baharu dipaparkan di sini.
+Show|Papar
+All roles|Semua peranan
+What can each role do?|Apakah fungsi setiap peranan?
+Learns, joins classes and sends work.|Belajar, menyertai kelas dan menghantar tugasan.
+Creates classes, gives assignments and reviews work, for their own classes only.|Mencipta kelas, memberi tugasan dan menyemak hantaran, untuk kelas sendiri sahaja.
+Approves teachers, changes roles and archives classes. Cannot open recordings or learning records.|Meluluskan guru, menukar peranan dan mengarkibkan kelas. Tidak boleh membuka rakaman atau rekod pembelajaran.
+Account|Akaun
+You|Anda
+No accounts found.|Tiada akaun dijumpai.
+Archiving stops new work in a class. Nothing is deleted.|Mengarkibkan kelas menghentikan hantaran baharu. Tiada apa-apa dipadam.
+The last 30 changes made by admins.|30 perubahan terakhir yang dibuat oleh pentadbir.
+By|Oleh
+Done|Selesai
 `.trim().split('\n').map(line=>line.split('|')))
 
 const original=new WeakMap()

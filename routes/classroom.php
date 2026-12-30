@@ -199,9 +199,10 @@ function adminLog(int $target, string $action): void
 Route::prefix('admin')->middleware([RequireRole::class.':admin', 'throttle:120,1,admin'])->group(function () {
     Route::get('/', fn() => portalPage('admin'));
     Route::get('/data', function (Request $r) {
-        $r->validate(['q'=>'nullable|string|max:100']);
+        $r->validate(['q'=>'nullable|string|max:100', 'role'=>'nullable|in:learner,teacher,admin']);
         $users = iqraTable('users')->orderByRaw("FIELD(role,'admin','teacher','learner')")->orderByDesc('id');
         if ($r->q) $users->where(fn($w) => $w->where('email', 'like', '%'.addcslashes($r->q, '%_\\').'%')->orWhere('full_name', 'like', '%'.addcslashes($r->q, '%_\\').'%'));
+        if ($r->role) $users->where('role', $r->role);
         $roles = iqraTable('users')->groupBy('role')->selectRaw('role, COUNT(*) AS n')->pluck('n', 'role');
         return portalJson([
             'me'=>memberId(), 'counts'=>['learners'=>$roles['learner'] ?? 0, 'teachers'=>$roles['teacher'] ?? 0, 'classes'=>iqraTable('classes')->where('archived', false)->count()],

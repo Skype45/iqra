@@ -49,6 +49,8 @@ async function main(){
  assert.ok((await admin.ok('/admin/data')).applications.some(a=>a.user_id===teacher.id))
  for(const person of [teacher,other])await admin.ok('/admin/applications/'+person.id,{decision:'approved'})
  assert.equal(await admin.status('/admin/applications/'+teacher.id,{decision:'rejected'}),404,'decided once')
+ const listed=(await admin.ok('/admin/data?q=smoke-&role=teacher')).users
+ assert.deepEqual(listed.map(u=>u.id).sort(),[teacher.id,other.id].sort(),'search and role filter')
  assert.equal(await admin.status(`/admin/users/${admin.id}/role`,{role:'learner'}),422,'own role')
  assert.equal(await admin.status('/teacher/data'),403,'admin is not a teacher')
  assert.equal(await teacher.status('/admin/data'),403)

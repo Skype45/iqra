@@ -39,3 +39,32 @@
 .facts b{display:block;font-size:23px}
 #notice{min-height:1.5em;margin:6px 0;color:var(--ink);font-weight:600}
 @media(max-width:800px){.portal header span{display:inline}}
+/* Sections and guidance */
+.sections{display:flex;gap:6px;margin:18px 0 10px;padding:6px;overflow-x:auto;background:white;border:1px solid var(--line);border-radius:16px}
+.sections a{display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:11px;white-space:nowrap;text-decoration:none;font-weight:600}
+.sections a:hover{background:var(--wash)}
+.portal .sections [aria-current]{background:var(--accent);color:white}
+.sections b{min-width:23px;padding:1px 7px;border-radius:12px;text-align:center;font-size:13px;background:#ffdf9f;color:#163d36}
+[data-scheme=dark] .sections{background:#2b3135}
+.portal a:focus-visible{outline:3px solid #cf913f;outline-offset:2px;border-radius:11px}
+.backLink{display:inline-block;padding:10px 0;font-weight:600}
+.portal .go{display:inline-flex;padding:11px 16px;border-radius:12px;background:var(--accent);color:white;font-weight:600;text-decoration:none}
+.portal .go.plain{background:white;color:var(--ink)}
+[data-scheme=dark] .portal .go.plain{background:#2b3135}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.cards article{margin:0}
+.portal details>:nth-child(2){margin-top:14px}
+.portal summary{font-weight:600}
+.codeBox{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.steps{margin:14px 0 0;padding-left:22px;display:grid;gap:8px}
+.steps .done>span:first-child{text-decoration:line-through;opacity:.7}
+.portal dl{display:grid;grid-template-columns:minmax(90px,max-content) 1fr;gap:6px 16px;margin:12px 0 0}
+.portal dt{font-weight:600}
+.portal dd{margin:0;overflow-wrap:anywhere}
+.portal progress{width:100%;height:9px;accent-color:var(--accent)}
+.portal td{overflow-wrap:anywhere}
+.portal td select{min-width:120px}
+@media(max-width:560px){.sections{flex-wrap:wrap}.sections a{flex:1 1 44%;justify-content:center;white-space:normal;padding:10px 8px;text-align:center}.portal dl{grid-template-columns:1fr;gap:2px}.portal dd{margin-bottom:8px}}
+.portal .wide{min-width:600px}
+.tag{white-space:nowrap}
+@media(max-width:560px){.portalTools{gap:8px;font-size:14px}.portal .portalTools :is(select,button){padding:8px 9px;font-size:14px}}

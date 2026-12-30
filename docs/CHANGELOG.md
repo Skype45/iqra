@@ -2,6 +2,12 @@
 
 Speech-service changes are listed in [speech/CHANGELOG.md](../speech/CHANGELOG.md).
 
+## Clearer teacher and admin pages (2026-12-30)
+
+- Teacher: each class has four sections (To review, Learners, Assignments, Settings), a short checklist for new classes, a copy button for the class code and one-tap review results.
+- Admin: four sections (Teacher applications, Accounts, Classes, Activity), a role filter and an explanation of each role.
+- The browser Back button and refresh keep the open section.
+
 ## Shorter passwords (2026-12-30)
 
 - Passwords now need at least 6 characters instead of 12, letters or numbers. Existing passwords still work.

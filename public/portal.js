@@ -9,7 +9,7 @@ const say=text=>{notice.textContent=text}
 const ask=text=>confirm(iqraText(text))
 const field=(label,input)=>`<label>${label}${input}</label>`
 const button=(label,action,data={},kind='')=>`<button type="button" class="${kind}" data-do="${action}" ${Object.entries(data).map(([k,v])=>`data-${k}="${esc(v)}"`).join(' ')}>${label}</button>`
-let data=null,openClass=null,openLearner=null,query='',recorder=null
+let data=null,openClass=null,openLearner=null,filter={q:'',role:''},recorder=null,loads=0
 
 async function call(url,body){
  const response=await fetch(url,{method:body?'POST':'GET',cache:'no-store',
@@ -92,46 +92,85 @@ async function record(id){
  session.timer=setTimeout(()=>stopRecorder(false),118000)
 }
 
+// ---- Sections: the address keeps the open section, so Back and refresh work ----
+const route=()=>{const [name='',id,part='']=location.hash.slice(1).split('/');return {name,id:+id,part}}
+const sections=(label,items,current)=>`<div class="sections" role="navigation" aria-label="${label}">${items.map(([href,text,count])=>
+ `<a href="#${href}" ${href===current?'aria-current="page"':''}><span>${text}</span>${count?`<b translate="no">${count}</b>`:''}</a>`).join('')}</div>`
+const back=(href,text)=>`<a class="backLink" href="#${href}">${text}</a>`
+const empty=text=>`<p class="muted">${text}</p>`
+
 // ---- Teacher ----
 function teacherPage(){
  if(openLearner)return learnerPage()
  if(openClass)return classDetail()
- return `${data.classes.map(c=>`<article><div class="head"><h3>${own(c.title)}</h3>${c.archived?'<span class="tag">Archived</span>':`<span class="code" translate="no">${esc(c.code)}</span>`}</div>
- <p class="muted"><span>${c.learners} learners</span> · <span>${c.waiting} to review</span></p>
- <div class="acts">${button('Open class','openClass',{id:c.id})}</div></article>`).join('')||'<p>Create a class, then give learners its code.</p>'}
- <article><h3>New class</h3><form data-send="newClass"><div class="pair">
+ const {classes,name}=data,active=classes.filter(c=>!c.archived),archived=classes.filter(c=>c.archived)
+ const card=c=>`<article><div class="head"><h3>${own(c.title)}</h3>${c.archived?'<span class="tag">Archived</span>':c.waiting?`<span class="tag improve">${c.waiting} to review</span>`:''}</div>
+ <p class="muted"><span>${c.learners} learners</span>${c.archived?'':` · <span>Class code</span> <b translate="no">${esc(c.code)}</b>`}</p>
+ <div class="acts">${c.waiting?`<a class="go" href="#class/${c.id}/review">Review work</a>`:''}<a class="go plain" href="#class/${c.id}">Open class</a></div></article>`
+ const form=`<form data-send="newClass"><div class="pair">
  ${field('Class name','<input name="title" required maxlength="100">')}
- ${field('Your name shown to learners',`<input name="name" required maxlength="100" value="${esc(data.name)}">`)}</div><div><button>Create class</button></div></form></article>`
+ ${field('Your name shown to learners',`<input name="name" required maxlength="100" value="${esc(name)}">`)}</div><div><button>Create class</button></div></form>`
+ return `${active.length?`<h3>My classes</h3><div class="cards">${active.map(card).join('')}</div>`:''}
+ <article>${active.length?`<details><summary>New class</summary>${form}</details>`:`<h3>Create your first class</h3><p>You will get a code to give your learners.</p>${form}`}</article>
+ ${archived.length?`<details><summary>Archived classes</summary><div class="cards">${archived.map(card).join('')}</div></details>`:''}`
+}
+function classPart(){
+ const {learners,submissions}=openClass,part=route().part
+ if(['review','learners','assignments','settings'].includes(part))return part
+ return submissions.some(s=>!s.reviewed_at)?'review':learners.length?'assignments':'learners'
 }
 function classDetail(){
- const {learners,assignments,submissions}=openClass,c=openClass.class
- const name=id=>learners.find(l=>l.id===id)?.name
- const review=s=>{
-   const a=assignments.find(x=>x.id===s.assignment_id)
-   return `<div class="item"><div class="head"><strong>${own(name(s.user_id))}</strong><span class="muted">${esc(s.submitted_at.slice(0,16))}</span></div>
-   <p>${task(a)}</p>${a.text?`<div class="arabic" lang="ar" dir="rtl">${esc(a.text)}</div>`:''}${player(s)}
-   <form data-send="review" data-id="${s.id}">${field('Result',`<select name="verdict" required><option value="">Choose a result</option><option value="correct" ${s.verdict==='correct'?'selected':''}>Correct</option><option value="improve" ${s.verdict==='improve'?'selected':''}>Needs practice</option></select>`)}
-   ${field('Comment',`<textarea name="comment" maxlength="1000">${esc(s.comment)}</textarea>`)}<div><button>Save review</button></div></form></div>`
- }
+ const {learners,assignments,submissions}=openClass,c=openClass.class,part=classPart(),base='class/'+c.id+'/'
  const waiting=submissions.filter(s=>!s.reviewed_at),done=submissions.filter(s=>s.reviewed_at)
- return `${button('← All classes','back',{},'plain')}
- <article><div class="head"><h3>${own(c.title)}</h3>${c.archived?'<span class="tag">Archived</span>':`<span class="code" translate="no">${esc(c.code)}</span>`}</div>
- <p class="muted">Learners join from My class with this code.</p>
- <div class="acts">${c.archived?button('Restore class','classAction',{act:'restore'},'plain'):button('New code','classAction',{act:'new-code'},'plain')+button('Archive class','classAction',{act:'archive'},'danger')}</div></article>
- <article><h3>To review</h3>${waiting.map(review).join('')||'<p class="muted">Nothing to review.</p>'}
- ${done.length?`<details><summary>Reviewed</summary>${done.map(review).join('')}</details>`:''}</article>
- <article><h3>Learners</h3>${learners.length?`<div class="scroll"><table><thead><tr><th>Name</th><th>Last active</th><th>Active days (7)</th><th>Ayat memorised</th><th>Checks</th><th></th></tr></thead>
- <tbody>${learners.map(l=>`<tr><td>${own(l.name)}</td><td>${esc(l.last_active||'–')}</td><td>${l.days}</td><td>${l.memorized}</td><td>${l.checks}</td><td>${button('View','openLearner',{id:l.id},'plain')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">No learners yet.</p>'}</article>
- <article><h3>Assignments</h3>${assignments.map(a=>`<div class="item"><div class="head">${task(a)}${due(a)}</div>${a.instructions?`<p translate="no">${esc(a.instructions)}</p>`:''}
- <p class="muted">Submitted by ${new Set(submissions.filter(s=>s.assignment_id===a.id).map(s=>s.user_id)).size} of ${learners.length}</p>
- ${button('Delete assignment','dropAssignment',{id:a.id},'danger')}</div>`).join('')||'<p class="muted">No assignments yet.</p>'}
- ${c.archived?'':`<h4>New assignment</h4><form data-send="assign"><div class="pair">
+ const steps=[[learners.length,'Give learners the class code'],[assignments.length,'Give the first assignment'],[done.length,'Review the work they send']]
+ return `${back('','← All classes')}
+ <article><div class="head"><h3>${own(c.title)}</h3>${c.archived?'<span class="tag">Archived</span>':`<div class="codeBox"><span class="muted">Class code</span> <span class="code" translate="no">${esc(c.code)}</span>${button('Copy code','copyCode',{code:c.code},'plain')}</div>`}</div>
+ ${c.archived||steps.every(([ok])=>ok)?'':`<ol class="steps">${steps.map(([ok,text])=>`<li class="${ok?'done':''}"><span>${text}</span>${ok?' <span class="tag">Done</span>':''}</li>`).join('')}</ol>`}</article>
+ ${sections('Class sections',[[base+'review','To review',waiting.length],[base+'learners','Learners',learners.length],[base+'assignments','Assignments',assignments.length],[base+'settings','Settings']],base+part)}
+ ${{review:()=>reviewPart(waiting,done),learners:learnersPart,assignments:assignmentsPart,settings:settingsPart}[part]()}`
+}
+function reviewPart(waiting,done){
+ const {learners,assignments}=openClass
+ const item=s=>{
+   const a=assignments.find(x=>x.id===s.assignment_id)
+   return `<article><div class="head"><h3>${own(learners.find(l=>l.id===s.user_id)?.name)}</h3><span class="muted">${esc(s.submitted_at.slice(0,16))}</span></div>
+   <p>${task(a)} ${s.reviewed_at?verdict(s):''}</p>${a.text?`<div class="arabic" lang="ar" dir="rtl">${esc(a.text)}</div>`:''}
+   ${s.has_recording?player(s):empty('Marked as done without a recording.')}
+   <form data-send="review" data-id="${s.id}">${field('Comment (optional)',`<textarea name="comment" maxlength="1000">${esc(s.comment)}</textarea>`)}
+   <div class="acts"><button name="verdict" value="correct">✓ <span>Correct</span></button><button class="plain" name="verdict" value="improve">↻ <span>Needs practice</span></button></div></form></article>`
+ }
+ return `<p class="muted">Listen to the recording, then choose a result. The learner sees it with your comment.</p>
+ ${waiting.map(item).join('')||'<article><strong>Nothing to review.</strong><p class="muted">New work from learners appears here.</p></article>'}
+ ${done.length?`<details><summary>Already reviewed (${done.length})</summary>${done.map(item).join('')}</details>`:''}`
+}
+function learnersPart(){
+ const {learners}=openClass,c=openClass.class
+ return `<article>${learners.length?`<p class="muted">Choose a learner to see their progress or write a comment.</p>
+ <div class="scroll"><table class="wide"><thead><tr><th>Name</th><th>Last active</th><th>Active days (7)</th><th>Ayat memorised</th><th>Checks</th></tr></thead>
+ <tbody>${learners.map(l=>`<tr><td><a href="#class/${c.id}/learner-${l.id}">${own(l.name)}</a></td><td>${esc(l.last_active||'–')} ${l.days?'':'<span class="tag improve">Not active this week</span>'}</td><td>${l.days}</td><td>${l.memorized}</td><td>${l.checks}</td></tr>`).join('')}</tbody></table></div>`:
+ `<strong>No learners yet.</strong><ol class="steps"><li>Give learners the class code above.</li><li>They sign in to IQRA and open My class.</li><li>They enter the code and agree to share their progress.</li></ol>`}</article>`
+}
+function assignmentsPart(){
+ const {learners,assignments,submissions}=openClass,c=openClass.class
+ const form=`<form data-send="assign"><div class="pair">
  ${field('Type','<select name="type"><option value="surah">Surah or ayah</option><option value="letter">Letter</option></select>')}
  ${field('Surah',`<select name="surah_id">${catalog.surahs.map(s=>`<option translate="no" value="${s.id}">${s.id}. ${esc(s.name)}</option>`).join('')}</select>`)}
  ${field('Ayah','<select name="ayah_no"></select>')}
  ${field('Letter',`<select name="letter_id">${catalog.letters.map(l=>`<option translate="no" value="${l.id}">${esc(l.glyph)} ${esc(l.name)}</option>`).join('')}</select>`)}
- ${field('Due date','<input type="date" name="due_on">')}</div>
- ${field('Instructions','<textarea name="instructions" maxlength="500"></textarea>')}<div><button>Give assignment</button></div></form>`}</article>`
+ ${field('Due date (optional)','<input type="date" name="due_on">')}</div>
+ ${field('Instructions (optional)','<textarea name="instructions" maxlength="500"></textarea>')}<div><button>Give assignment</button></div></form>`
+ return `${c.archived?'':`<article><details ${assignments.length?'':'open'}><summary>New assignment</summary><p class="muted">Every learner in this class receives it.</p>${form}</details></article>`}
+ ${assignments.map(a=>{
+   const sent=new Set(submissions.filter(s=>s.assignment_id===a.id).map(s=>s.user_id)).size
+   return `<article><div class="head"><h3>${task(a)}</h3>${due(a)}</div>${a.instructions?`<p translate="no">${esc(a.instructions)}</p>`:''}
+   <p class="muted">Submitted by ${sent} of ${learners.length}</p><progress aria-label="Submitted" max="${learners.length||1}" value="${sent}"></progress>
+   <div class="acts">${button('Delete assignment','dropAssignment',{id:a.id},'danger')}</div></article>`
+ }).join('')||`<article>${empty('No assignments yet.')}</article>`}`
+}
+function settingsPart(){
+ return openClass.class.archived?`<article><h3>Restore class</h3><p>Learners can send work again.</p>${button('Restore class','classAction',{act:'restore'})}</article>`:
+ `<article><h3>New code</h3><p>Use this if the code reached the wrong people. The old code stops working; learners already in the class stay.</p>${button('New code','classAction',{act:'new-code'},'plain')}</article>
+ <article><h3>Archive class</h3><p>Use this when the class has ended. Nothing is deleted, but learners can no longer send work. You can restore it later.</p>${button('Archive class','classAction',{act:'archive'},'danger')}</article>`
 }
 function assignmentFields(){
  const form=document.querySelector('[data-send=assign]')
@@ -146,33 +185,49 @@ function assignmentFields(){
 }
 function learnerPage(){
  const l=openLearner
- return `${button('← Back to class','backLearner',{},'plain')}
+ return `${back('class/'+openClass.class.id+'/learners','← Back to class')}
  <article><h3>${own(l.name)}</h3><div class="facts">
- ${[[l.lessons,'Lessons done'],[l.memorized,'Ayat memorised'],[l.reviews_due,'Reviews due'],[l.quiz_correct+' / '+l.quiz_total,'Quiz answers correct']].map(([n,t])=>`<div><b>${n}</b><span>${t}</span></div>`).join('')}</div>
- <h4>Letters to listen to</h4>${l.letters.length?`<p>${l.letters.map(x=>`<span lang="ar">${esc(x.glyph)}</span> ${own(x.name+' ('+x.n+')')}`).join(' · ')}</p>`:'<p class="muted">None recorded.</p>'}
- <p class="muted">From the experimental letter check. It can be wrong: listen before you decide.</p>
- <h4>Words to review</h4>${l.words.length?`<p>${l.words.map(x=>`<span lang="ar">${esc(x.word)}</span> <span translate="no">(${x.n})</span>`).join(' · ')}</p>`:'<p class="muted">None recorded.</p>'}
- <h4>Recent checks</h4>${l.recent.length?`<div class="scroll"><table><thead><tr><th>Date</th><th>Surah</th><th>Ayah</th><th>Word match</th></tr></thead><tbody>${l.recent.map(r=>`<tr><td>${esc(r.attempted_on||'–')}</td><td>${own(r.surah)}</td><td>${r.ayah_no??'–'}</td><td>${r.word_score}%</td></tr>`).join('')}</tbody></table></div><p class="muted">Word match compares words only. It is not a tajwid or pronunciation score.</p>`:'<p class="muted">None recorded.</p>'}</article>
- <article><h3>Comments</h3><form data-send="feedback">${field('New comment','<textarea name="body" required maxlength="1000"></textarea>')}<div><button>Send comment</button></div></form>
+ ${[[l.lessons,'Lessons done'],[l.memorized,'Ayat memorised'],[l.reviews_due,'Reviews due'],[l.quiz_correct+' / '+l.quiz_total,'Quiz answers correct']].map(([n,t])=>`<div><b>${n}</b><span>${t}</span></div>`).join('')}</div></article>
+ <article><h3>Write a comment</h3><form data-send="feedback">${field('New comment','<textarea name="body" required maxlength="1000"></textarea>')}<div><button>Send comment</button></div></form>
  ${l.feedback.map(f=>`<div class="item"><span class="muted">${esc(f.created_at.slice(0,10))}</span><p translate="no">${esc(f.body)}</p></div>`).join('')}</article>
+ <article><h3>Needs attention</h3><h4>Words to review</h4>${l.words.length?`<p>${l.words.map(x=>`<span lang="ar">${esc(x.word)}</span> <span translate="no">(${x.n})</span>`).join(' · ')}</p>`:empty('None recorded.')}
+ <h4>Letters to listen to</h4>${l.letters.length?`<p>${l.letters.map(x=>`<span lang="ar">${esc(x.glyph)}</span> ${own(x.name+' ('+x.n+')')}`).join(' · ')}</p>`:empty('None recorded.')}
+ <p class="muted">From the experimental letter check. It can be wrong: listen before you decide.</p></article>
+ <article><h3>Recent checks</h3>${l.recent.length?`<div class="scroll"><table><thead><tr><th>Date</th><th>Surah</th><th>Ayah</th><th>Word match</th></tr></thead><tbody>${l.recent.map(r=>`<tr><td>${esc(r.attempted_on||'–')}</td><td>${own(r.surah)}</td><td>${r.ayah_no??'–'}</td><td>${r.word_score}%</td></tr>`).join('')}</tbody></table></div><p class="muted">Word match compares words only. It is not a tajwid or pronunciation score.</p>`:empty('None recorded.')}</article>
  ${button('Remove from class','removeLearner',{},'danger')}`
 }
 
 // ---- Admin ----
-const roleNames={learner:'Learner',teacher:'Teacher',admin:'Admin'}
+const roleNames={learner:'Student',teacher:'Teacher',admin:'Admin'}
 function adminPage(){
- const {counts,applications,users,classes,log,me}=data
- return `<div class="facts">${[[counts.learners,'Learners'],[counts.teachers,'Teachers'],[counts.classes,'Active classes'],[applications.length,'Applications']].map(([n,t])=>`<div><b>${n}</b><span>${t}</span></div>`).join('')}</div>
- <article><h3>Teacher applications</h3>${applications.map(a=>`<div class="item"><div class="head"><strong>${own(a.full_name)}</strong><span class="muted">${esc(a.applied_at.slice(0,10))}</span></div>
- <p translate="no">${esc(a.institution)}\n${esc(a.email)}${a.note?'\n'+esc(a.note):''}</p>
- <div class="acts">${button('Approve','decide',{id:a.user_id,to:'approved'})}${button('Reject','decide',{id:a.user_id,to:'rejected'},'danger')}</div></div>`).join('')||'<p class="muted">No applications waiting.</p>'}</article>
- <article><h3>Accounts</h3><form data-send="search">${field('Search by email or name',`<input name="q" type="search" maxlength="100" value="${esc(query)}">`)}<div><button>Search</button></div></form>
- <div class="scroll"><table><thead><tr><th>Email</th><th>Name</th><th>Role</th></tr></thead><tbody>${users.map(u=>`<tr><td>${own(u.email)}</td><td>${own(u.full_name||'–')}</td>
- <td>${u.id===me?`<span>${roleNames[u.role]}</span>`:`<select aria-label="Role" data-role="${u.id}" data-now="${u.role}">${Object.entries(roleNames).map(([k,t])=>`<option value="${k}" ${k===u.role?'selected':''}>${t}</option>`).join('')}</select>`}</td></tr>`).join('')}</tbody></table></div>
- <p class="muted">Up to 50 accounts are listed. Search to find others.</p></article>
- <article><h3>Classes</h3>${classes.length?`<div class="scroll"><table><thead><tr><th>Class</th><th>Teacher</th><th>Learners</th><th></th></tr></thead><tbody>${classes.map(c=>`<tr><td>${own(c.title)}</td><td>${own(c.teacher||c.email)}</td><td>${c.learners}</td>
- <td>${button(c.archived?'Restore class':'Archive class','adminArchive',{id:c.id,to:c.archived?0:1},'plain')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">No classes yet.</p>'}</article>
- <article><h3>Admin activity</h3>${log.map(l=>`<div class="item"><span>${esc(l.action)}</span> · ${own(l.target)}<p class="muted" translate="no">${esc(l.created_at.slice(0,16))} · ${esc(l.actor||'–')}</p></div>`).join('')||'<p class="muted">No activity yet.</p>'}</article>`
+ const {counts,applications}=data
+ const parts={applications:applicationsPart,accounts:accountsPart,classes:adminClassesPart,activity:activityPart}
+ const part=parts[route().name]?route().name:applications.length?'applications':'accounts'
+ return `<div class="facts">${[[counts.learners,'Students'],[counts.teachers,'Teachers'],[counts.classes,'Active classes']].map(([n,t])=>`<div><b>${n}</b><span>${t}</span></div>`).join('')}</div>
+ ${sections('Admin sections',[['applications','Teacher applications',applications.length],['accounts','Accounts'],['classes','Classes'],['activity','Activity']],part)}${parts[part]()}`
+}
+function applicationsPart(){
+ return `<p class="muted">Check that each person is really a teacher. Approving opens the teacher page for them.</p>
+ ${data.applications.map(a=>`<article><div class="head"><h3>${own(a.full_name)}</h3><span class="muted">${esc(a.applied_at.slice(0,10))}</span></div>
+ <dl><dt>School or institution</dt><dd translate="no">${esc(a.institution)}</dd><dt>Email</dt><dd translate="no">${esc(a.email)}</dd>${a.note?`<dt>Note</dt><dd translate="no">${esc(a.note)}</dd>`:''}</dl>
+ <div class="acts">${button('Approve','decide',{id:a.user_id,to:'approved'})}${button('Reject','decide',{id:a.user_id,to:'rejected'},'danger')}</div></article>`).join('')||'<article><strong>No applications waiting.</strong><p class="muted">New teacher applications appear here.</p></article>'}`
+}
+function accountsPart(){
+ const {users,me}=data
+ return `<article><form data-send="search"><div class="pair">${field('Search by email or name',`<input name="q" type="search" maxlength="100" value="${esc(filter.q)}">`)}
+ ${field('Show',`<select name="role"><option value="">All roles</option>${Object.entries(roleNames).map(([k,t])=>`<option value="${k}" ${k===filter.role?'selected':''}>${t}</option>`).join('')}</select>`)}</div><div><button>Search</button></div></form>
+ <details><summary>What can each role do?</summary><dl><dt>Student</dt><dd>Learns, joins classes and sends work.</dd><dt>Teacher</dt><dd>Creates classes, gives assignments and reviews work, for their own classes only.</dd><dt>Admin</dt><dd>Approves teachers, changes roles and archives classes. Cannot open recordings or learning records.</dd></dl></details></article>
+ <article>${users.length?`<div class="scroll"><table><thead><tr><th>Account</th><th>Role</th></tr></thead><tbody>${users.map(u=>`<tr><td>${u.full_name?`<strong>${own(u.full_name)}</strong><br>`:''}${own(u.email)}</td>
+ <td>${u.id===me?`<span>${roleNames[u.role]}</span> <span class="tag">You</span>`:`<select aria-label="Role" data-role="${u.id}" data-now="${u.role}">${Object.entries(roleNames).map(([k,t])=>`<option value="${k}" ${k===u.role?'selected':''}>${t}</option>`).join('')}</select>`}</td></tr>`).join('')}</tbody></table></div>`:empty('No accounts found.')}
+ ${users.length===50?empty('Up to 50 accounts are listed. Search to find others.'):''}</article>`
+}
+function adminClassesPart(){
+ return `<p class="muted">Archiving stops new work in a class. Nothing is deleted.</p>
+ <article>${data.classes.length?`<div class="scroll"><table><thead><tr><th>Class</th><th>Teacher</th><th>Learners</th><th></th></tr></thead><tbody>${data.classes.map(c=>`<tr><td>${own(c.title)} ${c.archived?'<span class="tag">Archived</span>':''}</td><td>${own(c.teacher||c.email)}</td><td>${c.learners}</td>
+ <td>${button(c.archived?'Restore class':'Archive class','adminArchive',{id:c.id,to:c.archived?0:1},'plain')}</td></tr>`).join('')}</tbody></table></div>`:empty('No classes yet.')}</article>`
+}
+function activityPart(){
+ return `<p class="muted">The last 30 changes made by admins.</p><article>${data.log.map(l=>`<div class="item"><strong>${esc(l.action)}</strong><p class="muted" translate="no">${esc(l.target)}</p><p class="muted"><span translate="no">${esc(l.created_at.slice(0,16))}</span> · <span>By</span> ${own(l.actor||'–')}</p></div>`).join('')||empty('No activity yet.')}</article>`
 }
 
 // ---- Loading and actions ----
@@ -182,11 +237,25 @@ function draw(){
  assignmentFields()
 }
 async function load(){
- data=await call(`/${area}/data`+(query?'?q='+encodeURIComponent(query):''))
- if(openClass)openClass=await call('/teacher/classes/'+openClass.class.id)
- if(openLearner)openLearner=await call(learnerUrl())
+ const turn=++loads,at=route(),learner=/^learner-(\d+)$/.exec(at.part)?.[1]
+ const next=await call(`/${area}/data`+(area==='admin'?'?'+new URLSearchParams(filter):''))
+ let group=null,person=null
+ if(area==='teacher'&&at.name==='class')try{
+   group=await call('/teacher/classes/'+at.id)
+   if(learner)person=await call(`/teacher/classes/${at.id}/learners/${learner}`)
+ }catch(error){
+   if(!group)history.replaceState(null,'',location.pathname)
+   say(error.message)
+ }
+ if(turn!==loads)return // a newer page was opened meanwhile
+ data=next;openClass=group;openLearner=person
  draw()
 }
+window.addEventListener('hashchange',()=>run(null,async()=>{
+ await load()
+ scrollTo(0,0)
+ root.querySelector('.sections [aria-current]')?.focus({preventScroll:true})
+}))
 const classUrl=()=>'/teacher/classes/'+openClass.class.id
 const learnerUrl=()=>classUrl()+'/learners/'+openLearner.id
 async function change(url,body,message){
@@ -210,17 +279,14 @@ const actions={
    control.replaceWith(audio)
    audio.play().catch(()=>{})
  },
- openClass:async d=>{openClass=await call('/teacher/classes/'+d.id);draw();scrollTo(0,0)},
- back:()=>{openClass=null;return load()},
- openLearner:async d=>{openLearner=await call(classUrl()+'/learners/'+d.id);draw();scrollTo(0,0)},
- backLearner:()=>{openLearner=null;return load()},
+ copyCode:async d=>{await navigator.clipboard.writeText(d.code);say('Code copied.')},
  classAction:d=>(d.act==='restore'||ask(d.act==='archive'?'Archive this class? Learners can no longer send work.':'Make a new code? The old code stops working.'))&&change(classUrl()+'/update',{action:d.act},'Saved.'),
  dropAssignment:d=>ask('Delete this assignment and all work sent for it?')&&change(`/teacher/assignments/${d.id}/delete`,{},'Assignment deleted.'),
  removeLearner:async()=>{
    if(!ask('Remove this learner? Their recordings, submissions and comments for this class will be deleted.'))return
    const url=learnerUrl()+'/remove'
    await call(url,{})
-   openLearner=null
+   history.replaceState(null,'','#class/'+openClass.class.id+'/learners')
    await load()
    say('Learner removed.')
  },
@@ -239,11 +305,16 @@ const actions={
 const sends={
  join:f=>change('/class/join',{...f,consent:true},'You joined the class.'),
  apply:f=>change('/class/apply',f,'Application sent.'),
- newClass:f=>change('/teacher/classes',f,'Class created.'),
+ newClass:async f=>{
+   const {id}=await call('/teacher/classes',f)
+   history.pushState(null,'','#class/'+id)
+   await load()
+   say('Class created.')
+ },
  assign:f=>change(classUrl()+'/assignments',{...(f.type==='letter'?{letter_id:+f.letter_id}:{surah_id:+f.surah_id,ayah_no:+f.ayah_no||null}),instructions:f.instructions,due_on:f.due_on||null},'Assignment given.'),
  review:(f,d)=>change(`/teacher/submissions/${d.id}/review`,f,'Review saved.'),
  feedback:f=>change(learnerUrl()+'/feedback',f,'Comment sent.'),
- search:f=>{query=f.q.trim();return load()}
+ search:f=>{filter={q:f.q.trim(),role:f.role};return load()}
 }
 async function run(control,job){
  if(control)control.disabled=true
@@ -259,7 +330,8 @@ document.addEventListener('submit',event=>{
  const form=event.target
  if(!form.dataset.send)return
  event.preventDefault()
- run(form.querySelector('button'),()=>sends[form.dataset.send](Object.fromEntries(new FormData(form)),form.dataset))
+ const values=Object.fromEntries(new FormData(form,event.submitter))
+ run(event.submitter,()=>sends[form.dataset.send](values,form.dataset))
 })
 document.addEventListener('change',event=>{
  const select=event.target
