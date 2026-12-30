@@ -1,12 +1,15 @@
 <?php
 namespace App;
 
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 
 /** Shared queries for the learner, teacher and admin pages. */
 final class Classroom
 {
     public const MAX_ATTEMPTS = 10;
+    private const FILE_LIMIT = 10485760; // 10 MB
     private const PCM_LIMIT = 3840000; // 120 seconds, 16 kHz mono 16-bit
 
     public static function now(): string
@@ -54,10 +57,44 @@ final class Classroom
         $pcm = base64_decode($base64, true);
         abort_if($pcm === false || strlen($pcm) % 2 || strlen($pcm) < 3200 || strlen($pcm) > self::PCM_LIMIT,
             422, 'Record between 1 second and 2 minutes.');
+        return self::put(iqraWav($pcm));
+    }
+
+    private static function put(string $bytes): string
+    {
         if (!is_dir(self::path(''))) mkdir(self::path(''), 0700, true);
         $name = bin2hex(random_bytes(20));
-        abort_if(file_put_contents(self::path($name), Crypt::encryptString(iqraWav($pcm))) === false, 500);
+        abort_if(file_put_contents(self::path($name), Crypt::encryptString($bytes)) === false, 500);
         return $name;
+    }
+
+    /** Stores a Word, PDF or picture file. The contents must match the extension, whatever the browser says. */
+    public static function storeFile(UploadedFile $file): array
+    {
+        abort_unless($file->isValid() && $file->getSize() <= self::FILE_LIMIT, 422, 'Choose a file up to 10 MB.');
+        $bytes = file_get_contents($file->getRealPath());
+        $type = strtolower($file->getClientOriginalExtension());
+        $starts = fn(string $magic) => str_starts_with($bytes, $magic);
+        $genuine = match ($type) {
+            'pdf' => $starts('%PDF-'),
+            'docx' => $starts("PK\x03\x04") && str_contains($bytes, 'word/document.xml'),
+            'doc' => $starts("\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1"),
+            'png' => $starts("\x89PNG\r\n\x1A\n"),
+            'jpg', 'jpeg' => $starts("\xFF\xD8\xFF"),
+            default => false,
+        };
+        abort_unless($genuine, 422, 'Use a Word, PDF, JPG or PNG file.');
+        $base = trim(preg_replace('/[\x00-\x1F\x7F\/\\\\:*?"<>|%]+/u', ' ', pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) ?? '');
+        return ['file'=>self::put($bytes), 'file_name'=>mb_substr($base === '' ? 'file' : $base, 0, 140).'.'.$type];
+    }
+
+    public static function download(?string $name, ?string $title)
+    {
+        abort_unless($name && is_file(self::path($name)), 404, 'File no longer available.');
+        // Always a download: nothing uploaded is ever opened as a page of this site.
+        return response(Crypt::decryptString(file_get_contents(self::path($name))), 200, ['Content-Type'=>'application/octet-stream',
+            'Content-Disposition'=>HeaderUtils::makeDisposition('attachment', $title, preg_replace('/[^\x20-\x7E]/', '_', $title)),
+            'Cache-Control'=>'no-store', 'X-Content-Type-Options'=>'nosniff']);
     }
 
     public static function play(?string $name)
@@ -70,19 +107,60 @@ final class Classroom
     /** Removes the files, for submissions about to be deleted or cleared. */
     public static function erase($submissions): void
     {
-        foreach ($submissions->whereNotNull('submissions.recording')->pluck('submissions.recording') as $name) {
-            if (is_file(self::path($name))) unlink(self::path($name));
+        foreach ($submissions->get(['submissions.recording', 'submissions.file']) as $row) {
+            self::discard($row->recording);
+            self::discard($row->file);
         }
     }
 
-    public static function assignments(array $classes)
+    public static function discard(?string $name): void
     {
-        return iqraTable('assignments')->whereIn('assignments.class_id', $classes)
+        if ($name && is_file(self::path($name))) unlink(self::path($name));
+    }
+
+    /** What a task is called in lists and notifications. */
+    public static function label(object $task): string
+    {
+        return $task->title ?? ($task->surah ? $task->surah.($task->ayah_no ? ' · '.$task->ayah_no : '') : (string) $task->letter);
+    }
+
+    /** Reminds one learner, once each, about required work due by tomorrow or missed in the last week. */
+    public static function remind(int $user): void
+    {
+        rescue(function () use ($user) {
+            $today = now('Asia/Kuala_Lumpur');
+            $due = iqraTable('assignments')->join('classes', 'classes.id', '=', 'assignments.class_id')
+                ->join('class_members', 'class_members.class_id', '=', 'classes.id')->where('class_members.user_id', $user)
+                ->where('archived', false)->where('must_do', true)
+                ->whereBetween('due_on', [$today->copy()->subDays(7)->toDateString(), $today->copy()->addDay()->toDateString()])
+                ->whereRaw('due_on >= DATE(consented_at)')
+                ->whereNotExists(fn($q) => $q->selectRaw('1')->from('submissions')->whereColumn('assignment_id', 'assignments.id')->where('submissions.user_id', $user))
+                ->pluck('classes.title', 'assignments.id');
+            if ($due->isEmpty()) return;
+            $sent = iqraTable('notifications')->where('user_id', $user)->whereIn('kind', ['due_soon', 'overdue'])->get(['kind', 'link'])
+                ->map(fn($n) => $n->kind.$n->link)->flip();
+            foreach (self::assignments(fn($q) => $q->whereIn('assignments.id', $due->keys())) as $task) {
+                $kind = $task->due_on < $today->toDateString() ? 'overdue' : 'due_soon';
+                $link = '/class#task-'.$task->id;
+                if (!isset($sent[$kind.$link])) self::notify([$user], $kind, self::label($task).' · '.$due[$task->id].' · '.$task->due_on, $link);
+            }
+        });
+    }
+
+    /** Tasks without the internal file name. */
+    public static function assignments(\Closure $only)
+    {
+        return iqraTable('assignments')->tap($only)
             ->leftJoin('surahs', 'surahs.id', '=', 'assignments.surah_id')
             ->leftJoin('ayahs', fn($j) => $j->on('ayahs.surah_id', '=', 'assignments.surah_id')->on('ayahs.ayah_no', '=', 'assignments.ayah_no'))
             ->leftJoin('hijaiyah_letters', 'hijaiyah_letters.id', '=', 'assignments.letter_id')
             ->orderByDesc('assignments.id')
-            ->get(['assignments.*', 'surahs.name as surah', 'ayahs.arabic_text as text', 'hijaiyah_letters.glyph', 'hijaiyah_letters.name as letter']);
+            ->get(['assignments.*', 'surahs.name as surah', 'ayahs.arabic_text as text', 'hijaiyah_letters.glyph', 'hijaiyah_letters.name as letter'])
+            ->map(function ($row) {
+                $row->has_file = $row->file !== null;
+                unset($row->file);
+                return $row;
+            });
     }
 
     /** Submissions without the internal file name. */
@@ -90,7 +168,8 @@ final class Classroom
     {
         return $query->orderByDesc('submissions.id')->get()->map(function ($row) {
             $row->has_recording = $row->recording !== null;
-            unset($row->recording);
+            $row->has_file = $row->file !== null;
+            unset($row->recording, $row->file);
             return $row;
         });
     }

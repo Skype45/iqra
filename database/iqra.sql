@@ -125,13 +125,15 @@ CREATE TABLE IF NOT EXISTS class_members (
 );
 CREATE TABLE IF NOT EXISTS assignments (
  id BIGINT PRIMARY KEY AUTO_INCREMENT, class_id BIGINT NOT NULL, surah_id SMALLINT, ayah_no SMALLINT, letter_id TINYINT,
- instructions VARCHAR(500), due_on DATE, created_at DATETIME NOT NULL,
+ instructions VARCHAR(2000), due_on DATE, created_at DATETIME NOT NULL,
+ title VARCHAR(150), link VARCHAR(500), file CHAR(40), file_name VARCHAR(150), must_do BOOLEAN NOT NULL DEFAULT TRUE,
  FOREIGN KEY(class_id) REFERENCES classes(id) ON DELETE CASCADE, FOREIGN KEY(surah_id) REFERENCES surahs(id),
  FOREIGN KEY(surah_id,ayah_no) REFERENCES ayahs(surah_id,ayah_no), FOREIGN KEY(letter_id) REFERENCES hijaiyah_letters(id)
 );
 CREATE TABLE IF NOT EXISTS submissions (
  id BIGINT PRIMARY KEY AUTO_INCREMENT, assignment_id BIGINT NOT NULL, user_id BIGINT NOT NULL,
  recording CHAR(40), submitted_at DATETIME NOT NULL, verdict ENUM('correct','improve'), comment VARCHAR(1000), reviewed_at DATETIME,
+ file CHAR(40), file_name VARCHAR(150),
  INDEX(recording), FOREIGN KEY(assignment_id) REFERENCES assignments(id) ON DELETE CASCADE,
  FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
 );

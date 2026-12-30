@@ -2,6 +2,15 @@
 
 Speech-service changes are listed in [speech/CHANGELOG.md](../speech/CHANGELOG.md).
 
+## Class materials, exercises and due reminders (2026-12-30)
+
+- Teachers can share their own material or exercise with a class: an announcement, a Word, PDF, JPG or PNG file up to 10 MB, a tutorial link, or any mix of them. Files and links can also go with a recitation or letter task.
+- Each item is either required, with an optional due date, or for reading only. The teacher sees who has not sent an answer.
+- Students get a notification that opens the item. For required work they can send a file, a recording, or mark it as done. Late answers are accepted and labelled.
+- Students are reminded once when required work is due by tomorrow and once when it is overdue. Reminders appear when they open IQRA.
+- Files are checked by content, encrypted outside the public folder and only ever downloaded, never opened inside the site. Answers are removed after 90 days like recordings; class materials stay until the teacher deletes them.
+- Existing installations: back up, then run `php database/upgrade.php`.
+
 ## General users (2026-12-30)
 
 - New account type for people who learn on their own: every lesson, no classes, and no teacher sees their progress. It is a choice on the register form.

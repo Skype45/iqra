@@ -70,3 +70,10 @@
 @media(max-width:560px){.portalTools{gap:8px;font-size:14px}.portal .portalTools :is(select,button){padding:8px 9px;font-size:14px}}
 /* Phones: logo and bell on the first line, the other tools on the second. */
 @media(max-width:560px){.portal .portalTools{display:contents}.portal .brand{flex:1 0 calc(100% - 64px)}.portal header>*,.portalTools>*{order:2}.portal .brand{order:0}.portal .portalTools [data-bell]{order:1}.portalTools a{font-size:13px}.portal header{gap:8px 5px}.portal header :is(select,.plain){padding:8px 7px;font-size:13px}}
+/* Materials, files and answers */
+.portal .file{gap:8px;align-items:center;overflow-wrap:anywhere;border:1px solid var(--line)}
+.portal .file [translate=no]{font-weight:400;opacity:.85}
+.words{white-space:pre-line;overflow-wrap:anywhere}
+.answer{margin-top:12px}
+.item.found,article.found{outline:2px solid var(--ink);outline-offset:6px;border-radius:12px}
+.portal input[type=file]{padding:9px}

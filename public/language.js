@@ -741,8 +741,8 @@ Join a class|Sertai kelas
 Join class|Sertai kelas
 Class code|Kod kelas
 Your name for the teacher|Nama anda untuk guru
-I agree that this teacher can see my name and my learning progress in IQRA, including past results. Recordings are shared only when I send them.|Saya bersetuju guru ini boleh melihat nama dan kemajuan pembelajaran saya dalam IQRA, termasuk keputusan lepas. Rakaman hanya dikongsi apabila saya menghantarnya.
-Recordings you send are kept for up to 90 days. You can delete them or leave the class at any time.|Rakaman yang anda hantar disimpan sehingga 90 hari. Anda boleh memadamnya atau keluar kelas pada bila-bila masa.
+I agree that this teacher can see my name and my learning progress in IQRA, including past results. Recordings and files are shared only when I send them.|Saya bersetuju guru ini boleh melihat nama dan kemajuan pembelajaran saya dalam IQRA, termasuk keputusan lepas. Rakaman dan fail hanya dikongsi apabila saya menghantarnya.
+Recordings and files you send are kept for up to 90 days. You can delete them or leave the class at any time.|Rakaman dan fail yang anda hantar disimpan sehingga 90 hari. Anda boleh memadamnya atau keluar kelas pada bila-bila masa.
 Are you a teacher?|Adakah anda seorang guru?
 Your teacher application is waiting for an admin.|Permohonan guru anda sedang menunggu pentadbir.
 Your teacher page opens after approval. You can use IQRA as a student while you wait.|Halaman guru dibuka selepas permohonan diluluskan. Sementara menunggu, anda boleh menggunakan IQRA sebagai pelajar.
@@ -889,7 +889,7 @@ Class sections|Bahagian kelas
 Settings|Tetapan
 Marked as done without a recording.|Ditandakan selesai tanpa rakaman.
 Comment (optional)|Komen (pilihan)
-Listen to the recording, then choose a result. The learner sees it with your comment.|Dengar rakaman, kemudian pilih keputusan. Pelajar akan melihatnya bersama komen anda.
+Listen to the recording or open the file, then choose a result. The learner sees it with your comment.|Dengar rakaman atau buka fail, kemudian pilih keputusan. Pelajar akan melihatnya bersama komen anda.
 New work from learners appears here.|Hantaran baharu daripada pelajar dipaparkan di sini.
 Already reviewed (#)|Telah disemak (#)
 Choose a learner to see their progress or write a comment.|Pilih pelajar untuk melihat kemajuan atau menulis komen.
@@ -965,6 +965,51 @@ Your account is now a general account|Akaun anda kini akaun umum
 Leave your classes first.|Keluar daripada semua kelas dahulu.
 Switch to a student account first.|Tukar kepada akaun pelajar dahulu.
 This learner is still in a class.|Pelajar ini masih berada dalam kelas.
+Download|Muat turun
+Open link|Buka pautan
+Late|Lewat
+Overdue|Melepasi tarikh akhir
+Other ways to answer|Cara lain untuk menjawab
+Word, PDF or picture, up to 10 MB|Word, PDF atau gambar, sehingga 10 MB
+Send file|Hantar fail
+Delete file|Padam fail
+To do|Perlu dibuat
+Learning materials|Bahan pembelajaran
+Sent|Telah dihantar
+Nothing from your teacher yet.|Belum ada apa-apa daripada guru anda.
+Share material or give the first task|Kongsi bahan atau beri tugasan pertama
+Materials and tasks|Bahan dan tugasan
+Marked as done without a recording or file.|Ditandakan selesai tanpa rakaman atau fail.
+What do you want to share?|Apakah yang ingin anda kongsi?
+Own material or exercise|Bahan atau latihan sendiri
+Recite a surah or ayah|Baca surah atau ayat
+Pronounce a letter|Sebut huruf
+Title|Tajuk
+Announcement or instructions (optional)|Pengumuman atau arahan (pilihan)
+File (optional): Word, PDF or picture, up to 10 MB|Fail (pilihan): Word, PDF atau gambar, sehingga 10 MB
+Tutorial link (optional)|Pautan tutorial (pilihan)
+Students must complete this and send an answer|Pelajar wajib membuat ini dan menghantar jawapan
+Share with class|Kongsi dengan kelas
+New material or task|Bahan atau tugasan baharu
+Every learner in this class receives it and gets a notification.|Semua pelajar dalam kelas ini akan menerimanya bersama notifikasi.
+Required|Wajib
+For reading|Untuk rujukan
+Not sent yet (#)|Belum menghantar (#)
+Delete|Padam
+Nothing shared yet.|Belum ada yang dikongsi.
+Uploading…|Memuat naik…
+Shared with the class.|Dikongsi dengan kelas.
+Delete what you sent?|Padam apa yang anda hantar?
+Deleted.|Dipadam.
+Delete this and all work sent for it?|Padam ini dan semua hantaran untuknya?
+Choose a file up to 10 MB.|Pilih fail sehingga 10 MB.
+Use a Word, PDF, JPG or PNG file.|Guna fail Word, PDF, JPG atau PNG.
+File no longer available.|Fail tidak lagi tersedia.
+This material does not need an answer.|Bahan ini tidak memerlukan jawapan.
+The link field must be a valid URL.|Masukkan pautan penuh yang bermula dengan https://
+New learning material|Bahan pembelajaran baharu
+Work due by tomorrow|Tugasan perlu dihantar selewat-lewatnya esok
+Work past its due date|Tugasan telah melepasi tarikh akhir
 `.trim().split('\n').map(line=>line.split('|')))
 
 const original=new WeakMap()

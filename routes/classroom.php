@@ -27,7 +27,7 @@ Route::prefix('class')->middleware('throttle:120,1,class')->group(function () {
         $ids = $classes->pluck('id')->all();
         return portalJson([
             'role'=>$user->role, 'name'=>$user->full_name ?? iqraTable('user_settings')->where('user_id', $id)->value('display_name') ?? '',
-            'classes'=>$classes, 'assignments'=>Classroom::assignments($ids),
+            'classes'=>$classes, 'assignments'=>Classroom::assignments(fn($q) => $q->whereIn('assignments.class_id', $ids)),
             'submissions'=>Classroom::submissions(iqraTable('submissions')->where('submissions.user_id', $id)
                 ->join('assignments', 'assignments.id', '=', 'assignment_id')->whereIn('class_id', $ids)->select('submissions.*')),
             'feedback'=>iqraTable('feedback')->where('user_id', $id)->orderByDesc('id')->limit(50)->get(['class_id', 'body', 'created_at']),
@@ -64,23 +64,36 @@ Route::prefix('class')->middleware('throttle:120,1,class')->group(function () {
     });
     Route::post('/submit', function (Request $r) {
         $id = memberId();
-        $r->validate(['assignment'=>'required|integer', 'pcm'=>'nullable|string|max:5120000']);
+        $r->validate(['assignment'=>'required|integer', 'pcm'=>'nullable|string|max:5120000', 'file'=>'nullable|file']);
         $class = iqraTable('assignments')->where('assignments.id', $r->assignment)->join('classes', 'classes.id', '=', 'assignments.class_id')
-            ->join('class_members', 'class_members.class_id', '=', 'classes.id')->where('class_members.user_id', $id)->where('archived', false)->first(['classes.id', 'teacher_id', 'title', 'display_name']);
+            ->join('class_members', 'class_members.class_id', '=', 'classes.id')->where('class_members.user_id', $id)->where('archived', false)->first(['classes.id', 'teacher_id', 'classes.title', 'display_name', 'must_do']);
         abort_unless($class, 404, 'Assignment not found.');
+        abort_unless($class->must_do, 422, 'This material does not need an answer.');
         abort_if(iqraTable('submissions')->where(['assignment_id'=>$r->assignment, 'user_id'=>$id])->count() >= Classroom::MAX_ATTEMPTS,
             422, 'You have reached 10 attempts for this assignment.');
         iqraTable('submissions')->insert(['assignment_id'=>$r->assignment, 'user_id'=>$id,
-            'recording'=>$r->pcm ? Classroom::store($r->pcm) : null, 'submitted_at'=>Classroom::now()]);
+            'recording'=>$r->pcm ? Classroom::store($r->pcm) : null, 'submitted_at'=>Classroom::now()]
+            + ($r->hasFile('file') ? Classroom::storeFile($r->file('file')) : []));
         Classroom::notify([$class->teacher_id], 'submitted', $class->display_name.' · '.$class->title, "/teacher#class/$class->id/review");
         return portalJson(['ok'=>true]);
     })->middleware('throttle:20,1,class-submit');
-    // The learner can take a recording back at any time; the teacher's comment stays.
+    Route::get('/files/task/{assignment}', function (int $assignment) {
+        $row = iqraTable('assignments')->where('assignments.id', $assignment)->join('class_members', 'class_members.class_id', '=', 'assignments.class_id')
+            ->where('class_members.user_id', memberId())->first(['file', 'file_name']);
+        abort_unless($row, 404);
+        return Classroom::download($row->file, $row->file_name);
+    });
+    Route::get('/files/answer/{submission}', function (int $submission) {
+        $row = iqraTable('submissions')->where(['id'=>$submission, 'user_id'=>memberId()])->first();
+        abort_unless($row, 404);
+        return Classroom::download($row->file, $row->file_name);
+    });
+    // The learner can take a recording or file back at any time; the teacher's comment stays.
     Route::post('/recordings/{submission}/delete', function (int $submission) {
         $mine = fn() => iqraTable('submissions')->where(['submissions.id'=>$submission, 'user_id'=>memberId()]);
         abort_unless($mine()->exists(), 404);
         Classroom::erase($mine());
-        $mine()->update(['recording'=>null]);
+        $mine()->update(['recording'=>null, 'file'=>null, 'file_name'=>null]);
         return portalJson(['ok'=>true]);
     });
     Route::get('/recordings/{submission}', function (int $submission) {
@@ -122,7 +135,7 @@ function taughtClass(int $id): object
 function taughtSubmission(int $id): object
 {
     $row = iqraTable('submissions')->where('submissions.id', $id)->join('assignments', 'assignments.id', '=', 'assignment_id')
-        ->join('classes', 'classes.id', '=', 'class_id')->where('teacher_id', memberId())->first(['submissions.*', 'title']);
+        ->join('classes', 'classes.id', '=', 'class_id')->where('teacher_id', memberId())->first(['submissions.*', 'classes.title']);
     abort_unless($row, 404, 'Submission not found.');
     return $row;
 }
@@ -152,7 +165,7 @@ Route::prefix('teacher')->middleware([RequireRole::class.':teacher', 'throttle:2
     });
     Route::get('/classes/{class}', function (int $class) {
         $row = taughtClass($class);
-        return portalJson(['class'=>$row, 'learners'=>Classroom::summary($class), 'assignments'=>Classroom::assignments([$class]),
+        return portalJson(['class'=>$row, 'learners'=>Classroom::summary($class), 'assignments'=>Classroom::assignments(fn($q) => $q->where('assignments.class_id', $class)),
             'submissions'=>Classroom::submissions(iqraTable('submissions')->join('assignments', 'assignments.id', '=', 'assignment_id')
                 ->where('class_id', $class)->select('submissions.*'))]);
     });
@@ -165,22 +178,32 @@ Route::prefix('teacher')->middleware([RequireRole::class.':teacher', 'throttle:2
     Route::post('/classes/{class}/assignments', function (Request $r, int $class) {
         $row = taughtClass($class);
         abort_if($row->archived, 422, 'This class is archived.');
-        $data = $r->validate(['surah_id'=>'required_without:letter_id|nullable|integer|prohibits:letter_id', 'ayah_no'=>'nullable|integer|min:1',
-            'letter_id'=>'nullable|integer', 'instructions'=>'nullable|string|max:500', 'due_on'=>'nullable|date_format:Y-m-d']);
+        // A surah or ayah, a letter, or the teacher's own material or exercise, which then needs a title.
+        $data = $r->validate(['surah_id'=>'nullable|integer|prohibits:letter_id', 'ayah_no'=>'nullable|integer|min:1', 'letter_id'=>'nullable|integer',
+            'title'=>'required_without_all:surah_id,letter_id|nullable|string|max:150', 'instructions'=>'nullable|string|max:2000',
+            'link'=>'nullable|url:http,https|max:500', 'file'=>'nullable|file', 'must_do'=>'nullable|boolean',
+            'due_on'=>'nullable|date_format:Y-m-d|after_or_equal:'.now('Asia/Kuala_Lumpur')->toDateString()]);
+        unset($data['file']);
+        $data['must_do'] = $r->boolean('must_do', true);
+        if (!$data['must_do']) $data['due_on'] = null;
         if (!empty($data['surah_id'])) {
             $size = in_array((int) $data['surah_id'], App\StudyCatalog::ids(), true) ? iqraTable('surahs')->where('id', $data['surah_id'])->value('ayah_count') : 0;
             abort_if(!$size || ($data['ayah_no'] ?? 1) > $size, 422, 'Choose a surah and ayah from the list.');
         } else {
             $data['ayah_no'] = null;
-            abort_unless(iqraTable('hijaiyah_letters')->where('id', $data['letter_id'])->exists(), 422, 'Choose a letter from the list.');
+            abort_unless(empty($data['letter_id']) || iqraTable('hijaiyah_letters')->where('id', $data['letter_id'])->exists(), 422, 'Choose a letter from the list.');
         }
-        iqraTable('assignments')->insert($data + ['class_id'=>$class, 'created_at'=>Classroom::now()]);
-        Classroom::notify(iqraTable('class_members')->where('class_id', $class)->pluck('user_id'), 'assignment', $row->title, '/class');
+        if ($r->hasFile('file')) $data += Classroom::storeFile($r->file('file'));
+        $id = iqraTable('assignments')->insertGetId($data + ['class_id'=>$class, 'created_at'=>Classroom::now()]);
+        $task = Classroom::assignments(fn($q) => $q->where('assignments.id', $id))->first();
+        Classroom::notify(iqraTable('class_members')->where('class_id', $class)->pluck('user_id'), $data['must_do'] ? 'assignment' : 'material',
+            Classroom::label($task).' · '.$row->title.($task->due_on ? ' · '.$task->due_on : ''), '/class#task-'.$id);
         return portalJson(['ok'=>true]);
     });
     Route::post('/assignments/{assignment}/delete', function (int $assignment) {
-        $class = iqraTable('assignments')->where('id', $assignment)->value('class_id');
-        taughtClass((int) $class);
+        $row = iqraTable('assignments')->where('id', $assignment)->first();
+        taughtClass((int) ($row->class_id ?? 0));
+        Classroom::discard($row->file);
         Classroom::erase(iqraTable('submissions')->where('assignment_id', $assignment));
         iqraTable('assignments')->where('id', $assignment)->delete();
         return portalJson(['ok'=>true]);
@@ -208,11 +231,20 @@ Route::prefix('teacher')->middleware([RequireRole::class.':teacher', 'throttle:2
         return portalJson(['ok'=>true]);
     });
     Route::get('/recordings/{submission}', fn(int $submission) => Classroom::play(taughtSubmission($submission)->recording));
+    Route::get('/files/task/{assignment}', function (int $assignment) {
+        $row = iqraTable('assignments')->where('id', $assignment)->first();
+        taughtClass((int) ($row->class_id ?? 0));
+        return Classroom::download($row->file, $row->file_name);
+    });
+    Route::get('/files/answer/{submission}', function (int $submission) {
+        $row = taughtSubmission($submission);
+        return Classroom::download($row->file, $row->file_name);
+    });
     Route::post('/submissions/{submission}/review', function (Request $r, int $submission) {
         $work = taughtSubmission($submission);
         $r->validate(['verdict'=>'required|in:correct,improve', 'comment'=>'nullable|string|max:1000']);
         iqraTable('submissions')->where('id', $submission)->update(['verdict'=>$r->verdict, 'comment'=>$r->comment, 'reviewed_at'=>Classroom::now()]);
-        Classroom::notify([$work->user_id], 'review_'.$r->verdict, $work->title, '/class');
+        Classroom::notify([$work->user_id], 'review_'.$r->verdict, $work->title, '/class#task-'.$work->assignment_id);
         return portalJson(['ok'=>true]);
     });
 });

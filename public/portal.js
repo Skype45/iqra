@@ -13,8 +13,8 @@ let data=null,openClass=null,openLearner=null,filter={q:'',role:''},recorder=nul
 
 async function call(url,body){
  const response=await fetch(url,{method:body?'POST':'GET',cache:'no-store',
-   headers:{Accept:'application/json','Content-Type':'application/json','X-CSRF-TOKEN':document.querySelector('meta[name=csrf-token]').content},
-   body:body?JSON.stringify(body):undefined})
+   headers:{Accept:'application/json',...(body instanceof FormData?{}:{'Content-Type':'application/json'}),'X-CSRF-TOKEN':document.querySelector('meta[name=csrf-token]').content},
+   body:body instanceof FormData?body:body?JSON.stringify(body):undefined})
  if(response.status===401){location.replace('/login');throw Error('Sign in again.')}
  const result=await response.json().catch(()=>({}))
  if(!response.ok)throw Error(response.status===429?'Too many attempts. Try again in a minute.':response.status===419?'Refresh your session.':
@@ -22,12 +22,20 @@ async function call(url,body){
  return result
 }
 function task(a){
- const what=a.letter_id?`<span>Letter</span> <span lang="ar">${esc(a.glyph)}</span> ${own(a.letter)}`:`${own(a.surah)} · <span>${a.ayah_no?'Ayah '+a.ayah_no:'Whole surah'}</span>`
+ const what=a.title?own(a.title):a.letter_id?`<span>Letter</span> <span lang="ar">${esc(a.glyph)}</span> ${own(a.letter)}`:`${own(a.surah)} · <span>${a.ayah_no?'Ayah '+a.ayah_no:'Whole surah'}</span>`
  return `<strong>${what}</strong>`
 }
 const due=a=>a.due_on?`<span class="muted">Due ${esc(a.due_on)}</span>`:''
 const verdict=s=>!s.reviewed_at?'<span class="tag">Waiting for teacher</span>':s.verdict==='correct'?'<span class="tag">Correct</span>':'<span class="tag improve">Needs practice</span>'
-const player=s=>s.has_recording?`<div data-player>${button('Play recording','play',{id:s.id},'plain')}</div>`:'<p class="muted">No recording</p>'
+const player=s=>`${s.has_recording?`<div data-player>${button('Play recording','play',{id:s.id},'plain')}</div>`:''}${s.has_file?fileLink('answer',s):''}`
+const fileLink=(kind,row)=>`<a class="go plain file" href="/${area}/files/${kind}/${row.id}" download><span>Download</span> ${own(row.file_name)}</a>`
+const linkHost=url=>{try{return new URL(url).host}catch{return url}}
+const FILES='.pdf,.doc,.docx,.jpg,.jpeg,.png'
+// The teacher's announcement, file and tutorial link.
+const material=a=>`${a.instructions?`<p translate="no" class="words">${esc(a.instructions)}</p>`:''}${a.has_file||a.link?`<div class="acts">${a.has_file?fileLink('task',a):''}
+ ${a.link?`<a class="go plain file" href="${esc(a.link)}" target="_blank" rel="noopener noreferrer"><span>Open link</span> ${own(linkHost(a.link))}</a>`:''}</div>`:''}`
+const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kuala_Lumpur'})
+const late=(a,s)=>a.due_on&&s.submitted_at.slice(0,10)>a.due_on?' <span class="tag improve">Late</span>':''
 
 // ---- Learner ----
 function classPage(){
@@ -35,25 +43,34 @@ function classPage(){
  if(role==='general')return `<article><h3>You are learning on your own</h3><p>No teacher can see your progress. All lessons, Hafazan, Check and quizzes work as usual.</p>
  <h4>Want to learn with a teacher?</h4><p>Switch to a student account to join a class. Your progress is kept, and nothing is shared until you join a class and agree.</p>
  <div class="acts">${button('Switch to a student account','switchAccount',{to:'learner'})}<a href="/">Back to learning</a></div></article>`
- return classes.map(c=>`<article><div class="head"><h3>${own(c.title)}</h3>${c.archived?'<span class="tag">Archived</span>':''}</div>
+ const tries=a=>submissions.filter(s=>s.assignment_id===a.id) // newest first
+ const item=(a,c)=>{
+   const sent=tries(a),overdue=a.must_do&&!sent.length&&a.due_on&&a.due_on<today()
+   return `<div class="item" id="task-${a.id}"><div class="head">${task(a)}<span>${overdue?'<span class="tag improve">Overdue</span> ':''}${due(a)}</span></div>
+   ${material(a)}${a.text?`<div class="arabic" lang="ar" dir="rtl">${esc(a.text)}</div>`:''}
+   ${c.archived||!a.must_do?'':`<div class="acts">${a.surah_id||a.letter_id?button('Record for teacher','record',{id:a.id}):''}
+   ${a.surah_id?`<a href="/?surah=${a.surah_id}&ayah=${a.ayah_no||1}#recitation">Practise first</a>`:''}</div>
+   <details class="answer" ${a.surah_id||a.letter_id||sent.length?'':'open'}><summary>${a.surah_id||a.letter_id?'Other ways to answer':'Your answer'}</summary>
+   <form data-send="sendFile" data-id="${a.id}">${field('Word, PDF or picture, up to 10 MB',`<input type="file" name="file" required accept="${FILES}">`)}<div class="acts"><button>Send file</button>
+   ${a.surah_id||a.letter_id?'':button('Record for teacher','record',{id:a.id},'plain')}${button('Mark as done','done',{id:a.id},'plain')}</div></form></details><div data-recorder="${a.id}" role="status"></div>`}
+   ${sent.map(s=>`<div class="item"><div class="head"><span class="muted">${esc(s.submitted_at.slice(0,16))}</span><span>${verdict(s)}${late(a,s)}</span></div>
+   ${s.comment?`<p translate="no">${esc(s.comment)}</p>`:''}${s.has_recording||s.has_file?`<div class="acts">${player(s)}${button(s.has_file?'Delete file':'Delete recording','unrecord',{id:s.id},'danger')}</div>`:''}</div>`).join('')}</div>`
+ }
+ const group=(title,list,c)=>list.length?`<h4>${title}</h4>${list.map(a=>item(a,c)).join('')}`:''
+ return classes.map(c=>{
+ const mine=assignments.filter(a=>a.class_id===c.id),open=a=>a.must_do&&(!tries(a).length||tries(a)[0].verdict==='improve')
+ const byDue=(x,y)=>(x.due_on||'9999').localeCompare(y.due_on||'9999')
+ return `<article><div class="head"><h3>${own(c.title)}</h3>${c.archived?'<span class="tag">Archived</span>':''}</div>
  <p class="muted"><span>Teacher</span>: ${own(c.teacher)}</p>
- <h4>Assignments</h4>${assignments.filter(a=>a.class_id===c.id).map(a=>{
-   const tries=submissions.filter(s=>s.assignment_id===a.id)
-   return `<div class="item"><div class="head">${task(a)}${due(a)}</div>
-   ${a.instructions?`<p translate="no">${esc(a.instructions)}</p>`:''}
-   ${a.text?`<div class="arabic" lang="ar" dir="rtl">${esc(a.text)}</div>`:''}
-   ${c.archived?'':`<div class="acts">${button('Record for teacher','record',{id:a.id})}${button('Mark as done','done',{id:a.id},'plain')}
-   ${a.surah_id?`<a href="/?surah=${a.surah_id}&ayah=${a.ayah_no||1}#recitation">Practise first</a>`:''}</div><div data-recorder="${a.id}" role="status"></div>`}
-   ${tries.map(s=>`<div class="item"><div class="head"><span class="muted">${esc(s.submitted_at.slice(0,16))}</span>${verdict(s)}</div>
-   ${s.comment?`<p translate="no">${esc(s.comment)}</p>`:''}${s.has_recording?player(s)+`<div class="acts">${button('Delete recording','unrecord',{id:s.id},'danger')}</div>`:''}</div>`).join('')}</div>`
- }).join('')||'<p class="muted">No assignments yet.</p>'}
+ ${group('To do',mine.filter(open).sort(byDue),c)}${group('Learning materials',mine.filter(a=>!a.must_do),c)}${group('Sent',mine.filter(a=>a.must_do&&!open(a)),c)}
+ ${mine.length?'':'<p class="muted">Nothing from your teacher yet.</p>'}
  <h4>Teacher comments</h4>${feedback.filter(f=>f.class_id===c.id).map(f=>`<div class="item"><span class="muted">${esc(f.created_at.slice(0,10))}</span><p translate="no">${esc(f.body)}</p></div>`).join('')||'<p class="muted">No comments yet.</p>'}
- <div class="acts">${button('Leave class','leave',{id:c.id},'danger')}</div></article>`).join('')+`
+ <div class="acts">${button('Leave class','leave',{id:c.id},'danger')}</div></article>`}).join('')+`
  <article><h3>Join a class</h3><form data-send="join"><div class="pair">
  ${field('Class code','<input name="code" required maxlength="12" autocomplete="off">')}
  ${field('Your name for the teacher',`<input name="name" required maxlength="100" value="${esc(name)}">`)}</div>
- <label class="tick"><input type="checkbox" name="consent" required><span>I agree that this teacher can see my name and my learning progress in IQRA, including past results. Recordings are shared only when I send them.</span></label>
- <p class="muted">Recordings you send are kept for up to 90 days. You can delete them or leave the class at any time.</p>
+ <label class="tick"><input type="checkbox" name="consent" required><span>I agree that this teacher can see my name and my learning progress in IQRA, including past results. Recordings and files are shared only when I send them.</span></label>
+ <p class="muted">Recordings and files you send are kept for up to 90 days. You can delete them or leave the class at any time.</p>
  <div><button>Join class</button></div></form></article>
  ${role==='learner'&&!classes.length?`<article><h3>Prefer to learn on your own?</h3><p>A general account has every lesson but no classes or teacher.</p>${button('Switch to a general account','switchAccount',{to:'general'},'plain')}</article>`:''}
  ${role==='learner'&&application!=='pending'?`<article><h3>Are you a teacher?</h3>
@@ -126,11 +143,11 @@ function classPart(){
 function classDetail(){
  const {learners,assignments,submissions}=openClass,c=openClass.class,part=classPart(),base='class/'+c.id+'/'
  const waiting=submissions.filter(s=>!s.reviewed_at),done=submissions.filter(s=>s.reviewed_at)
- const steps=[[learners.length,'Give learners the class code'],[assignments.length,'Give the first assignment'],[done.length,'Review the work they send']]
+ const steps=[[learners.length,'Give learners the class code'],[assignments.length,'Share material or give the first task'],[done.length,'Review the work they send']]
  return `${back('','← All classes')}
  <article><div class="head"><h3>${own(c.title)}</h3>${c.archived?'<span class="tag">Archived</span>':`<div class="codeBox"><span class="muted">Class code</span> <span class="code" translate="no">${esc(c.code)}</span>${button('Copy code','copyCode',{code:c.code},'plain')}</div>`}</div>
  ${c.archived||steps.every(([ok])=>ok)?'':`<ol class="steps">${steps.map(([ok,text])=>`<li class="${ok?'done':''}"><span>${text}</span>${ok?' <span class="tag">Done</span>':''}</li>`).join('')}</ol>`}</article>
- ${sections('Class sections',[[base+'review','To review',waiting.length],[base+'learners','Learners',learners.length],[base+'assignments','Assignments',assignments.length],[base+'settings','Settings']],base+part)}
+ ${sections('Class sections',[[base+'review','To review',waiting.length],[base+'learners','Learners',learners.length],[base+'assignments','Materials and tasks',assignments.length],[base+'settings','Settings']],base+part)}
  ${{review:()=>reviewPart(waiting,done),learners:learnersPart,assignments:assignmentsPart,settings:settingsPart}[part]()}`
 }
 function reviewPart(waiting,done){
@@ -138,12 +155,12 @@ function reviewPart(waiting,done){
  const item=s=>{
    const a=assignments.find(x=>x.id===s.assignment_id)
    return `<article><div class="head"><h3>${own(learners.find(l=>l.id===s.user_id)?.name)}</h3><span class="muted">${esc(s.submitted_at.slice(0,16))}</span></div>
-   <p>${task(a)} ${s.reviewed_at?verdict(s):''}</p>${a.text?`<div class="arabic" lang="ar" dir="rtl">${esc(a.text)}</div>`:''}
-   ${s.has_recording?player(s):empty('Marked as done without a recording.')}
+   <p>${task(a)} ${s.reviewed_at?verdict(s):''}${late(a,s)}</p>${a.text?`<div class="arabic" lang="ar" dir="rtl">${esc(a.text)}</div>`:''}
+   ${s.has_recording||s.has_file?`<div class="acts">${player(s)}</div>`:empty('Marked as done without a recording or file.')}
    <form data-send="review" data-id="${s.id}">${field('Comment (optional)',`<textarea name="comment" maxlength="1000">${esc(s.comment)}</textarea>`)}
    <div class="acts"><button name="verdict" value="correct">✓ <span>Correct</span></button><button class="plain" name="verdict" value="improve">↻ <span>Needs practice</span></button></div></form></article>`
  }
- return `<p class="muted">Listen to the recording, then choose a result. The learner sees it with your comment.</p>
+ return `<p class="muted">Listen to the recording or open the file, then choose a result. The learner sees it with your comment.</p>
  ${waiting.map(item).join('')||'<article><strong>Nothing to review.</strong><p class="muted">New work from learners appears here.</p></article>'}
  ${done.length?`<details><summary>Already reviewed (${done.length})</summary>${done.map(item).join('')}</details>`:''}`
 }
@@ -156,20 +173,26 @@ function learnersPart(){
 }
 function assignmentsPart(){
  const {learners,assignments,submissions}=openClass,c=openClass.class
- const form=`<form data-send="assign"><div class="pair">
- ${field('Type','<select name="type"><option value="surah">Surah or ayah</option><option value="letter">Letter</option></select>')}
- ${field('Surah',`<select name="surah_id">${catalog.surahs.map(s=>`<option translate="no" value="${s.id}">${s.id}. ${esc(s.name)}</option>`).join('')}</select>`)}
+ const form=`<form data-send="assign">
+ ${field('What do you want to share?','<select name="type"><option value="own">Own material or exercise</option><option value="surah">Recite a surah or ayah</option><option value="letter">Pronounce a letter</option></select>')}
+ ${field('Title','<input name="title" maxlength="150">')}
+ <div class="pair">${field('Surah',`<select name="surah_id">${catalog.surahs.map(s=>`<option translate="no" value="${s.id}">${s.id}. ${esc(s.name)}</option>`).join('')}</select>`)}
  ${field('Ayah','<select name="ayah_no"></select>')}
- ${field('Letter',`<select name="letter_id">${catalog.letters.map(l=>`<option translate="no" value="${l.id}">${esc(l.glyph)} ${esc(l.name)}</option>`).join('')}</select>`)}
- ${field('Due date (optional)','<input type="date" name="due_on">')}</div>
- ${field('Instructions (optional)','<textarea name="instructions" maxlength="500"></textarea>')}<div><button>Give assignment</button></div></form>`
- return `${c.archived?'':`<article><details ${assignments.length?'':'open'}><summary>New assignment</summary><p class="muted">Every learner in this class receives it.</p>${form}</details></article>`}
+ ${field('Letter',`<select name="letter_id">${catalog.letters.map(l=>`<option translate="no" value="${l.id}">${esc(l.glyph)} ${esc(l.name)}</option>`).join('')}</select>`)}</div>
+ ${field('Announcement or instructions (optional)','<textarea name="instructions" maxlength="2000"></textarea>')}
+ <div class="pair">${field('File (optional): Word, PDF or picture, up to 10 MB',`<input type="file" name="file" accept="${FILES}">`)}
+ ${field('Tutorial link (optional)','<input type="url" name="link" maxlength="500" placeholder="https://">')}</div>
+ <label class="tick"><input type="checkbox" name="must_do" value="1" checked><span>Students must complete this and send an answer</span></label>
+ ${field('Due date (optional)',`<input type="date" name="due_on" min="${today()}">`)}
+ <div><button>Share with class</button></div></form>`
+ return `${c.archived?'':`<article><details ${assignments.length?'':'open'}><summary>New material or task</summary><p class="muted">Every learner in this class receives it and gets a notification.</p>${form}</details></article>`}
  ${assignments.map(a=>{
-   const sent=new Set(submissions.filter(s=>s.assignment_id===a.id).map(s=>s.user_id)).size
-   return `<article><div class="head"><h3>${task(a)}</h3>${due(a)}</div>${a.instructions?`<p translate="no">${esc(a.instructions)}</p>`:''}
-   <p class="muted">Submitted by ${sent} of ${learners.length}</p><progress aria-label="Submitted" max="${learners.length||1}" value="${sent}"></progress>
-   <div class="acts">${button('Delete assignment','dropAssignment',{id:a.id},'danger')}</div></article>`
- }).join('')||`<article>${empty('No assignments yet.')}</article>`}`
+   const sent=new Set(submissions.filter(s=>s.assignment_id===a.id).map(s=>s.user_id)),missing=learners.filter(l=>!sent.has(l.id))
+   return `<article id="task-${a.id}"><div class="head"><h3>${task(a)}</h3><span>${a.must_do?'<span class="tag">Required</span> ':'<span class="tag">For reading</span> '}${due(a)}</span></div>${material(a)}
+   ${a.must_do?`<p class="muted">Submitted by ${sent.size} of ${learners.length}</p><progress aria-label="Submitted" max="${learners.length||1}" value="${sent.size}"></progress>
+   ${missing.length?`<details><summary>Not sent yet (${missing.length})</summary><p>${missing.map(l=>own(l.name)).join(', ')}</p></details>`:''}`:''}
+   <div class="acts">${button('Delete','dropAssignment',{id:a.id},'danger')}</div></article>`
+ }).join('')||`<article>${empty('Nothing shared yet.')}</article>`}`
 }
 function settingsPart(){
  return openClass.class.archived?`<article><h3>Restore class</h3><p>Learners can send work again.</p>${button('Restore class','classAction',{act:'restore'})}</article>`:
@@ -179,9 +202,12 @@ function settingsPart(){
 function assignmentFields(){
  const form=document.querySelector('[data-send=assign]')
  if(!form)return
- const letter=form.type.value==='letter'
- for(const name of ['surah_id','ayah_no'])form[name].parentElement.hidden=letter
- form.letter_id.parentElement.hidden=!letter
+ const type=form.type.value
+ for(const name of ['surah_id','ayah_no'])form[name].parentElement.hidden=type!=='surah'
+ form.letter_id.parentElement.hidden=type!=='letter'
+ form.elements.title.parentElement.hidden=type!=='own'
+ form.elements.title.required=type==='own'
+ form.due_on.parentElement.hidden=!form.must_do.checked
  if(form.dataset.surah!==form.surah_id.value){
    form.dataset.surah=form.surah_id.value
    form.ayah_no.innerHTML='<option value="">Whole surah</option>'+Array.from({length:catalog.surahs.find(s=>s.id===+form.surah_id.value).ayah_count},(_,i)=>`<option value="${i+1}">Ayah ${i+1}</option>`).join('')
@@ -258,8 +284,26 @@ async function load(){
 window.addEventListener('hashchange',()=>run(null,async()=>{
  await load()
  scrollTo(0,0)
+ showTask()
  root.querySelector('.sections [aria-current]')?.focus({preventScroll:true})
 }))
+// A notification opens its own task.
+function showTask(){
+ const target=/^#task-\d+$/.test(location.hash)&&document.querySelector(location.hash)
+ if(target){target.scrollIntoView({block:'start'});target.classList.add('found')}
+}
+function withFile(values){
+ const form=new FormData()
+ for(const [key,value] of Object.entries(values)){
+   if(value instanceof File){
+     if(!value.size)continue
+     if(value.size>10485760)throw Error('Choose a file up to 10 MB.')
+     say('Uploading…')
+   }
+   if(value!==''&&value!=null)form.append(key,value)
+ }
+ return form
+}
 const classUrl=()=>'/teacher/classes/'+openClass.class.id
 const learnerUrl=()=>classUrl()+'/learners/'+openLearner.id
 async function change(url,body,message){
@@ -273,7 +317,7 @@ const actions={
  sendRecording:async d=>change('/class/submit',{assignment:+d.id,pcm:await encodeClip(document.querySelector(`[data-recorder="${d.id}"]`).clip,120)},'Sent to your teacher.'),
  switchAccount:d=>change('/class/account',{role:d.to},'Account type changed.'),
  done:d=>change('/class/submit',{assignment:+d.id},'Marked as done.'),
- unrecord:d=>ask('Delete this recording?')&&change(`/class/recordings/${d.id}/delete`,{},'Recording deleted.'),
+ unrecord:d=>ask('Delete what you sent?')&&change(`/class/recordings/${d.id}/delete`,{},'Deleted.'),
  leave:d=>ask('Leave this class? Your recordings, submissions and comments for it will be deleted.')&&change('/class/leave',{class:+d.id},'You left the class.'),
  play:async(d,control)=>{
    const response=await fetch(`/${area}/recordings/${d.id}`,{cache:'no-store'})
@@ -286,7 +330,7 @@ const actions={
  },
  copyCode:async d=>{await navigator.clipboard.writeText(d.code);say('Code copied.')},
  classAction:d=>(d.act==='restore'||ask(d.act==='archive'?'Archive this class? Learners can no longer send work.':'Make a new code? The old code stops working.'))&&change(classUrl()+'/update',{action:d.act},'Saved.'),
- dropAssignment:d=>ask('Delete this assignment and all work sent for it?')&&change(`/teacher/assignments/${d.id}/delete`,{},'Assignment deleted.'),
+ dropAssignment:d=>ask('Delete this and all work sent for it?')&&change(`/teacher/assignments/${d.id}/delete`,{},'Deleted.'),
  removeLearner:async()=>{
    if(!ask('Remove this learner? Their recordings, submissions and comments for this class will be deleted.'))return
    const url=learnerUrl()+'/remove'
@@ -316,7 +360,9 @@ const sends={
    await load()
    say('Class created.')
  },
- assign:f=>change(classUrl()+'/assignments',{...(f.type==='letter'?{letter_id:+f.letter_id}:{surah_id:+f.surah_id,ayah_no:+f.ayah_no||null}),instructions:f.instructions,due_on:f.due_on||null},'Assignment given.'),
+ assign:f=>change(classUrl()+'/assignments',withFile({...(f.type==='letter'?{letter_id:f.letter_id}:f.type==='surah'?{surah_id:f.surah_id,ayah_no:f.ayah_no}:{title:f.title.trim()}),
+   instructions:f.instructions.trim(),link:f.link.trim(),file:f.file,must_do:f.must_do?1:0,due_on:f.must_do?f.due_on:''}),'Shared with the class.'),
+ sendFile:(f,d)=>change('/class/submit',withFile({assignment:d.id,file:f.file}),'Sent to your teacher.'),
  review:(f,d)=>change(`/teacher/submissions/${d.id}/review`,f,'Review saved.'),
  feedback:f=>change(learnerUrl()+'/feedback',f,'Comment sent.'),
  search:f=>{filter={q:f.q.trim(),role:f.role};return load()}
@@ -347,4 +393,4 @@ document.addEventListener('change',event=>{
  }
 })
 window.addEventListener('pagehide',()=>stopRecorder(true))
-run(null,load)
+run(null,async()=>{await load();showTask()})

@@ -32,6 +32,13 @@ elseif (!str_contains($admin->query("SHOW COLUMNS FROM users LIKE 'role'")->fetc
     $admin->exec("ALTER TABLE users MODIFY role ENUM('learner','teacher','admin','general') NOT NULL DEFAULT 'learner'");
 }
 if (!in_array('full_name',$columns,true)) $admin->exec('ALTER TABLE users ADD full_name VARCHAR(100)');
+// Learning materials and file answers.
+foreach (['assignments'=>['title'=>'VARCHAR(150)','link'=>'VARCHAR(500)','file'=>'CHAR(40)','file_name'=>'VARCHAR(150)','must_do'=>'BOOLEAN NOT NULL DEFAULT TRUE'],
+    'submissions'=>['file'=>'CHAR(40)','file_name'=>'VARCHAR(150)']] as $table=>$fields) {
+    $present=$admin->query("SHOW COLUMNS FROM $table")->fetchAll(PDO::FETCH_COLUMN);
+    foreach ($fields as $field=>$type) if (!in_array($field,$present,true)) $admin->exec("ALTER TABLE $table ADD $field $type");
+}
+$admin->exec('ALTER TABLE assignments MODIFY instructions VARCHAR(2000)');
 if (!$admin->query("SHOW TABLES LIKE 'members'")->fetchColumn()) {
     $admin->exec('CREATE SQL SECURITY INVOKER VIEW members AS SELECT * FROM users');
 }

@@ -30,17 +30,19 @@ Artisan::command('iqra:make-admin {email}',function($email){
  $user->update(['role'=>'admin']);
  $this->info('This account is now an admin. Sign in again to open /admin.');
 });
-// Class recordings and notifications are kept for 90 days. Also clears files whose submission no longer exists.
+// Recordings, file answers and notifications are kept for 90 days. Also clears files whose submission no longer exists.
 Artisan::command('iqra:purge-recordings',function(){
- iqraTable('submissions')->where('submitted_at','<',now('Asia/Kuala_Lumpur')->subDays(90)->toDateTimeString())->update(['recording'=>null]);
- $kept=iqraTable('submissions')->whereNotNull('recording')->pluck('recording')->flip();
+ iqraTable('submissions')->where('submitted_at','<',now('Asia/Kuala_Lumpur')->subDays(90)->toDateTimeString())->update(['recording'=>null,'file'=>null,'file_name'=>null]);
+ $kept=iqraTable('submissions')->whereNotNull('recording')->pluck('recording')
+  ->concat(iqraTable('submissions')->whereNotNull('file')->pluck('file'))
+  ->concat(iqraTable('assignments')->whereNotNull('file')->pluck('file'))->flip(); // class materials stay with their task
  iqraTable('notifications')->where('created_at','<',now('Asia/Kuala_Lumpur')->subDays(90)->toDateTimeString())->delete();
  $removed=0;
  foreach(glob(App\Classroom::path('*')) as $file){
    // An hour's grace: a file is written just before its database row.
    if(!isset($kept[basename($file)])&&filemtime($file)<time()-3600&&unlink($file))$removed++;
  }
- $this->info($removed.' recordings removed');
+ $this->info($removed.' files removed');
 });
 Schedule::command('iqra:purge-recordings')->daily();
 Schedule::command('iqra:reminders')->everyMinute()->withoutOverlapping(5);

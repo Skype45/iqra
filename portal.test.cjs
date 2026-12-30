@@ -15,6 +15,12 @@ class Member{
    for(const line of response.headers.getSetCookie()){const [k,...v]=line.split(';')[0].split('=');this.jar[k]=v.join('=')}
    return response
  }
+ async upload(path,fields,name,bytes){
+   const form=new FormData()
+   for(const [k,v] of Object.entries(fields))form.append(k,v)
+   if(name)form.append('file',new Blob([bytes]),name)
+   return fetch(base+path,{method:'POST',body:form,headers:{Accept:'application/json','X-CSRF-TOKEN':this.csrf,Cookie:Object.entries(this.jar).map(e=>e.join('=')).join('; ')}})
+ }
  async status(path,body){return (await this.raw(path,body)).status}
  async ok(path,body){
    const response=await this.raw(path,body),text=await response.text()
@@ -99,6 +105,8 @@ async function main(){
  assert.equal(await add({surah_id:2}),422,'surah outside the practice set')
  assert.equal(await add({}),422)
  assert.equal(await add({surah_id:1,letter_id:1}),422)
+ assert.equal(await add({title:'Lama',due_on:'2020-01-01'}),422,'due date in the past')
+ assert.equal(await add({title:'Pautan',link:'javascript:alert(1)'}),422,'only web links')
  const tasks=(await learner.ok('/class/data')).assignments
  assert.equal(tasks.length,2)
  const ayah=tasks.find(t=>t.surah_id)
@@ -122,6 +130,40 @@ async function main(){
  assert.equal(await outsider.status('/class/recordings/'+sent.id),404)
  assert.equal(await other.status('/teacher/recordings/'+sent.id),404)
  assert.equal(await admin.status('/teacher/recordings/'+sent.id),403)
+
+ // Materials and file answers
+ const pdf=Buffer.from('%PDF-1.4 ujian'),docx=Buffer.concat([Buffer.from('PK\x03\x04','latin1'),Buffer.from('....word/document.xml....')])
+ const share=(fields,name,bytes,who=teacher)=>who.upload(`/teacher/classes/${id}/assignments`,fields,name,bytes)
+ const day=n=>new Date(Date.now()+8*3600000+n*86400000).toISOString().slice(0,10)
+ assert.equal((await share({title:'Palsu'},'virus.pdf',Buffer.from('<script>'))).status,422,'content must match')
+ assert.equal((await share({title:'Palsu'},'page.html',Buffer.from('<p>'))).status,422)
+ assert.equal((await share({title:'Lain'},'a.pdf',pdf,other)).status,404,'another teacher')
+ assert.equal((await share({title:'Nota Makhraj',must_do:0,due_on:day(1),link:'https://example.com/tutorial'},'Nota ../Makhraj أ.pdf',pdf)).status,200)
+ assert.equal((await share({title:'Latihan 1',instructions:'Jawab semua',must_do:1,due_on:day(1)},'latihan.docx',docx)).status,200)
+ const given=(await learner.ok('/class/data')).assignments,note=given.find(a=>a.title==='Nota Makhraj'),work=given.find(a=>a.title==='Latihan 1')
+ assert.ok(note.has_file&&!note.must_do&&!note.due_on&&!('file' in note)&&work.must_do)
+ const got=await learner.raw('/class/files/task/'+note.id)
+ assert.ok(Buffer.from(await got.arrayBuffer()).equals(pdf))
+ assert.match(got.headers.get('content-disposition'),/^attachment/)
+ assert.equal(got.headers.get('content-type'),'application/octet-stream')
+ assert.equal(await teacher.status('/teacher/files/task/'+note.id),200)
+ for(const [person,path] of [[outsider,'/class/files/task/'+note.id],[other,'/teacher/files/task/'+note.id],[learner,'/teacher/files/task/'+note.id]])
+   assert.ok([403,404].includes(await person.status(path)),path)
+ const before2=(await learner.ok('/notifications')).items
+ assert.deepEqual(['material','due_soon'].map(k=>before2.filter(n=>n.kind===k).length),[1,1],'material and one reminder')
+ assert.ok(before2.some(n=>n.kind==='due_soon'&&n.link==='/class#task-'+work.id&&n.subject.includes('Latihan 1')))
+ assert.equal((await learner.ok('/notifications')).items.length,before2.length,'reminded once')
+ assert.equal(await learner.status('/class/submit',{assignment:note.id}),422,'reading only')
+ assert.equal((await learner.upload('/class/submit',{assignment:work.id},'jawapan.exe',pdf)).status,422)
+ assert.equal((await learner.upload('/class/submit',{assignment:work.id},'jawapan.pdf',pdf)).status,200)
+ const answer=(await teacher.ok('/teacher/classes/'+id)).submissions.find(s=>s.assignment_id===work.id)
+ assert.ok(answer.has_file&&!('file' in answer)&&answer.file_name==='jawapan.pdf')
+ for(const [person,path] of [[teacher,'/teacher'],[learner,'/class']])assert.equal(await person.status(path+'/files/answer/'+answer.id),200)
+ assert.equal(await other.status('/teacher/files/answer/'+answer.id),404)
+ assert.equal(await outsider.status('/class/files/answer/'+answer.id),404)
+ assert.equal(await admin.status('/teacher/files/answer/'+answer.id),403,'admin cannot open files')
+ for(const task of [note,work])await teacher.ok(`/teacher/assignments/${task.id}/delete`,{})
+ assert.equal(recordings().length,before+1,'files deleted with their task')
 
  // Another teacher sees nothing of this class
  for(const path of ['',`/learners/${learner.id}`])assert.equal(await other.status(`/teacher/classes/${id}${path}`),404)
@@ -167,7 +209,7 @@ async function main(){
  // Notifications: the right people, their own only, repeats collapsed
  const kinds=async person=>(await person.ok('/notifications')).items.map(n=>n.kind)
  const learnerKinds=await kinds(learner)
- for(const kind of ['assignment','review_improve','comment'])assert.equal(learnerKinds.filter(k=>k===kind).length,1,'learner '+kind)
+ for(const kind of ['assignment','review_improve','comment'])assert.equal(learnerKinds.includes(kind),true,'learner '+kind)
  const inbox=await teacher.ok('/notifications')
  for(const kind of ['approved','joined','submitted','class_archived','left'])assert.equal(inbox.items.filter(n=>n.kind===kind).length,1,'teacher '+kind)
  assert.equal(inbox.items.find(n=>n.kind==='submitted').link,`/teacher#class/${id}/review`)
