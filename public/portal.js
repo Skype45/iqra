@@ -9,7 +9,7 @@ const say=text=>{notice.textContent=text}
 const ask=text=>confirm(iqraText(text))
 const field=(label,input)=>`<label>${label}${input}</label>`
 const button=(label,action,data={},kind='')=>`<button type="button" class="${kind}" data-do="${action}" ${Object.entries(data).map(([k,v])=>`data-${k}="${esc(v)}"`).join(' ')}>${label}</button>`
-let data=null,openClass=null,openLearner=null,filter={q:'',role:''},recorder=null,loads=0
+let data=null,openClass=null,openLearner=null,filter={q:'',role:''},recorder=null,loads=0,editing=null
 
 async function call(url,body){
  const response=await fetch(url,{method:body?'POST':'GET',cache:'no-store',
@@ -171,27 +171,35 @@ function learnersPart(){
  <tbody>${learners.map(l=>`<tr><td><a href="#class/${c.id}/learner-${l.id}">${own(l.name)}</a></td><td>${esc(l.last_active||'–')} ${l.days?'':'<span class="tag improve">Not active this week</span>'}</td><td>${l.days}</td><td>${l.memorized}</td><td>${l.checks}</td></tr>`).join('')}</tbody></table></div>`:
  `<strong>No learners yet.</strong><ol class="steps"><li>Give learners the class code above.</li><li>They sign in to IQRA and open My class.</li><li>They enter the code and agree to share their progress.</li></ol>`}</article>`
 }
+// One form for a new task and for editing. locked: somebody has answered, so the recitation stays as it is.
+function taskForm(a=null,locked=false){
+ const type=!a||a.title?'own':a.surah_id?'surah':'letter',pick=(now,value)=>now===value?'selected':''
+ return `<form data-send="${a?'editTask':'assign'}" data-task ${a?`data-id="${a.id}" data-ayah="${a.ayah_no||''}"`:''} ${locked?'data-locked':''}>
+ ${a?`<input type="hidden" name="type" value="${type}">`:field('What do you want to share?','<select name="type"><option value="own">Own material or exercise</option><option value="surah">Recite a surah or ayah</option><option value="letter">Pronounce a letter</option></select>')}
+ ${field('Title',`<input name="title" maxlength="150" value="${esc(a?.title)}">`)}
+ <div class="pair">${field('Surah',`<select name="surah_id">${catalog.surahs.map(s=>`<option translate="no" value="${s.id}" ${pick(a?.surah_id,s.id)}>${s.id}. ${esc(s.name)}</option>`).join('')}</select>`)}
+ ${field('Ayah','<select name="ayah_no"></select>')}
+ ${field('Letter',`<select name="letter_id">${catalog.letters.map(l=>`<option translate="no" value="${l.id}" ${pick(a?.letter_id,l.id)}>${esc(l.glyph)} ${esc(l.name)}</option>`).join('')}</select>`)}</div>
+ ${locked&&type!=='own'?empty('Students have already answered. The surah, ayah or letter cannot change.'):''}
+ ${field('Announcement or instructions (optional)',`<textarea name="instructions" maxlength="2000">${esc(a?.instructions)}</textarea>`)}
+ <div class="pair">${field(a?.has_file?'Replace the file: Word, PDF or picture, up to 10 MB':'File (optional): Word, PDF or picture, up to 10 MB',`<input type="file" name="file" accept="${FILES}">`)}
+ ${field('Tutorial link (optional)',`<input type="url" name="link" maxlength="500" placeholder="https://" value="${esc(a?.link)}">`)}</div>
+ ${a?.has_file?`<label class="tick"><input type="checkbox" name="remove_file" value="1"><span><span>Remove the current file</span>: ${own(a.file_name)}</span></label>`:''}
+ <label class="tick"><input type="checkbox" name="must_do" value="1" ${!a||a.must_do?'checked':''}><span>Students must complete this and send an answer</span></label>
+ ${field('Due date (optional)',`<input type="date" name="due_on" min="${a?.due_on&&a.due_on<today()?a.due_on:today()}" value="${esc(a?.due_on)}">`)}
+ ${a?`<label class="tick"><input type="checkbox" name="notify" value="1" checked><span>Tell students about this change</span></label>
+ <div class="acts"><button>Save changes</button>${button('Cancel','cancelEdit',{},'plain')}</div>`:'<div><button>Share with class</button></div>'}</form>`
+}
 function assignmentsPart(){
  const {learners,assignments,submissions}=openClass,c=openClass.class
- const form=`<form data-send="assign">
- ${field('What do you want to share?','<select name="type"><option value="own">Own material or exercise</option><option value="surah">Recite a surah or ayah</option><option value="letter">Pronounce a letter</option></select>')}
- ${field('Title','<input name="title" maxlength="150">')}
- <div class="pair">${field('Surah',`<select name="surah_id">${catalog.surahs.map(s=>`<option translate="no" value="${s.id}">${s.id}. ${esc(s.name)}</option>`).join('')}</select>`)}
- ${field('Ayah','<select name="ayah_no"></select>')}
- ${field('Letter',`<select name="letter_id">${catalog.letters.map(l=>`<option translate="no" value="${l.id}">${esc(l.glyph)} ${esc(l.name)}</option>`).join('')}</select>`)}</div>
- ${field('Announcement or instructions (optional)','<textarea name="instructions" maxlength="2000"></textarea>')}
- <div class="pair">${field('File (optional): Word, PDF or picture, up to 10 MB',`<input type="file" name="file" accept="${FILES}">`)}
- ${field('Tutorial link (optional)','<input type="url" name="link" maxlength="500" placeholder="https://">')}</div>
- <label class="tick"><input type="checkbox" name="must_do" value="1" checked><span>Students must complete this and send an answer</span></label>
- ${field('Due date (optional)',`<input type="date" name="due_on" min="${today()}">`)}
- <div><button>Share with class</button></div></form>`
- return `${c.archived?'':`<article><details ${assignments.length?'':'open'}><summary>New material or task</summary><p class="muted">Every learner in this class receives it and gets a notification.</p>${form}</details></article>`}
+ return `${c.archived?'':`<article><details ${assignments.length?'':'open'}><summary>New material or task</summary><p class="muted">Every learner in this class receives it and gets a notification.</p>${taskForm()}</details></article>`}
  ${assignments.map(a=>{
    const sent=new Set(submissions.filter(s=>s.assignment_id===a.id).map(s=>s.user_id)),missing=learners.filter(l=>!sent.has(l.id))
+   if(editing===a.id&&!c.archived)return `<article id="task-${a.id}"><h3>Edit</h3>${taskForm(a,sent.size>0)}</article>`
    return `<article id="task-${a.id}"><div class="head"><h3>${task(a)}</h3><span>${a.must_do?'<span class="tag">Required</span> ':'<span class="tag">For reading</span> '}${due(a)}</span></div>${material(a)}
    ${a.must_do?`<p class="muted">Submitted by ${sent.size} of ${learners.length}</p><progress aria-label="Submitted" max="${learners.length||1}" value="${sent.size}"></progress>
    ${missing.length?`<details><summary>Not sent yet (${missing.length})</summary><p>${missing.map(l=>own(l.name)).join(', ')}</p></details>`:''}`:''}
-   <div class="acts">${button('Delete','dropAssignment',{id:a.id},'danger')}</div></article>`
+   <div class="acts">${c.archived?'':button('Edit','editTask',{id:a.id},'plain')}${button('Delete','dropAssignment',{id:a.id},'danger')}</div></article>`
  }).join('')||`<article>${empty('Nothing shared yet.')}</article>`}`
 }
 function settingsPart(){
@@ -200,17 +208,19 @@ function settingsPart(){
  <article><h3>Archive class</h3><p>Use this when the class has ended. Nothing is deleted, but learners can no longer send work. You can restore it later.</p>${button('Archive class','classAction',{act:'archive'},'danger')}</article>`
 }
 function assignmentFields(){
- const form=document.querySelector('[data-send=assign]')
- if(!form)return
- const type=form.type.value
- for(const name of ['surah_id','ayah_no'])form[name].parentElement.hidden=type!=='surah'
- form.letter_id.parentElement.hidden=type!=='letter'
- form.elements.title.parentElement.hidden=type!=='own'
- form.elements.title.required=type==='own'
- form.due_on.parentElement.hidden=!form.must_do.checked
- if(form.dataset.surah!==form.surah_id.value){
-   form.dataset.surah=form.surah_id.value
-   form.ayah_no.innerHTML='<option value="">Whole surah</option>'+Array.from({length:catalog.surahs.find(s=>s.id===+form.surah_id.value).ayah_count},(_,i)=>`<option value="${i+1}">Ayah ${i+1}</option>`).join('')
+ for(const form of document.querySelectorAll('[data-task]')){
+   const f=form.elements,type=f.type.value,locked='locked' in form.dataset
+   for(const name of ['surah_id','ayah_no'])f[name].parentElement.hidden=type!=='surah'||locked
+   f.letter_id.parentElement.hidden=type!=='letter'||locked
+   f.title.parentElement.hidden=type!=='own'
+   f.title.required=type==='own'
+   f.due_on.parentElement.hidden=!f.must_do.checked
+   if(form.dataset.surah!==f.surah_id.value){
+     const first=form.dataset.surah===undefined
+     form.dataset.surah=f.surah_id.value
+     f.ayah_no.innerHTML='<option value="">Whole surah</option>'+Array.from({length:catalog.surahs.find(s=>s.id===+f.surah_id.value).ayah_count},(_,i)=>`<option value="${i+1}">Ayah ${i+1}</option>`).join('')
+     if(first)f.ayah_no.value=form.dataset.ayah||''
+   }
  }
 }
 function learnerPage(){
@@ -282,6 +292,7 @@ async function load(){
  draw()
 }
 window.addEventListener('hashchange',()=>run(null,async()=>{
+ editing=null
  await load()
  scrollTo(0,0)
  showTask()
@@ -304,6 +315,8 @@ function withFile(values){
  }
  return form
 }
+const taskValues=f=>withFile({...(f.type==='letter'?{letter_id:f.letter_id}:f.type==='surah'?{surah_id:f.surah_id,ayah_no:f.ayah_no}:{title:f.title.trim()}),
+ instructions:f.instructions.trim(),link:f.link.trim(),file:f.file,must_do:f.must_do?1:0,due_on:f.must_do?f.due_on:''})
 const classUrl=()=>'/teacher/classes/'+openClass.class.id
 const learnerUrl=()=>classUrl()+'/learners/'+openLearner.id
 async function change(url,body,message){
@@ -330,6 +343,8 @@ const actions={
  },
  copyCode:async d=>{await navigator.clipboard.writeText(d.code);say('Code copied.')},
  classAction:d=>(d.act==='restore'||ask(d.act==='archive'?'Archive this class? Learners can no longer send work.':'Make a new code? The old code stops working.'))&&change(classUrl()+'/update',{action:d.act},'Saved.'),
+ editTask:d=>{editing=+d.id;draw();document.querySelector(`#task-${editing} [name=instructions]`).focus();document.getElementById('task-'+editing).scrollIntoView({block:'start'})},
+ cancelEdit:()=>{editing=null;draw()},
  dropAssignment:d=>ask('Delete this and all work sent for it?')&&change(`/teacher/assignments/${d.id}/delete`,{},'Deleted.'),
  removeLearner:async()=>{
    if(!ask('Remove this learner? Their recordings, submissions and comments for this class will be deleted.'))return
@@ -360,8 +375,16 @@ const sends={
    await load()
    say('Class created.')
  },
- assign:f=>change(classUrl()+'/assignments',withFile({...(f.type==='letter'?{letter_id:f.letter_id}:f.type==='surah'?{surah_id:f.surah_id,ayah_no:f.ayah_no}:{title:f.title.trim()}),
-   instructions:f.instructions.trim(),link:f.link.trim(),file:f.file,must_do:f.must_do?1:0,due_on:f.must_do?f.due_on:''}),'Shared with the class.'),
+ assign:f=>change(classUrl()+'/assignments',taskValues(f),'Shared with the class.'),
+ editTask:async(f,d)=>{
+   const values=taskValues(f)
+   if(f.remove_file)values.set('remove_file',1)
+   if(f.notify)values.set('notify',1)
+   await call(`/teacher/assignments/${d.id}/update`,values)
+   editing=null
+   await load()
+   say('Changes saved.')
+ },
  sendFile:(f,d)=>change('/class/submit',withFile({assignment:d.id,file:f.file}),'Sent to your teacher.'),
  review:(f,d)=>change(`/teacher/submissions/${d.id}/review`,f,'Review saved.'),
  feedback:f=>change(learnerUrl()+'/feedback',f,'Comment sent.'),
@@ -386,7 +409,7 @@ document.addEventListener('submit',event=>{
 })
 document.addEventListener('change',event=>{
  const select=event.target
- if(select.closest('[data-send=assign]'))assignmentFields()
+ if(select.closest('[data-task]'))assignmentFields()
  if(select.dataset.role){
    if(ask('Change this account’s role?'))run(select,()=>change(`/admin/users/${select.dataset.role}/role`,{role:select.value},'Role changed.'))
    else select.value=select.dataset.now

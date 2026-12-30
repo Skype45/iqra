@@ -140,6 +140,28 @@ function taughtSubmission(int $id): object
     return $row;
 }
 
+/** The checked fields of a new or edited task, without its file. An edit may keep a due date that has passed. */
+function taskData(Request $r, ?object $old = null): array
+{
+    // A surah or ayah, a letter, or the teacher's own material or exercise, which then needs a title.
+    $data = $r->validate(['surah_id'=>'nullable|integer|prohibits:letter_id', 'ayah_no'=>'nullable|integer|min:1', 'letter_id'=>'nullable|integer',
+        'title'=>'required_without_all:surah_id,letter_id|nullable|string|max:150', 'instructions'=>'nullable|string|max:2000',
+        'link'=>'nullable|url:http,https|max:500', 'file'=>'nullable|file', 'must_do'=>'nullable|boolean',
+        'due_on'=>'nullable|date_format:Y-m-d'.($old && $r->due_on === $old->due_on ? '' : '|after_or_equal:'.now('Asia/Kuala_Lumpur')->toDateString())]);
+    unset($data['file']);
+    $data += array_fill_keys(['surah_id', 'ayah_no', 'letter_id', 'title', 'instructions', 'link', 'due_on'], null);
+    $data['must_do'] = $r->boolean('must_do', true);
+    if (!$data['must_do']) $data['due_on'] = null;
+    if (!empty($data['surah_id'])) {
+        $size = in_array((int) $data['surah_id'], App\StudyCatalog::ids(), true) ? iqraTable('surahs')->where('id', $data['surah_id'])->value('ayah_count') : 0;
+        abort_if(!$size || ($data['ayah_no'] ?? 1) > $size, 422, 'Choose a surah and ayah from the list.');
+    } else {
+        $data['ayah_no'] = null;
+        abort_unless(empty($data['letter_id']) || iqraTable('hijaiyah_letters')->where('id', $data['letter_id'])->exists(), 422, 'Choose a letter from the list.');
+    }
+    return $data;
+}
+
 // ---- Teacher: own classes only ----
 Route::prefix('teacher')->middleware([RequireRole::class.':teacher', 'throttle:240,1,teacher'])->group(function () {
     Route::get('/', fn() => portalPage('teacher'));
@@ -178,26 +200,36 @@ Route::prefix('teacher')->middleware([RequireRole::class.':teacher', 'throttle:2
     Route::post('/classes/{class}/assignments', function (Request $r, int $class) {
         $row = taughtClass($class);
         abort_if($row->archived, 422, 'This class is archived.');
-        // A surah or ayah, a letter, or the teacher's own material or exercise, which then needs a title.
-        $data = $r->validate(['surah_id'=>'nullable|integer|prohibits:letter_id', 'ayah_no'=>'nullable|integer|min:1', 'letter_id'=>'nullable|integer',
-            'title'=>'required_without_all:surah_id,letter_id|nullable|string|max:150', 'instructions'=>'nullable|string|max:2000',
-            'link'=>'nullable|url:http,https|max:500', 'file'=>'nullable|file', 'must_do'=>'nullable|boolean',
-            'due_on'=>'nullable|date_format:Y-m-d|after_or_equal:'.now('Asia/Kuala_Lumpur')->toDateString()]);
-        unset($data['file']);
-        $data['must_do'] = $r->boolean('must_do', true);
-        if (!$data['must_do']) $data['due_on'] = null;
-        if (!empty($data['surah_id'])) {
-            $size = in_array((int) $data['surah_id'], App\StudyCatalog::ids(), true) ? iqraTable('surahs')->where('id', $data['surah_id'])->value('ayah_count') : 0;
-            abort_if(!$size || ($data['ayah_no'] ?? 1) > $size, 422, 'Choose a surah and ayah from the list.');
-        } else {
-            $data['ayah_no'] = null;
-            abort_unless(empty($data['letter_id']) || iqraTable('hijaiyah_letters')->where('id', $data['letter_id'])->exists(), 422, 'Choose a letter from the list.');
-        }
+        $data = taskData($r);
         if ($r->hasFile('file')) $data += Classroom::storeFile($r->file('file'));
         $id = iqraTable('assignments')->insertGetId($data + ['class_id'=>$class, 'created_at'=>Classroom::now()]);
         $task = Classroom::assignments(fn($q) => $q->where('assignments.id', $id))->first();
         Classroom::notify(iqraTable('class_members')->where('class_id', $class)->pluck('user_id'), $data['must_do'] ? 'assignment' : 'material',
             Classroom::label($task).' · '.$row->title.($task->due_on ? ' · '.$task->due_on : ''), '/class#task-'.$id);
+        return portalJson(['ok'=>true]);
+    });
+    Route::post('/assignments/{assignment}/update', function (Request $r, int $assignment) {
+        $old = iqraTable('assignments')->where('id', $assignment)->first();
+        $class = taughtClass((int) ($old->class_id ?? 0));
+        abort_if($class->archived, 422, 'This class is archived.');
+        $r->validate(['remove_file'=>'nullable|boolean', 'notify'=>'nullable|boolean']);
+        $data = taskData($r, $old);
+        // Answers belong to what was asked, so the recitation itself is fixed once somebody has answered.
+        $target = fn($task) => [(int) $task['surah_id'], (int) $task['ayah_no'], (int) $task['letter_id']];
+        abort_if($target($data) !== $target((array) $old) && iqraTable('submissions')->where('assignment_id', $assignment)->exists(),
+            422, 'Students have already answered. The surah, ayah or letter cannot change.');
+        if ($r->hasFile('file')) $data = Classroom::storeFile($r->file('file')) + $data;
+        elseif ($r->boolean('remove_file')) $data += ['file'=>null, 'file_name'=>null];
+        iqraTable('assignments')->where('id', $assignment)->update($data);
+        if (array_key_exists('file', $data)) Classroom::discard($old->file);
+        $link = '/class#task-'.$assignment;
+        // A new due date gets its own reminders.
+        if ($data['due_on'] !== $old->due_on) iqraTable('notifications')->where('link', $link)->whereIn('kind', ['due_soon', 'overdue'])->delete();
+        if ($r->boolean('notify')) {
+            $task = Classroom::assignments(fn($q) => $q->where('assignments.id', $assignment))->first();
+            Classroom::notify(iqraTable('class_members')->where('class_id', $class->id)->pluck('user_id'), 'updated',
+                Classroom::label($task).' · '.$class->title.($task->due_on ? ' · '.$task->due_on : ''), $link);
+        }
         return portalJson(['ok'=>true]);
     });
     Route::post('/assignments/{assignment}/delete', function (int $assignment) {

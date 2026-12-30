@@ -1010,6 +1010,15 @@ The link field must be a valid URL.|Masukkan pautan penuh yang bermula dengan ht
 New learning material|Bahan pembelajaran baharu
 Work due by tomorrow|Tugasan perlu dihantar selewat-lewatnya esok
 Work past its due date|Tugasan telah melepasi tarikh akhir
+Edit|Sunting
+Cancel|Batal
+Save changes|Simpan perubahan
+Changes saved.|Perubahan disimpan.
+Replace the file: Word, PDF or picture, up to 10 MB|Ganti fail: Word, PDF atau gambar, sehingga 10 MB
+Remove the current file|Buang fail sekarang
+Tell students about this change|Maklumkan perubahan ini kepada pelajar
+Students have already answered. The surah, ayah or letter cannot change.|Pelajar sudah menjawab. Surah, ayat atau huruf tidak boleh ditukar.
+Your teacher changed a task|Guru anda mengubah bahan atau tugasan
 `.trim().split('\n').map(line=>line.split('|')))
 
 const original=new WeakMap()

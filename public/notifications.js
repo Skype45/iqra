@@ -3,7 +3,7 @@
 const box=document.querySelector('[data-bell]')
 if(!box)return
 const texts={
- assignment:'New assignment',material:'New learning material',due_soon:'Work due by tomorrow',overdue:'Work past its due date',review_correct:'Your work was reviewed: Correct',review_improve:'Your work was reviewed: Needs practice',
+ assignment:'New assignment',material:'New learning material',updated:'Your teacher changed a task',due_soon:'Work due by tomorrow',overdue:'Work past its due date',review_correct:'Your work was reviewed: Correct',review_improve:'Your work was reviewed: Needs practice',
  comment:'New comment from your teacher',removed:'You were removed from a class',class_archived:'Class archived',class_restored:'Class restored',
  joined:'A learner joined your class',left:'A learner left your class',submitted:'New work to review',
  application:'New teacher application',approved:'Your teacher application was approved',rejected:'Your teacher application was not approved',

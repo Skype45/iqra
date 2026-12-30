@@ -2,6 +2,12 @@
 
 Speech-service changes are listed in [speech/CHANGELOG.md](../speech/CHANGELOG.md).
 
+## Editing materials and tasks (2026-12-30)
+
+- Teachers can edit a shared item: title, announcement, link, file (replace or remove), whether it is required, and the due date. Telling students about the change is optional.
+- Once a student has answered, the surah, ayah or letter cannot change; everything else can. Answers already sent are kept.
+- A new due date sends new reminders.
+
 ## Class materials, exercises and due reminders (2026-12-30)
 
 - Teachers can share their own material or exercise with a class: an announcement, a Word, PDF, JPG or PNG file up to 10 MB, a tutorial link, or any mix of them. Files and links can also go with a recitation or letter task.
