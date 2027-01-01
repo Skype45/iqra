@@ -92,8 +92,10 @@ For a production deployment run php artisan schedule:run every minute through yo
 
 ## Verification and deployment limits
 
+See [production checklist](docs/production.md). Run `php artisan iqra:preflight` on the release host.
+
     node journey.test.cjs
     php artisan route:list --except-vendor
     php artisan schedule:list
 
-Before public deployment configure HTTPS, disable debug output, require secure session cookies, protect .env and storage, and arrange database backups. The prototype has no email verification. No live Google or push delivery credentials are included. Quran text and translations remain unchanged. See ATTRIBUTION_AND_LICENCES.md.
+Before public deployment configure HTTPS, disable debug output, require secure session cookies, protect .env and storage, and arrange database backups. Production requires email verification for new password registrations. No live Google or push delivery credentials are included. Quran text and translations remain unchanged. See ATTRIBUTION_AND_LICENCES.md.

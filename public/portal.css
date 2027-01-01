@@ -112,3 +112,154 @@
  .portal [data-task]>div:last-child button{flex:1;width:100%;min-height:44px}
  .portal .taskCard button{min-height:44px}
 }
+
+/* Role dashboards */
+.portal #notice:empty{display:none}
+.portal main>h2{margin:24px 0 16px}
+.portal[data-area=class] main{max-width:900px}
+.studyBanner,.teacherBoard{
+ display:grid;align-items:center;gap:20px;padding:clamp(20px,4vw,36px);
+ margin-bottom:24px;color:white;overflow-wrap:anywhere
+}
+.studyBanner{grid-template-columns:1fr auto;border-radius:28px;
+ background:linear-gradient(90deg,#103e3c 5%,#104a46aa 52%,#103e3c33),url(/sky.svg) center 65%/cover}
+.studyBanner strong{display:block;font:700 clamp(24px,3vw,36px)/1.25 Georgia;margin-bottom:14px}
+.portal :is(.studyBanner,.teacherBoard) a{display:inline-flex;gap:6px;align-items:center;text-decoration:none;
+ background:#ffe3ac;color:#173634;border-radius:24px;padding:10px 17px;font-weight:700}
+.portal :is(.studyBanner,.teacherBoard) a:hover{background:white}
+.portal .studyBanner .due{display:block;margin-top:10px;color:white;font-weight:600}
+.studyRing{padding:8px;border-radius:50%;background:conic-gradient(#ffdb90 var(--done),#ffffff50 0)}
+.studyRing div{display:grid;align-content:center;text-align:center;border-radius:50%;background:#103e3c;width:110px;height:110px}
+.studyRing b{font-size:23px}
+.portal[data-area=class] .taskCard.required{border-inline-start:4px solid #39a38a}
+.portal[data-area=class] .taskCard.readingOnly{border-inline-start:4px solid #d9a24a}
+.portal[data-area=class] article{border-radius:23px}
+
+.portal[data-area=teacher]{--accent:#30599a}
+.teacherBoard{grid-template-columns:2fr 1fr 1fr;border-radius:22px;
+ background:linear-gradient(108deg,#14315c 25%,#234d83db),url(/sky.svg) center 73%/cover}
+.teacherBoard>div+div{border-left:1px solid #ffffff54;padding-left:22px}
+.teacherBoard b{display:block;font:600 42px/1.2 system-ui;color:#ffe5b4}
+.teacherBoard>div>span{font-weight:600;color:#e1edff}
+.classShelf{margin:12px 0 24px}
+.portal .classShelf article:not([hidden]){display:flex;flex-direction:column;border-top:5px solid #5081bc;box-shadow:0 8px 24px #2a43660b}
+.portal .classShelf article:has(.improve){border-top-color:#e5a043}
+.classShelf .acts{margin-top:auto;padding-top:12px}
+.classShelf .muted b{display:inline-block;letter-spacing:.1em;font-family:monospace;border:1px dashed currentColor;padding:2px 7px;border-radius:6px}
+
+.portal[data-area=admin]{--accent:#5246a5}
+.portal[data-area=admin] main{max-width:1230px}
+.portal[data-area=admin] main>h2{font:700 24px system-ui;letter-spacing:.04em;text-transform:uppercase}
+.portal[data-area=admin] #portal>.facts{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:20px}
+.portal[data-area=admin] #portal>.facts a{background:#1c2440;color:white;padding:18px;border-radius:10px;border-bottom:4px solid #9d9aff}
+.portal[data-area=admin] #portal>.facts a:nth-child(2){border-color:#6acde0}
+.portal[data-area=admin] #portal>.facts a:nth-child(3){border-color:#ffa976}
+.portal[data-area=admin] #portal>.facts a:nth-child(4){border-color:#57d4ae}
+.portal[data-area=admin] #portal>.facts b{font:650 32px/1.3 system-ui;font-variant-numeric:tabular-nums}
+.adminLayout{display:grid;grid-template-columns:246px minmax(0,1fr);align-items:start;gap:24px}
+.adminLayout .sections{flex-direction:column;margin:0;position:sticky;top:18px;padding:10px;border-radius:12px}
+.adminLayout .sections a{white-space:normal;padding:13px 12px}
+.adminLayout .sections b{margin-left:auto}
+.adminContent>:first-child{margin-top:0}
+.portal .adminContent article{border-radius:10px}
+@media(max-width:900px){
+ .adminLayout{grid-template-columns:minmax(0,1fr);gap:16px}
+ .adminLayout .sections{position:static;flex-flow:row wrap}
+ .adminLayout .sections a{flex:1 1 42%;justify-content:center}
+}
+@media(max-width:600px){
+ .teacherBoard{grid-template-columns:1fr 1fr;gap:16px}
+ .teacherBoard>div:first-child{grid-column:1/-1}
+ .teacherBoard>div+div{padding-left:12px}
+ .teacherBoard b{font-size:30px}
+ .studyRing div{width:82px;height:82px;font-size:13px}
+ .studyRing b{font-size:18px}
+ .studyBanner{gap:8px;padding:18px 12px}
+ .portal .studyBanner a{padding:9px 12px;font-size:14px}
+ .portal[data-area=admin] #portal>.facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .adminLayout .sections a{padding:9px 6px}
+}
+
+.studyBanner .nextTask{margin-top:14px}
+.studyBanner .nextTask strong{font:600 17px/1.4 "Segoe UI",sans-serif;margin:0}
+.studyBanner .nextTask .due{margin-top:3px}
+
+/* Keep the pattern behind the work surface quiet in both colour schemes. */
+html body.portal:is([data-area=teacher],[data-area=admin])::before{opacity:.035}
+.portal:is([data-area=teacher],[data-area=admin]) header{padding-bottom:16px;border-bottom:1px solid var(--line)}
+.portal:is([data-area=teacher],[data-area=admin]) :is(a,button,select,input):focus-visible{outline:3px solid #dc983e;outline-offset:3px}
+.portal[data-area=teacher] main{max-width:1180px}
+.teacherBoard strong{display:block;margin:6px 0 12px;font:650 clamp(22px,2.5vw,30px)/1.24 system-ui}
+.navIcon{flex:none;vertical-align:middle}
+.portal .sections a,.classLinks a{transition:background .18s}
+.classTools h3{margin-right:auto}
+.findClass{position:relative;display:block;max-width:100%;min-width:0}
+.findClass svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);pointer-events:none}
+.findClass input{padding-left:44px;width:240px}
+.classTools button:before{content:'+';font-size:19px;line-height:1}
+.classShelf{grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr));gap:18px}
+.classShelf h3,.classHeader h3{font-size:23px}
+.classLinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 8px}
+.classLinks a{display:flex;align-items:center;gap:10px;text-decoration:none;padding:15px 12px;border-radius:12px;
+ background:color-mix(in srgb,#689ef8 10%,transparent);font-weight:600}
+.portal[data-area=teacher] :is(.classLinks a,.sections a:not([aria-current]),.backLink){color:#234e86}
+[data-scheme=dark] .portal[data-area=teacher] :is(.classLinks a,.sections a:not([aria-current]),.backLink){color:#c0dbff}
+.portal .classLinks a:hover,.portal[data-area=teacher] .sections a:not([aria-current]):hover{background:color-mix(in srgb,#689ef8 25%,transparent)}
+.switchClass label{display:flex;align-items:center;gap:12px;min-width:0;max-width:100%}
+.switchClass select{width:230px;min-width:0}
+.classHeader{border-inline-start:4px solid #588ddd}
+.classHeader .steps{font-size:14px}
+.portal[data-area=teacher] .sections{flex-wrap:wrap}
+.portal[data-area=teacher] .sections a{flex:1 1 auto;justify-content:center}
+.portal[data-area=admin] #portal>.facts a{position:relative;text-decoration:none;border-radius:16px;
+ background:linear-gradient(125deg,#222c50,#192039);transition:transform .18s}
+.portal[data-area=admin] #portal>.facts a:is(:hover,[aria-current]){transform:translateY(-3px);outline:2px solid #9388ed}
+.portal[data-area=admin] .facts svg{position:absolute;right:16px;top:16px;color:#dbd7ff}
+.portal[data-area=admin] .facts span:after{content:' ↗';color:#cfcaff}
+.adminContent{min-width:0}
+.adminContent>.head{margin-bottom:16px}
+.adminContent h3{font-size:22px}
+.portal[data-area=admin] .sections a:not([aria-current]){color:#493f89}
+[data-scheme=dark] .portal[data-area=admin] .sections a:not([aria-current]){color:#ded8ff}
+.portal[data-area=admin] .sections a:not([aria-current]):hover{background:#9284ed26}
+.portal:is([data-area=teacher],[data-area=admin]) th{background:#8494bd19;padding:14px}
+.portal:is([data-area=teacher],[data-area=admin]) tbody tr:hover{background:#8494bd14}
+@media(max-width:650px){
+ .classTools .findClass{order:3;width:100%}
+ .findClass input,.adminContent .findClass{width:100%}
+ .classLinks a{flex-direction:column;text-align:center;font-size:14px;padding:12px 5px;gap:6px}
+ .portal[data-area=teacher] .sections a,.adminLayout .sections a{flex:1 1 44%;white-space:normal;font-size:14px;gap:5px;padding:10px 4px}
+ .portal[data-area=admin] #portal>.facts a{padding:13px;font-size:14px}
+ .portal[data-area=admin] .facts svg{right:10px}
+ .adminLayout .sections b{margin-left:0}
+ .portal[data-area=admin] article:has(tr[data-findable]) :is(table,tbody,tr,td){display:block;width:auto;min-width:0}
+ .portal[data-area=admin] article:has(tr[data-findable]) thead{display:none}
+ .portal[data-area=admin] tr[data-findable][hidden]{display:none!important}
+ .portal[data-area=admin] tr[data-findable] td{border:0;padding:5px;white-space:normal}
+ .portal[data-area=admin] tr[data-findable]+tr{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+}
+.mobileLabel{display:none}
+@media(max-width:650px){
+ .mobileLabel{display:inline-block;min-width:84px;font-weight:600}
+ .portal[data-area=admin] tr[data-findable] td:first-child{font-size:18px;font-weight:700}
+}
+.learnerProgress{margin:16px 0 24px}
+.learnerProgress .muted{display:block}
+.submissionProgress{min-width:128px;font-size:14px;font-variant-numeric:tabular-nums}
+.submissionProgress div{display:flex;justify-content:space-between;gap:12px;margin:5px 0}
+.submissionProgress progress{display:block;width:100%;height:10px;border:0;border-radius:10px;overflow:hidden;background:var(--line);appearance:none}
+.submissionProgress progress::-webkit-progress-bar{background:var(--line)}
+.submissionProgress progress::-webkit-progress-value{background:linear-gradient(90deg,#458bdd,#15ad91);border-radius:10px}
+.submissionProgress progress::-moz-progress-bar{background:linear-gradient(90deg,#458bdd,#15ad91);border-radius:10px}
+
+.classStats{margin:16px 0}
+@media print{
+ body.portal[data-area=teacher]:has(.printable){background:white;color:#17243a;--ink:#17243a;--wash:#eef4fa}
+ body.portal:has(.printable)::before,body.portal:has(.printable) :is(header,main>h2,#notice,.classHeader,.switchClass,.sections,.privateComments,.backLink,button,.screenHint,dialog){display:none!important}
+ .portal #portal.printable article{background:white;color:#17243a;box-shadow:none;border:none;padding:0}
+ .printable .scroll{overflow:visible}
+ .printable table.wide{min-width:0;width:100%;font-size:10pt}
+ .printable .submissionProgress{min-width:80px}
+ .printable tr{break-inside:avoid}
+ .printable::before{content:"IQRA";font:bold 18pt Georgia}
+}

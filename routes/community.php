@@ -44,6 +44,19 @@ Route::get('/{mode}',function($mode){
  ])->header('Cache-Control','no-store');
 })->whereIn('mode',['login','register']);
 
+Route::post('/registration-code',function(Request $r){
+ abort_unless(App\Account::verifyRegistration(),404);
+ $r->validate(['email'=>'required|string|email|max:254']);
+ abort_unless(App\Account::mailReady(),503,'Email delivery is not configured.');
+ $email=strtolower(trim($r->email));
+ $code=(string) random_int(100000,999999);
+ $challenge=['email'=>$email,'hash'=>password_hash($code,PASSWORD_DEFAULT),'until'=>time()+600];
+ Illuminate\Support\Facades\Mail::raw("Kod IQRA / IQRA code: $code\nSah selama 10 minit. Valid for 10 minutes.\nJangan kongsi kod ini. Do not share this code.",
+   fn($mail)=>$mail->to($email)->subject('IQRA | Pengesahan e-mel / Email verification'));
+ session(['registration'=>$challenge]);
+ return response()->json(['sent'=>true]);
+})->middleware('throttle:forgot');
+
 Route::post('/account/{action}',function(Request $r,$action){
  if($action==='logout'){
    session()->invalidate();session()->regenerateToken();return accountState();
@@ -58,6 +71,16 @@ Route::post('/account/{action}',function(Request $r,$action){
  $email=strtolower(trim($r->email));
  $members=iqraTable('users');
  if($action==='register'){
+   if(App\Account::verifyRegistration()){
+     $challenge=session('registration');
+     $key='registration-attempts:'.hash('sha256',$challenge['hash']??session()->getId());
+     if(!$challenge || $challenge['email']!==$email || $challenge['until']<time()
+       || Illuminate\Support\Facades\RateLimiter::increment($key,600)>5
+       || !is_string($r->verification_code) || !password_verify($r->verification_code,$challenge['hash'])){
+       throw Illuminate\Validation\ValidationException::withMessages(['email'=>'Invalid or expired code. Request a new code if needed.']);
+     }
+     session()->forget('registration');
+   }
    $id=$members->insertOrIgnore(['email'=>$email,'password'=>password_hash($r->password,PASSWORD_ARGON2ID)]);
    if(!$id)throw \Illuminate\Validation\ValidationException::withMessages(['email'=>'Unable to register. Try signing in.']);
    $id=$members->where('email',$email)->value('id');

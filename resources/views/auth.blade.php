@@ -22,6 +22,9 @@
   <div class="authBody">
    <h1>{{ $register ? 'Create your account' : 'Welcome back' }}</h1>
    <p>{{ $register ? 'Keep your bookmarks and progress across devices.' : 'Sign in to continue your Quran journey.' }}</p>
+   @unless($register)
+    <a href="/demo" style="display:block;margin:16px 0;color:#12685e;font-weight:700">Try IQRA as a guest →</a>
+   @endunless
    <form action="{{ $register ? '/account/register' : '/account/login' }}" method="post">
     @csrf
     @if($register)
@@ -44,6 +47,13 @@
     <label>Email address
      <input type="email" name="email" required maxlength="254" autocomplete="email" placeholder="you@example.com" value="{{ old('email') }}">
     </label>
+    @if($register && App\Account::verifyRegistration())
+    <button type="button" id="sendCode">Send verification code</button>
+    <p id="codeStatus" role="status"></p>
+    <label>Verification code
+     <input name="verification_code" required inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code">
+    </label>
+    @endif
     <label>Password
      <input type="password" name="password" required minlength="6" maxlength="128" autocomplete="{{ $register ? 'new-password' : 'current-password' }}" placeholder="At least 6 characters">
     </label>
@@ -76,6 +86,19 @@
 </div>
 <script>
 document.getElementById('authTheme').innerHTML=appearanceControl()
+document.getElementById('sendCode')?.addEventListener('click',async function(){
+ const email=this.form.elements.email
+ if(!email.reportValidity())return
+ const status=document.getElementById('codeStatus')
+ this.disabled=true
+ try{
+   const response=await fetch('/registration-code',{method:'POST',headers:{Accept:'application/json'},
+     body:new URLSearchParams({email:email.value,_token:this.form.elements._token.value})})
+   status.textContent=response.status===429?'Too many requests. Try again later.':
+     response.ok?'Check your email. The code expires in 10 minutes.':'Unable to send code. Please try again later.'
+ }catch{status.textContent='Unable to send code. Please try again later.'}
+ finally{this.disabled=false}
+})
 document.getElementById('showPass').onchange=function(){
  for(const input of document.querySelectorAll('input[name^="password"]'))input.type=this.checked?'text':'password'
 }

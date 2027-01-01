@@ -26,7 +26,7 @@
 <main>
 <header>
 <div><h2 id="title">Assalamualaikum</h2><div id="date"></div></div>
-<div class="siteTools"><span data-ui-language></span><span data-bell></span><div id="actions"></div></div>
+<div class="siteTools"><span data-ui-language></span><span data-bell></span>@include('guide')<div id="actions"></div></div>
 </header>
 <section id="content">Loading Quran…</section>
 </main>

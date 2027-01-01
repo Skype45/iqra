@@ -2,6 +2,12 @@
 
 Speech-service changes are listed in [speech/CHANGELOG.md](../speech/CHANGELOG.md).
 
+## One next step on Home (2027-01-01)
+
+- Home starts with a single next step: a word flagged in the latest check, a letter that may have been confused, reviews due, the next letter, or the next ayah to check. People whose goal is memorising get due reviews first.
+- A flagged word clears after a clean check of that ayah. After two checks in one day it waits until the next day, because the check can be wrong.
+- The garden, XP, quiz and missions are now below it.
+
 ## One recitation page (2027-01-01)
 
 - Check is the only recitation page. The experimental `/sebutan` page is hidden until its model is trained, and old links to it open Check. `IQRA_SEBUTAN=true` brings it back.
