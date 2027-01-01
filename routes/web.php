@@ -8,7 +8,7 @@ RateLimiter::for('sign-in',fn($r)=>session('member')?Limit::perMinute(8)->by('me
 RateLimiter::for('forgot',fn($r)=>[
  Limit::perMinute(30)->by('ip|'.$r->ip()),
  Limit::perHour(5)->by('email|'.(is_string($r->email)?strtolower(trim($r->email)):''))]);
-// Everything except sign-in needs an account.
+require __DIR__.'/demo.php';
 Route::middleware(App\RequireMember::class)->group(function(){
 Route::get('/',function(){return view('quran-companion');});
 Route::get('/quran-data',function(){

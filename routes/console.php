@@ -52,3 +52,23 @@ Artisan::command('iqra:purge-recordings',function(){
 });
 Schedule::command('iqra:purge-recordings')->daily();
 Schedule::command('iqra:reminders')->everyMinute()->withoutOverlapping(5);
+Artisan::command('iqra:preflight',function(){
+    $url = config('app.url');
+    $checks = [
+        'Production environment' => app()->environment('production'),
+        'Debug off' => !config('app.debug'),
+        'Application key present' => filled(config('app.key')),
+        'HTTPS application URL' => filter_var($url,FILTER_VALIDATE_URL) && parse_url($url,PHP_URL_SCHEME)==='https',
+        'Secure HTTP-only session cookies' => config('session.secure') && config('session.http_only'),
+        'Registration verification enabled' => App\Account::verifyRegistration(),
+        'Mail transport and sender configured' => App\Account::mailReady() && filter_var(config('mail.from.address'),FILTER_VALIDATE_EMAIL),
+        'Website feedback link' => preg_match('~^https://(docs\.google\.com/forms/|forms\.gle/)~',env('IQRA_FEEDBACK_URL','')),
+        'Runtime configuration uncached' => !app()->configurationIsCached(),
+        'Writable application storage' => is_writable(storage_path()) && is_writable(base_path('bootstrap/cache')),
+    ];
+    foreach (['routes/demo.php','resources/views/demo.blade.php','resources/views/guide.blade.php','public/demo.js','public/demo.css','public/demo-qr.js'] as $file) {
+        $checks[$file] = is_file(base_path($file));
+    }
+    foreach ($checks as $label=>$ok) $this->line(($ok?'PASS ':'CHECK ').$label);
+    return count(array_filter($checks))===count($checks)?0:1;
+})->purpose('Check local release settings without changing them or sending email');

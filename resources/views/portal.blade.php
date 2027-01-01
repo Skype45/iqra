@@ -17,6 +17,7 @@
 <header>
 <a class="brand" href="/" aria-label="Open the learning app"><img src="/iqra.svg" width="40" height="40" alt=""><span translate="no">IQRA’</span></a>
 <div class="portalTools"><span data-bell></span><span data-ui-language></span><a href="/">Learning app</a><button type="button" class="plain" data-do="signOut">Sign out</button></div>
+@include('guide')
 </header>
 <h2>{{ ['class'=>'My class','teacher'=>'Teacher','admin'=>'Admin'][$area] }}</h2>
 <p id="notice" role="status" aria-live="polite"></p>

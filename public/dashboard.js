@@ -39,8 +39,8 @@ function home(){
  const n=latestPractice()
  const j=journey()
  const setup=get('goal',null)?'':setupGoal(true)
- return `<div class="homeStart"><div>${garden(j,n)}</div>${setup}</div>
- ${learningHome()}${todayPanel()}<h3>Quick access</h3>
+ return `${nextStepCard()}${learningHome()}
+ <div class="homeStart"><div>${garden(j,n)}</div>${setup}</div>${todayPanel()}<h3>Quick access</h3>
  <div class="grid quickAccess">${['Search','Bookmarks','Circles'].map(n=>`<button onclick="go('${n}')"><i>${icon(n)}</i>${n==='Search'?'Read Quran':labels[n]||n}${icon('Arrow')}</button>`).join('')}${member?.role==='general'?'':`<button onclick="location.href='/class'"><i>${icon('Profile')}</i>My class${icon('Arrow')}</button>`}</div>
  <div id="dailyQuote">${dailyQuote()}</div>
  ${weekly(j)}<div class="row"><h3>Achievements</h3><button onclick="go('Progress')">Journey map &rarr;</button></div>${awards(j)}<div class="row"><h3>Explore surahs</h3><button onclick="go('Search')">View all ${icon('Arrow')}</button></div>

@@ -13,6 +13,33 @@ Search Quran|Cari dalam Al-Quran
 Search the Quran|Cari dalam Al-Quran
 Read Quran|Baca Al-Quran
 Search|Cari
+Search classes|Cari kelas
+Quick guide|Panduan ringkas
+Dismiss guide|Tutup panduan
+Website feedback|Maklum balas laman web
+Open Learn to choose a lesson.|Buka Belajar untuk memilih pelajaran.
+Use Check to practise recitation.|Gunakan Semak untuk berlatih membaca.
+Open Progress to see your learning history.|Buka Kemajuan untuk melihat sejarah pembelajaran.
+Join a class using your teacher’s code.|Sertai kelas menggunakan kod guru anda.
+Open To do and send your answer.|Buka Perlu dibuat dan hantar jawapan anda.
+Check Sent for feedback from your teacher.|Semak Telah dihantar untuk maklum balas guru.
+Create a class and share its code.|Cipta kelas dan kongsi kodnya.
+Open Materials and tasks to assign work.|Buka Bahan dan tugasan untuk memberi tugasan.
+Open Learners to print a progress report.|Buka Pelajar untuk mencetak laporan kemajuan.
+Select a statistic to filter the list.|Pilih statistik untuk menapis senarai.
+Review teacher applications before approving them.|Semak permohonan guru sebelum meluluskannya.
+Open Activity to review recent changes.|Buka Aktiviti untuk menyemak perubahan terkini.
+Print / Save PDF|Cetak / Simpan PDF
+Class submission rate|Kadar penghantaran kelas
+Learners with pending work|Pelajar dengan tugasan belum selesai
+Send verification code|Hantar kod pengesahan
+Verification code|Kod pengesahan
+Invalid or expired code. Request a new code if needed.|Kod salah atau tamat tempoh. Minta kod baharu jika perlu.
+Check your email. The code expires in 10 minutes.|Semak e-mel anda. Kod sah selama 10 minit.
+Unable to send code. Please try again later.|Kod gagal dihantar. Sila cuba lagi nanti.
+Too many requests. Try again later.|Terlalu banyak permintaan. Cuba lagi nanti.
+No matching classes.|Tiada kelas yang sepadan.
+Show all classes|Papar semua kelas
 Main|Utama
 Personal|Peribadi
 # day streak|# hari berturut-turut
@@ -55,7 +82,25 @@ Listen|Dengar
 Practice|Latihan
 Evaluate|Nilai
 Improve|Perbaiki
-Continue learning|Teruskan pembelajaran
+More ways to practise|Cara lain untuk berlatih
+Your next step|Langkah anda seterusnya
+Practise this word|Latih perkataan ini
+From your last check of|Daripada semakan terakhir anda bagi
+Practise word|Latih perkataan
+Practise this letter|Latih huruf ini
+It may have sounded like another letter|Mungkin kedengaran seperti huruf lain
+Practise letter|Latih huruf
+Review what you memorised|Ulang kaji hafalan anda
+# ayat due today|# ayat perlu diulang kaji hari ini
+Start review|Mula ulang kaji
+Start with this letter|Mulakan dengan huruf ini
+Continue with this letter|Teruskan dengan huruf ini
+Listen, then say it|Dengar, kemudian sebut
+Open lesson|Buka pelajaran
+Start check|Mula semak
+Keep your memorisation fresh|Kekalkan hafalan anda
+Practise the next ayah in Hafazan|Latih ayat seterusnya dalam Hafazan
+Open Hafazan|Buka Hafazan
 # lessons completed|# pelajaran selesai
 # / # surahs memorized|# / # surah dihafal
 Start an ayah test|Mulakan ujian ayat
@@ -1003,6 +1048,8 @@ Delete file|Padam fail
 To do|Perlu dibuat
 Learning materials|Bahan pembelajaran
 Sent|Telah dihantar
+Tasks sent|Tugasan dihantar
+No required tasks.|Tiada tugasan wajib.
 Nothing from your teacher yet.|Belum ada apa-apa daripada guru anda.
 Share material or give the first task|Kongsi bahan atau beri tugasan pertama
 Materials and tasks|Bahan dan tugasan

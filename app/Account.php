@@ -6,6 +6,11 @@ final class Account
 {
     private const RESET_SECONDS = 3600;
 
+    public static function verifyRegistration(): bool
+    {
+        return app()->environment('production') || env('IQRA_VERIFY_EMAIL', false);
+    }
+
     private static function sign(string $text): string
     {
         return hash_hmac('sha256', $text, config('app.key'));

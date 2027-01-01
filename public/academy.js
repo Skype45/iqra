@@ -31,12 +31,94 @@ const hints=[
  'Round the lips without closing them.','Raise the middle of the tongue toward the hard palate.',
  'Briefly close and release the glottis deep in the throat.'
 ]
+// ---- Home: the one thing to do next. Flagged words, confused letters, reviews due, then the letter and ayah path.
+// A word flagged in the latest check of an ayah, newest first. A clean check clears it,
+// and after two checks in one day it waits until tomorrow: the check itself may be wrong.
+function flaggedWord(){
+ const seen=new Set(),checks=get('scores',[]).filter(s=>s.mode==='Check'&&s.ayah&&practiceKey(s.surah+':'+s.ayah)).slice(-20).reverse()
+ for(const s of checks){
+   const key=s.surah+':'+s.ayah
+   if(seen.has(key))continue
+   seen.add(key)
+   if(checks.filter(c=>c.surah+':'+c.ayah===key&&c.date===day()).length>1)continue
+   const words=ayahWords(s.surah,s.ayah)
+   for(const error of Object.values(s.errors||{})){
+     const k=error?.expected?words.findIndex(w=>norm(w)===norm(error.expected)):-1
+     if(k>=0&&wordLetter(words[k])>=0)return {n:s.surah,i:s.ayah,k,word:words[k]}
+   }
+ }
+}
+// Spoken words only, so positions match the word audio.
+function ayahWords(n,i){return learnVerse(n,i).split(' ').filter(w=>norm(w))}
+// The letter to study in a word: one that is often confused, else its first letter.
+function wordLetter(word){
+ return lettersToPractise([word])[0]??[...word].map(ch=>alphabet.indexOf(ch)).find(i=>i>=0)??-1
+}
+function confusedLetter(){
+ const checks=get('letterChecks',[]),latest=new Map(checks.map(c=>[c.letter,c]))
+ return [...latest.values()].reverse().find(c=>c.status==='possible_confusion'&&checks.filter(x=>x.letter===c.letter&&x.date===day()).length<3)
+}
+function nextLetter(){
+ const {done={},index=0}=get('foundation',{})
+ const studied=new Set(Object.keys(done).map(key=>+key.split('-')[1]))
+ return [...alphabet].map((_,k)=>(index+k)%alphabet.length).find(k=>!studied.has(k))
+}
+// The first ayah without a clean check yet.
+function nextAyah(){
+ const clean=new Set(get('scores',[]).filter(s=>s.mode==='Check'&&s.ayah&&!Object.keys(s.errors||{}).length).map(s=>s.surah+':'+s.ayah))
+ for(const {id:n} of practiceSurahs())for(let i=1;i<=Q.text[n-1].length;i++)if(!clean.has(n+':'+i))return [n,i]
+}
+function nextStep(){
+ const due=reviewList().filter(([,r])=>r.due<=day()).length
+ const review=due&&{kind:'review',title:'Review what you memorised',note:`<span>${due} ayat due today</span>`,button:'Start review',run:'nextRecall()'}
+ if(review&&goal().focus===1)return review
+ const flagged=flaggedWord()
+ if(flagged){
+   const {n,i,k,word}=flagged
+   return {kind:'word',title:'Practise this word',arabic:word,note:`<span>From your last check of</span> <span translate="no">${esc(Q.chapters[n-1].tr)} ${n}:${i}</span>`,button:'Practise word',run:`practiseWord(${n},${i},${k})`}
+ }
+ const letterStep=(i,title,note,button,run)=>({kind:'letter',title,arabic:alphabet[i],note:`<span translate="no">${letterNames[i]}</span> · <span>${note}</span>`,button,run})
+ const confused=confusedLetter()
+ if(confused)return letterStep(confused.letter,'Practise this letter','It may have sounded like another letter','Practise letter',`practiseLetter(${confused.letter},${confused.vowel||0})`)
+ if(review)return review
+ const {done={}}=get('foundation',{}),letter=nextLetter(),ayah=nextAyah()
+ const today=Object.values(done).filter(date=>date===day()).length
+ const checked=get('scores',[]).some(s=>s.mode==='Check'&&s.date===day())
+ // Three lessons in a day, then use them in an ayah.
+ if(letter!==undefined&&!(ayah&&today>=3&&!checked))
+   return letterStep(letter,Object.keys(done).length?'Continue with this letter':'Start with this letter','Listen, then say it','Open lesson',`studyLetter(${letter})`)
+ if(ayah){
+   const [n,i]=ayah
+   return {kind:'ayah',title:'Check your recitation',note:`<span translate="no">${esc(Q.chapters[n-1].tr)} ${n}:${i}</span>`,button:'Start check',run:`checkAyahWithLetter(${n},${i})`}
+ }
+ return {kind:'review',title:'Keep your memorisation fresh',note:'<span>Practise the next ayah in Hafazan</span>',button:'Open Hafazan',run:'nextRecall()'}
+}
+function nextStepCard(){
+ const step=nextStep()
+ return `<section class="nextStep" data-step="${step.kind}" aria-labelledby="nextStepTitle"><div><small>Your next step</small>
+ <h3 id="nextStepTitle">${step.title}</h3><p>${step.note}</p></div>
+ ${step.arabic?`<b lang="ar" dir="rtl">${esc(step.arabic)}</b>`:''}
+ <button onclick="${step.run}">${step.button} ${icon('Arrow')}</button></section>`
+}
+function studyLetter(index){
+ go('Learn')
+ openFoundations()
+ showFoundation(0,index,0)
+}
+// Opens Words with the flagged word first, ready to hear, record and check again.
+let pickedWord=null
+function practiseWord(n,i,k){
+ const word=ayahWords(n,i)[k]
+ pickedWord={word,n,i,k,src:wordSource(n+':'+i,k)}
+ go('Learn')
+ showWords(wordLetter(word))
+}
 function learningHome(){
  const state=get('foundation',{}),plan=get('revisionPlan',{}),last=practiceScores().at(-1)
  const complete=practiceSurahs().filter(s=>Q.text[s.id-1].every((_,k)=>isMemorized(plan[s.id+':'+(k+1)]))).length
  const due=reviewList().filter(([,r])=>r.due<=day()).length
  return `<article class="hub learningHome"><small>Learn · Listen · Practice · Evaluate · Improve</small>
- <h3>Continue learning</h3><div class="studyLinks">
+ <h3>More ways to practise</h3><div class="studyLinks">
  <button onclick="go('Learn')">${icon('Learn')}Learn <small>${Object.keys(state.done||{}).length} lessons completed</small></button>
  <button onclick="go('Hafazan')">${icon('Hafazan')}Hafazan <small>${complete} / 23 surahs memorized</small></button>
  <button onclick="go('Check')">${icon('Check')}Check <small>${last?esc(last.name)+' · '+Number(last.score)+'% word match':'Start an ayah test'}</small></button></div>
@@ -307,10 +389,10 @@ function lettersToPractise(words){
  for(const word of words)for(const ch of word||'')if(drillTargets.includes(ch))seen.add('أإ'.includes(ch)?'ء':ch)
  return [...seen].map(ch=>alphabet.indexOf(ch)).filter(i=>i>=0)
 }
-function practiseLetter(index){
+function practiseLetter(index,vowel=0){
  go('Learn')
  openFoundations()
- showFoundation(3,index,0)
+ showFoundation(3,index,vowel)
 }
 
 // ---- Learn path: letters to practise, the letter in Quran words, then a whole ayah in Check.
@@ -352,6 +434,7 @@ function checkFocusAyah(index=focusLetter()){
 function wordsWithLetter(letter,limit=8){
  const forms=letter==='ا'||letter==='ء'?['ء','أ','إ','ؤ','ئ']:[letter]
  const seen=new Set(),found=[]
+ if(pickedWord&&forms.some(f=>pickedWord.word.includes(f))){seen.add(norm(pickedWord.word));found.push(pickedWord)}
  for(const {id:n} of practiceSurahs())for(let i=1;i<=Q.text[n-1].length;i++){
    learnVerse(n,i).split(' ').forEach((word,k)=>{
      const key=norm(word)
