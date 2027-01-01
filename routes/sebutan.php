@@ -4,6 +4,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 
+// Hidden until the engine has a trained model: Check is the only recitation page, and old links lead there.
+if (!filter_var(env('IQRA_SEBUTAN', false), FILTER_VALIDATE_BOOLEAN)) {
+    Route::get('/sebutan', fn() => redirect('/#recitation'));
+    Route::any('/sebutan/{path}', fn() => abort(404));
+    return;
+}
+
 // Pronunciation check by the separate iqra-ai engine (phoneme model). The browser only talks to Laravel.
 function sebutanClient(int $timeout)
 {

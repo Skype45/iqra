@@ -13,7 +13,7 @@ The current workspace is already configured. On a new installation, install the 
 
 Use http://127.0.0.1:8000 consistently. Browser storage belongs to the exact origin. Changing localhost to 127.0.0.1 or changing the port starts with empty browser storage.
 
-The app opens on the sign-in page. Reading, practice, the recitation check and /sebutan all need an account.
+The app opens on the sign-in page. Reading, practice and the recitation check all need an account. Check is the only recitation page: the separate /sebutan pronunciation page is hidden and opens Check until its model is trained. Set IQRA_SEBUTAN=true to bring the page back; it then opens at /sebutan, without a link in the menu.
 
 The CLI setup script expects MySQL on 127.0.0.1. With no IQRA_DB_USER configured it creates a new iqra_daily database and a dedicated local user with a randomly generated password. It writes those credentials to .env. Set IQRA_ADMIN and IQRA_ADMIN_PASSWORD in the setup process environment for a MySQL administrator other than the local development default. For an existing installation set IQRA_DB, IQRA_DB_USER and IQRA_DB_PASSWORD yourself before running setup. The schema operation requires CREATE. The runtime needs only SELECT, INSERT, UPDATE and DELETE on the IQRA database. Avoid Laravel config caching with this prototype, which reads .env at runtime.
 

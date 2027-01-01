@@ -2,6 +2,10 @@
 
 Speech-service changes are listed in [speech/CHANGELOG.md](../speech/CHANGELOG.md).
 
+## One recitation page (2027-01-01)
+
+- Check is the only recitation page. The experimental `/sebutan` page is hidden until its model is trained, and old links to it open Check. `IQRA_SEBUTAN=true` brings it back.
+
 ## Passwords, account deletion and fairer limits (2027-01-01)
 
 - Limits are counted per account, not per network, so a class on one Wi-Fi no longer shares 8 sign-ins and 10 recitation checks a minute.

@@ -1,5 +1,5 @@
 // End-to-end check of /sebutan in headless Chrome with a fake microphone.
-// Needs Laravel (IQRA_TEST_URL) and the iqra-ai engine in demo mode (mula-demo.bat).
+// Needs Laravel (IQRA_TEST_URL) started with IQRA_SEBUTAN=true and the iqra-ai engine in demo mode (mula-demo.bat).
 const {spawn}=require('node:child_process'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert')
 const base=process.env.IQRA_TEST_URL||'http://127.0.0.1:8123'
 const smokeAccount=require('./smoke-account.cjs')
