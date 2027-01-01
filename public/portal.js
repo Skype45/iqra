@@ -25,7 +25,7 @@ function task(a){
  const what=a.title?own(a.title):a.letter_id?`<span>Letter</span> <span lang="ar">${esc(a.glyph)}</span> ${own(a.letter)}`:`${own(a.surah)} · <span>${a.ayah_no?'Ayah '+a.ayah_no:'Whole surah'}</span>`
  return `<strong>${what}</strong>`
 }
-const due=a=>a.due_on?`<span class="muted">Due ${esc(a.due_on)}</span>`:''
+const due=a=>a.due_on?`<span class="due">Due ${esc(a.due_on)}</span>`:''
 const verdict=s=>!s.reviewed_at?'<span class="tag">Waiting for teacher</span>':s.verdict==='correct'?'<span class="tag">Correct</span>':'<span class="tag improve">Needs practice</span>'
 const player=s=>`${s.has_recording?`<div data-player>${button('Play recording','play',{id:s.id},'plain')}</div>`:''}${s.has_file?fileLink('answer',s):''}`
 const fileLink=(kind,row)=>`<a class="go plain file" href="/${area}/files/${kind}/${row.id}" download><span>Download</span> ${own(row.file_name)}</a>`
@@ -46,7 +46,7 @@ function classPage(){
  const tries=a=>submissions.filter(s=>s.assignment_id===a.id) // newest first
  const item=(a,c)=>{
    const sent=tries(a),overdue=a.must_do&&!sent.length&&a.due_on&&a.due_on<today()
-   return `<div class="item" id="task-${a.id}"><div class="head">${task(a)}<span>${overdue?'<span class="tag improve">Overdue</span> ':''}${due(a)}</span></div>
+   return `<div class="item taskCard ${a.must_do?'required':'readingOnly'}" id="task-${a.id}"><div class="head">${task(a)}<span>${overdue?'<span class="tag improve">Overdue</span> ':''}${due(a)}</span></div>
    ${material(a)}${a.text?`<div class="arabic" lang="ar" dir="rtl">${esc(a.text)}</div>`:''}
    ${c.archived||!a.must_do?'':`<div class="acts">${a.surah_id||a.letter_id?button('Record for teacher','record',{id:a.id}):''}
    ${a.surah_id?`<a href="/?surah=${a.surah_id}&ayah=${a.ayah_no||1}#recitation">Practise first</a>`:''}</div>
@@ -56,7 +56,7 @@ function classPage(){
    ${sent.map(s=>`<div class="item"><div class="head"><span class="muted">${esc(s.submitted_at.slice(0,16))}</span><span>${verdict(s)}${late(a,s)}</span></div>
    ${s.comment?`<p translate="no">${esc(s.comment)}</p>`:''}${s.has_recording||s.has_file?`<div class="acts">${player(s)}${button(s.has_file?'Delete file':'Delete recording','unrecord',{id:s.id},'danger')}</div>`:''}</div>`).join('')}</div>`
  }
- const group=(title,list,c)=>list.length?`<h4>${title}</h4>${list.map(a=>item(a,c)).join('')}`:''
+ const group=(title,list,c)=>list.length?`<h4 class="taskGroup"><span>${title}</span><b>${list.length}</b></h4>${list.map(a=>item(a,c)).join('')}`:''
  return classes.map(c=>{
  const mine=assignments.filter(a=>a.class_id===c.id),open=a=>a.must_do&&(!tries(a).length||tries(a)[0].verdict==='improve')
  const byDue=(x,y)=>(x.due_on||'9999').localeCompare(y.due_on||'9999')
@@ -192,11 +192,11 @@ function taskForm(a=null,locked=false){
 }
 function assignmentsPart(){
  const {learners,assignments,submissions}=openClass,c=openClass.class
- return `${c.archived?'':`<article><details ${assignments.length?'':'open'}><summary>New material or task</summary><p class="muted">Every learner in this class receives it and gets a notification.</p>${taskForm()}</details></article>`}
+ return `${c.archived?'':`<article class="composer"><details ${assignments.length?'':'open'}><summary>New material or task</summary><p class="muted">Every learner in this class receives it and gets a notification.</p>${taskForm()}</details></article>`}
  ${assignments.map(a=>{
    const sent=new Set(submissions.filter(s=>s.assignment_id===a.id).map(s=>s.user_id)),missing=learners.filter(l=>!sent.has(l.id))
-   if(editing===a.id&&!c.archived)return `<article id="task-${a.id}"><h3>Edit</h3>${taskForm(a,sent.size>0)}</article>`
-   return `<article id="task-${a.id}"><div class="head"><h3>${task(a)}</h3><span>${a.must_do?'<span class="tag">Required</span> ':'<span class="tag">For reading</span> '}${due(a)}</span></div>${material(a)}
+   if(editing===a.id&&!c.archived)return `<article class="composer" id="task-${a.id}"><h3>Edit</h3>${taskForm(a,sent.size>0)}</article>`
+   return `<article class="taskCard ${a.must_do?'required':'readingOnly'}" id="task-${a.id}"><div class="head"><h3>${task(a)}</h3><span>${a.must_do?'<span class="tag">Required</span> ':'<span class="tag">For reading</span> '}${due(a)}</span></div>${material(a)}
    ${a.must_do?`<p class="muted">Submitted by ${sent.size} of ${learners.length}</p><progress aria-label="Submitted" max="${learners.length||1}" value="${sent.size}"></progress>
    ${missing.length?`<details><summary>Not sent yet (${missing.length})</summary><p>${missing.map(l=>own(l.name)).join(', ')}</p></details>`:''}`:''}
    <div class="acts">${c.archived?'':button('Edit','editTask',{id:a.id},'plain')}${button('Delete','dropAssignment',{id:a.id},'danger')}</div></article>`

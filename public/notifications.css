@@ -14,3 +14,13 @@
 .bellPanel .note span{overflow-wrap:anywhere}
 .bellPanel .note time{font-size:12px;font-weight:400;opacity:.75}
 @media(max-width:800px){.bellPanel{position:fixed;top:12px;left:12px;right:12px;width:auto}[data-bell] .bell{padding:9px}}
+
+.bellPanel{padding:0 8px 8px;overscroll-behavior:contain}
+.bellPanel .bellHead{position:sticky;top:0;z-index:1;background:inherit;padding:14px 10px;border-bottom:1px solid var(--line)}
+.bellPanel .bellHead button{background:var(--wash);border-radius:10px;font-weight:600}
+.bellPanel .note{position:relative;padding:13px 12px 13px 28px;gap:4px;line-height:1.4;grid-template-columns:minmax(0,1fr)}
+.bellPanel .note.new::before{content:"";position:absolute;left:10px;top:19px;width:8px;height:8px;background:var(--ink);border-radius:50%}
+.bellPanel .note span[translate=no]{font-weight:400;font-size:13px}
+.bellPanel .note:hover{box-shadow:inset 0 0 0 1px var(--ink)}
+.bellPanel>p{text-align:center;padding:24px 8px}
+[data-bell] .bell[aria-expanded=true]{background:#10594c;color:white}

@@ -77,3 +77,38 @@
 .answer{margin-top:12px}
 .item.found,article.found{outline:2px solid var(--ink);outline-offset:6px;border-radius:12px}
 .portal input[type=file]{padding:9px}
+
+/* Class materials and learner submissions */
+.portal .taskGroup{display:flex;align-items:center;gap:10px;margin:24px 0 10px;color:var(--ink);font-size:17px}
+.taskGroup b{padding:2px 9px;border-radius:20px;background:var(--wash);font-size:13px}
+.portal .taskCard{border:1px solid var(--line);border-inline-start:4px solid #359b83;border-radius:16px;padding:clamp(14px,2vw,22px);margin:10px 0;overflow-wrap:anywhere;box-shadow:0 4px 14px #123f3308}
+.portal .taskCard.required{border-inline-start-color:#d39a3e}
+.taskCard>.head>:first-child{font-size:18px;min-width:0}
+.taskCard>.head>span{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.taskCard .due{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.taskCard .words{line-height:1.65;margin:12px 0}
+.portal .taskCard .file{background:var(--wash);max-width:100%;flex-wrap:wrap}
+.portal .taskCard progress{display:block;margin:8px 0 14px}
+.portal article.taskCard>.acts:last-child{border-top:1px solid var(--line);padding-top:14px}
+.portal .taskCard .danger{margin-inline-start:auto;border-color:transparent;background:transparent}
+.portal .taskCard .danger:hover{border-color:currentColor}
+.portal .composer{padding:0;border:1px solid var(--line);border-radius:18px}
+.composer>details>summary,.composer>h3{background:#10594c;color:white;border-radius:17px;padding:17px 20px;font-size:18px;margin:0}
+.composer>details[open]>summary,.composer>h3{border-radius:17px 17px 0 0}
+.portal .composer .muted{margin:16px 20px 0}
+.portal [data-task]{padding:18px;gap:16px;grid-template-columns:minmax(0,1fr)}
+[data-task] .pair:not(:has(label:not([hidden]))){display:none}
+.portal [data-task] label{min-width:0;gap:7px;font-size:14px}
+.portal [data-task] :is(input,textarea,select){min-width:0;max-width:100%;font-size:16px}
+.portal [data-task] .tick{padding:12px;border-radius:12px;background:var(--wash);align-items:center;cursor:pointer}
+.portal [data-task] .tick input{flex:none;width:18px;height:18px;margin:0;accent-color:#14765f}
+.portal [data-task] input[type=file]{border:1px dashed var(--ink)}
+.portal input::file-selector-button{border:0;padding:8px 12px;background:var(--wash);color:var(--ink);border-radius:8px;cursor:pointer}
+@media(max-width:560px){
+ .portal main{padding-inline:12px}
+ .portal article:not(.composer){padding:14px}
+ .portal [data-task]{padding:14px}
+ .portal [data-task] .pair{grid-template-columns:minmax(0,1fr)}
+ .portal [data-task]>div:last-child button{flex:1;width:100%;min-height:44px}
+ .portal .taskCard button{min-height:44px}
+}

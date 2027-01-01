@@ -711,3 +711,11 @@ html[lang=ms] nav button{overflow-wrap:anywhere}
 .authBody .rolePick label:has(:checked){border-color:var(--ink);background:var(--wash)}
 .authBody .rolePick input{width:auto;margin:0;accent-color:var(--accent)}
 .authBody .rolePick label:focus-within{outline:3px solid #cf913f;outline-offset:2px}
+
+/* Registration roles */
+.authBody .rolePick label{gap:14px;padding:14px 16px;line-height:1.45}
+.authBody .rolePick label:hover{border-color:var(--ink)}
+.authBody .rolePick label:has(:checked){box-shadow:inset 4px 0 var(--ink)}
+.authBody .rolePick input[type=radio]{width:19px;height:19px;margin:0;flex:none;accent-color:#14765f}
+.rolePick b{font-size:16px;color:var(--ink)}
+.rolePick span span{font-size:13px}
