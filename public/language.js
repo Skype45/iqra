@@ -249,6 +249,34 @@ Sign in to continue your Quran journey.|Log masuk untuk meneruskan pembelajaran 
 Email address|Alamat e-mel
 Password|Kata laluan
 Confirm password|Sahkan kata laluan
+Forgot your password?|Lupa kata laluan?
+Password · IQRA|Kata laluan · IQRA
+Enter your email address and we will send you a link to set a new password.|Masukkan alamat e-mel anda dan kami akan menghantar pautan untuk menetapkan kata laluan baharu.
+Send link|Hantar pautan
+Check your email|Semak e-mel anda
+If this address has an account, a link is on its way. It works once, for 1 hour.|Jika alamat ini mempunyai akaun, pautan sedang dihantar. Pautan sah selama 1 jam dan hanya boleh digunakan sekali.
+This site cannot send email yet. Ask the person who runs it for a reset link.|Laman ini belum boleh menghantar e-mel. Minta pautan tetapan semula daripada pengendali laman.
+This link no longer works|Pautan ini tidak lagi sah
+It has expired or was already used.|Pautan telah tamat tempoh atau sudah digunakan.
+Ask for a new link|Minta pautan baharu
+Back to sign in|Kembali ke log masuk
+Set a new password|Tetapkan kata laluan baharu
+New password|Kata laluan baharu
+Current password|Kata laluan semasa
+Save password|Simpan kata laluan
+Change password|Tukar kata laluan
+Password changed.|Kata laluan telah ditukar.
+Password changed. Sign in with your new password.|Kata laluan telah ditukar. Log masuk dengan kata laluan baharu anda.
+Your current password is not correct.|Kata laluan semasa anda tidak betul.
+Your other devices will be signed out.|Peranti anda yang lain akan dilog keluar.
+Delete account|Padam akaun
+Delete my account|Padam akaun saya
+Delete your account permanently?|Padam akaun anda secara kekal?
+This permanently deletes your progress, backup, class work and recordings. Archived classes you teach are deleted with their work. It cannot be undone.|Kemajuan, sandaran, kerja kelas dan rakaman anda akan dipadam secara kekal. Kelas arkib yang anda ajar turut dipadam bersama kerjanya. Tindakan ini tidak boleh dibatalkan.
+Type your email address to confirm|Taip alamat e-mel anda untuk mengesahkan
+Type your email address exactly.|Taip alamat e-mel anda dengan tepat.
+Make someone else an admin first.|Lantik orang lain sebagai pentadbir dahulu.
+Archive your classes first, or ask an admin to do it.|Arkibkan kelas anda dahulu, atau minta pentadbir melakukannya.
 At least 6 characters|Sekurang-kurangnya 6 aksara
 Show password|Tunjukkan kata laluan
 Connect to the internet and sign in to use IQRA.|Sambung ke internet dan log masuk untuk menggunakan IQRA.

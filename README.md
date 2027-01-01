@@ -67,6 +67,17 @@ Class recordings and files are encrypted in `storage/app/class-recordings` with 
 
 Test with a local server on port 8123: `node portal.test.cjs` (set `PHP` if php is not on PATH).
 
+## Passwords and deleting an account
+
+* **Forgot your password?** on the sign-in page emails a link that works once, for 1 hour. Set the MAIL_ values in .env (see .env.example) and set APP_URL to the public address, because the link uses it.
+* Without email, run `php artisan iqra:reset-link person@example.com` and give the link to that person. Check who is asking first: the link opens their account.
+* Members change their password in Profile. Changing or resetting it signs out their other devices.
+* Members delete their own account in Profile. This removes their progress, backup, circle contributions, class work and recordings from the live database and storage. Existing database backups are not changed. Teachers archive their classes first; archived classes are deleted with the account. The last admin cannot be deleted.
+
+Signed-in requests are limited per account. Sign-in is limited to 8 attempts a minute per email at one address and 60 a minute per address. Behind a reverse proxy, configure Laravel's trusted proxies, or every visitor appears to share one address.
+
+Test with a local server on port 8123: `node account.test.cjs`.
+
 ## Google sign-in
 
 Create a web application OAuth client and register the exact callback on the deployment origin, for example http://localhost:8000/google/callback for local testing. Download the web client JSON to storage/app/google-client.json outside the public directory, or set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_REDIRECT_URI in .env and restart PHP. The login screen enables Google only when the current origin matches the callback. Keep credentials private. Use the matching hostname for the initial login. Password and Google accounts with matching addresses are not automatically linked. See [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect).
@@ -85,4 +96,4 @@ For a production deployment run php artisan schedule:run every minute through yo
     php artisan route:list --except-vendor
     php artisan schedule:list
 
-Before public deployment configure HTTPS, disable debug output, require secure session cookies, protect .env and storage, and arrange database backups. The prototype has no password recovery, email verification or automated account deletion. No live Google or push delivery credentials are included. Quran text and translations remain unchanged. See ATTRIBUTION_AND_LICENCES.md.
+Before public deployment configure HTTPS, disable debug output, require secure session cookies, protect .env and storage, and arrange database backups. The prototype has no email verification. No live Google or push delivery credentials are included. Quran text and translations remain unchanged. See ATTRIBUTION_AND_LICENCES.md.

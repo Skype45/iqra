@@ -47,4 +47,4 @@ Route::get('/google/callback',function(Request $r){
  }
  beginAccount($id);
  return $new?redirect('/?account=1'):redirect()->intended(roleHome($id));
-})->middleware('throttle:10,1,google');
+})->middleware('throttle:60,1,google');

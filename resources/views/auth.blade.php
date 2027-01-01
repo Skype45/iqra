@@ -53,11 +53,17 @@
     </label>
     @endif
     <label class="showPassword"><input type="checkbox" id="showPass"> Show password</label>
+    @if($notice && !$errors->any())
+     <p role="status">{{ $notice }}</p>
+    @endif
     @if($errors->any() || $googleError)
      <p id="authError" role="alert">{{ $errors->first() ?: $googleError }}</p>
     @endif
     <button id="authSubmit">{{ $register ? 'Create account' : 'Sign in' }}</button>
    </form>
+   @unless($register)
+    <p class="authSwitch"><a href="/forgot">Forgot your password?</a></p>
+   @endunless
    @if($google)
     <div class="authOr">or</div>
     <a class="googleEntry" href="/google">Continue with Google</a>

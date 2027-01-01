@@ -1,5 +1,13 @@
 <?php
-use Illuminate\Support\Facades\Route;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Support\Facades\{RateLimiter,Route};
+// Guests are limited per email, with a wider limit per address so a class can sign in together.
+RateLimiter::for('sign-in',fn($r)=>session('member')?Limit::perMinute(8)->by('member|'.session('member')):[
+ Limit::perMinute(60)->by('ip|'.$r->ip()),
+ Limit::perMinute(8)->by('email|'.(is_string($r->email)?strtolower(trim($r->email)):'').'|'.$r->ip())]);
+RateLimiter::for('forgot',fn($r)=>[
+ Limit::perMinute(30)->by('ip|'.$r->ip()),
+ Limit::perHour(5)->by('email|'.(is_string($r->email)?strtolower(trim($r->email)):''))]);
 // Everything except sign-in needs an account.
 Route::middleware(App\RequireMember::class)->group(function(){
 Route::get('/',function(){return view('quran-companion');});

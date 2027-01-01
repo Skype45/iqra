@@ -12,13 +12,12 @@ function iqraTable($table){
  return DB::connection('iqra')->table($table);
 }
 function memberId(){
- $id=session('member');
- abort_unless($id,401);
- return $id;
+ return App\Account::current()?->id??abort(401);
 }
 function beginAccount($id){
  session()->regenerate(true);
- session(['member'=>$id]);
+ request()->attributes->remove('iqra.member');
+ session(['member'=>$id,'stamp'=>App\Account::stamp(iqraTable('users')->find($id))]);
 }
 // Where each role starts after signing in.
 function roleHome($id){
@@ -28,12 +27,9 @@ function accountState(){
  $id=session('member');
  $state=['csrf'=>csrf_token(),'push'=>!!env('PUSH_CONTACT'),'google'=>googleClient()!==null];
  if(!$id)return $state;
- $row=iqraTable('users')->find($id);
- if(!$row){ // The account was deleted: end the session so the login page opens again.
-   session()->invalidate();
-   abort(401);
- }
- return $state+['id'=>$id,'role'=>$row->role??'learner','email'=>$row->email,'revision'=>$row->revision,
+ $row=App\Account::current();
+ if(!$row)abort(401); // The session has ended, so the login page opens again.
+ return $state+['id'=>$id,'role'=>$row->role??'learner','email'=>$row->email,'password'=>!!$row->password,'revision'=>$row->revision,
  'snapshot'=>$row->snapshot?Crypt::decryptString($row->snapshot):null,'backup'=>!!$row->backup];
 }
 Route::get('/account',fn()=>response()->json(accountState())->header('Cache-Control','no-store'));
@@ -43,6 +39,7 @@ Route::get('/{mode}',function($mode){
  $error=request()->query('login_error');
  return response()->view('auth',[
    'register'=>$mode==='register','google'=>googleClient()!==null,
+   'notice'=>$mode==='login'&&request()->query('reset')==='1'?'Password changed. Sign in with your new password.':null,
    'googleError'=>is_string($error)?($errors[$error]??null):null
  ])->header('Cache-Control','no-store');
 })->whereIn('mode',['login','register']);
@@ -78,7 +75,9 @@ Route::post('/account/{action}',function(Request $r,$action){
  if($teacher)return redirect('/class');
  // New accounts start on Profile, where earlier guest progress can be imported.
  return $action==='register'?redirect('/?account=1'):redirect()->intended(roleHome($id));
-})->whereIn('action',['register','login','logout'])->middleware('throttle:8,1,account');
+})->whereIn('action',['register','login','logout'])->middleware('throttle:sign-in');
+
+require __DIR__.'/password.php';
 
 require __DIR__.'/google.php';
 

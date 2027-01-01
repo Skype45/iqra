@@ -30,6 +30,12 @@ Artisan::command('iqra:make-admin {email}',function($email){
  $user->update(['role'=>'admin']);
  $this->info('This account is now an admin. Sign in again to open /admin.');
 });
+// For sites without email: the person who runs the server passes the link on after checking who is asking.
+Artisan::command('iqra:reset-link {email}',function($email){
+ $user=iqraTable('users')->where('email',strtolower(trim($email)))->first();
+ if(!$user){$this->error('No account with that email.');return 1;}
+ $this->line(App\Account::resetLink($user));
+});
 // Recordings, file answers and notifications are kept for 90 days. Also clears files whose submission no longer exists.
 Artisan::command('iqra:purge-recordings',function(){
  iqraTable('submissions')->where('submitted_at','<',now('Asia/Kuala_Lumpur')->subDays(90)->toDateTimeString())->update(['recording'=>null,'file'=>null,'file_name'=>null]);

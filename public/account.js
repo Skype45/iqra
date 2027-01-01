@@ -102,6 +102,51 @@ async function signOut(){
    location.replace('/login')
  }catch(e){notify(e.message)}
 }
+// Not shown offline: the cached account does not say how the member signs in.
+function accountSettings(){
+ return `${member.password?`<details><summary>Change password</summary>
+ <form class="accountForm" onsubmit="event.preventDefault();changePassword(this)">
+ <input hidden type="email" autocomplete="username" value="${esc(member.email)}">
+ <label>Current password<input type="password" name="current" required maxlength="128" autocomplete="current-password"></label>
+ <label>New password<input type="password" name="password" required minlength="6" maxlength="128" autocomplete="new-password"></label>
+ <label>Confirm password<input type="password" name="password_confirmation" required minlength="6" maxlength="128" autocomplete="new-password"></label>
+ <p>Your other devices will be signed out.</p><button>Save password</button></form></details>`:''}
+ <details><summary>Delete account</summary>
+ <form class="accountForm" onsubmit="event.preventDefault();deleteAccount(this)">
+ <p>This permanently deletes your progress, backup, class work and recordings. Archived classes you teach are deleted with their work. It cannot be undone.</p>
+ <label>${member.password?'Current password':'Type your email address to confirm'}<input type="${member.password?'password':'email'}" name="confirm" required maxlength="254" autocomplete="${member.password?'current-password':'off'}"></label>
+ <button class="dangerButton">Delete my account</button></form></details>`
+}
+async function changePassword(form){
+ const button=form.querySelector('button')
+ button.disabled=true
+ try{
+   await api('/account/password',Object.fromEntries(new FormData(form)))
+   form.reset()
+   form.parentElement.open=false
+   notify('Password changed.')
+ }catch(e){notify(e.message)}finally{button.disabled=false}
+}
+async function deleteAccount(form){
+ if(syncing){notify('Finish syncing or resolve changes before signing out.');return}
+ if(!confirm(iqraText('Delete your account permanently?')))return
+ const button=form.querySelector('button')
+ button.disabled=true
+ clearTimeout(syncTimer)
+ try{
+   const reminder=await navigator.serviceWorker?.getRegistration().then(r=>r?.pushManager?.getSubscription()).catch(()=>null)
+   await api('/account/delete',{confirm:form.elements.confirm.value,endpoint:reminder?.endpoint})
+   clearTimeout(syncTimer)
+   localStorage.removeItem(stateKey(member.id))
+   useAccount({})
+   await reminder?.unsubscribe().catch(()=>{})
+   location.replace('/login')
+ }catch(e){
+   notify(e.message)
+   button.disabled=false
+   syncTimer=setTimeout(syncNow,900)
+ }
+}
 async function reconcile(action){
  if(syncing || !confirm(iqraText(action==='local'?'Replace server data with this device’s progress?':'Replace local changes with the selected server copy?')))return
  try{
@@ -136,7 +181,8 @@ function accountPanel(){
  ${member.revision>1?'<button onclick="reconcile(\'restore\')">Restore previous save</button>':''}
  ${!Object.keys(personal).length?'<button onclick="importGuest()">Import guest data</button>':''}
  <a class="authLink" href="/class">${member.role==='general'?'Learn with a teacher':'My class'}</a>${member.role==='teacher'?' <a class="authLink" href="/teacher">Teacher</a>':member.role==='admin'?' <a class="authLink" href="/admin">Admin</a>':''}
- <button onclick="signOut()">Sign out</button>`:`
+ <button onclick="signOut()">Sign out</button>
+ ${member.password===undefined?'':accountSettings()}`:`
  <p>Save your progress and photo across devices. Guest data stays on this device unless imported.</p>
  <a class="authLink" href="/login">Sign in</a> <a class="authLink" href="/register">Register</a>`}</article>`
 }

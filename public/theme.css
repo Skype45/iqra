@@ -719,3 +719,11 @@ html[lang=ms] nav button{overflow-wrap:anywhere}
 .authBody .rolePick input[type=radio]{width:19px;height:19px;margin:0;flex:none;accent-color:#14765f}
 .rolePick b{font-size:16px;color:var(--ink)}
 .rolePick span span{font-size:13px}
+
+/* Profile: change password, delete account */
+.hub details{margin-top:12px}
+.hub summary{cursor:pointer;font-weight:600}
+.hub .accountForm{display:grid;gap:12px;max-width:420px}
+.accountForm label{display:grid;gap:5px}
+.accountForm p{margin:0}
+.hub .accountForm .dangerButton{background:#ae3242;color:white}

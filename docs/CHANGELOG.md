@@ -2,6 +2,13 @@
 
 Speech-service changes are listed in [speech/CHANGELOG.md](../speech/CHANGELOG.md).
 
+## Passwords, account deletion and fairer limits (2027-01-01)
+
+- Limits are counted per account, not per network, so a class on one Wi-Fi no longer shares 8 sign-ins and 10 recitation checks a minute.
+- Forgotten passwords: a link by email that works once, for 1 hour. Without email set up, `php artisan iqra:reset-link` makes the link.
+- Profile has Change password and Delete account. A new password signs out other devices. Deleting an account erases its progress, class work and recordings.
+- No database change. Everyone signs in once more after this update.
+
 ## Editing materials and tasks (2026-12-30)
 
 - Teachers can edit a shared item: title, announcement, link, file (replace or remove), whether it is required, and the due date. Telling students about the change is optional.

@@ -52,7 +52,7 @@ Route::post('/speech', function (Request $request) {
         return response()->json(['message'=>'Unable to process audio. Try a clearer recording.'], 422);
     }
     return response()->json($result->json());
-})->middleware('throttle:10,1');
+})->middleware('throttle:10,1,speech');
 
 // Which ayat the service can assess. The service's coverage.json is the single source of truth.
 Route::get('/speech/coverage', function () {
@@ -66,7 +66,7 @@ Route::get('/speech/coverage', function () {
     }
     return response()->json(['available'=>true, 'ayah_ids'=>$result->json('ayah_ids') ?? [],
         'detectors'=>$result->json('detectors') ?? []]);
-})->middleware('throttle:30,1');
+})->middleware('throttle:30,1,speech-coverage');
 
 // Forward one recorded ayah (16 kHz mono signed 16-bit PCM, base64) to the service as WAV. Nothing is stored.
 // Service errors keep their code and message: 422 for unusable input, 503 when unavailable or busy.
@@ -107,7 +107,7 @@ Route::post('/speech/check', function (Request $request) {
     ]);
     return iqraForwardRecording($payload['pcm'], '/check',
         ['ayah'=>$payload['ayah'], 'transcribe'=>'true', 'mode'=>$payload['mode'] ?? 'check']);
-})->middleware('throttle:10,1');
+})->middleware('throttle:10,1,speech');
 
 // Identify the recited ayah within the practice set; ambiguous results need the learner's choice.
 Route::post('/speech/scan', function (Request $request) {
@@ -116,7 +116,7 @@ Route::post('/speech/scan', function (Request $request) {
         'mode' => 'sometimes|in:check,hafazan',
     ]);
     return iqraForwardRecording($payload['pcm'], '/scan', ['mode'=>$payload['mode'] ?? 'check']);
-})->middleware('throttle:10,1');
+})->middleware('throttle:10,1,speech');
 
 // Experimental single-letter check for the Learn drills: the letter against its common substitutes.
 Route::post('/speech/letter', function (Request $request) {
@@ -127,4 +127,4 @@ Route::post('/speech/letter', function (Request $request) {
     ]);
     return iqraForwardRecording($payload['pcm'], '/letter',
         ['letter_index'=>$payload['letter'], 'harakah'=>$payload['harakah']]);
-})->middleware('throttle:10,1');
+})->middleware('throttle:10,1,speech');

@@ -9,7 +9,7 @@ final class RequireRole
 {
     public function handle(Request $request, Closure $next, string $role)
     {
-        $user = iqraTable('users')->find(session('member'));
+        $user = Account::current();
         if (($user->role ?? null) === $role) return $next($request);
         if ($request->isMethod('GET') && str_contains((string) $request->header('Accept'), 'text/html')) {
             return redirect('/');
