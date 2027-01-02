@@ -89,21 +89,28 @@ function nearWord(a,b){
  while(k<a.length && a[k]===b[k])k++
  return a.slice(k+Number(a.length>=b.length))===b.slice(k+Number(b.length>=a.length))
 }
+// Accept an ordinary alif only where the reference has a dagger alif.
+function recitationMatcher(original){
+ const plain=norm(original)
+ const expanded=norm(original.replace(/\u0670/g,'ا'))
+ return heard=>heard===plain||heard===expanded
+}
 function evaluateText(persist=true){
  const original=$('reference').textContent.split(/\s+/).filter(w=>norm(w))
  const a=original.map(norm),b=norm($('heard').value).split(' ').filter(Boolean)
  if(!b.length)return notify('Recite or type in Arabic first')
  if(b.length>500)return alert(iqraText('Recitation too long'))
  cancelSpeech()
+ const matches=original.map(recitationMatcher)
  const d=Array.from({length:a.length+1},(_,i)=>Array.from({length:b.length+1},(_,j)=>i===0?j:j===0?i:0))
  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)
-   d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]!==b[j-1]))
+   d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+Number(!matches[i-1](b[j-1])))
  let i=a.length,j=b.length
- const score=Math.round(100*(1-d[i][j]/Math.max(i,j))),words=[]
+ const score=d[i][j]===0?100:Math.min(99,Math.round(100*(1-d[i][j]/Math.max(i,j)))),words=[]
  while(i||j){
-   if(i&&j&&d[i][j]===d[i-1][j-1]+(a[i-1]!==b[j-1])){
+   if(i&&j&&d[i][j]===d[i-1][j-1]+Number(!matches[i-1](b[j-1]))){
      const expected=a[--i],heard=b[--j]
-     const kind=expected===heard?0:nearWord(expected,heard)?1:2
+     const kind=matches[i](heard)?0:nearWord(expected,heard)?1:2
      words.unshift({kind,text:original[i],heard:kind?heard:''})
    }else if(i&&d[i][j]===d[i-1][j]+1)words.unshift({kind:3,text:original[--i]})
    else words.unshift({kind:4,text:b[--j]})

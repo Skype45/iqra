@@ -222,6 +222,21 @@ assert.ok(Object.values(get('scores',[]).at(-1).errors).some(e=>e.type==='missed
 assert.ok(!$('results').innerHTML.includes('Continue to Ayah'))
 assert.ok($('recCount').textContent.startsWith('1 / 7'))
 // Service-checked recitation: server word statuses, tentative labels, saved model version.
+{
+ const reference=$('reference').textContent,heard=$('heard').value
+ $('reference').textContent=Q.text[0][1]
+ $('heard').value='الحمد لله رب العالمين'
+ evaluateText(false)
+ assert.match($('results').innerHTML,/All words matched/)
+ assert.match($('results').innerHTML,/--score:100%/)
+ assert.doesNotMatch($('results').innerHTML,/Word match compares/)
+ $('heard').value='الحمد لله رب العالمون'
+ evaluateText(false)
+ assert.match($('results').innerHTML,/How to reach 100%/)
+ assert.doesNotMatch($('results').innerHTML,/--score:100%/)
+ $('reference').textContent=reference
+ $('heard').value=heard
+}
 assert.equal(serviceMode(),false)
 serviceAyat=new Set(['001001'])
 micNotice()
@@ -234,6 +249,10 @@ const serviceResult={ayah_id:'001001',model_version:'iqra-speech-test',models:{a
  audio_quality:{status:'ok'},acoustic_distance:{references:[{name:'Al-Hussary',distance:3.5}]},
  warnings:[{code:'low_snr'},{code:'asr_unvalidated'}]}
 assert.deepEqual(serviceWords(serviceResult.word_alignment).map(w=>w.kind),[0,0,3,0])
+showServiceResult({...serviceResult,word_summary:{expected_words:3,match:3},
+ word_alignment:[...serviceResult.word_alignment.filter(w=>w.status==='match'),row(null,null,'رب','possible_addition')]},false)
+assert.match($('results').innerHTML,/--score:75%/)
+assert.match($('results').innerHTML,/An extra word was detected/)
 showServiceResult(serviceResult,true)
 const serviceScore=get('scores',[]).at(-1)
 assert.equal(serviceScore.score,75)
@@ -242,6 +261,7 @@ assert.equal(serviceScore.model_version,'iqra-speech-test')
 assert.equal(serviceScore.ayah_id,'001001')
 assert.deepEqual(Object.values(serviceScore.errors),[{type:'missed',expected:'ٱلرَّحْمَٰنِ'}])
 assert.match($('results').innerHTML,/Possibly missed/)
+assert.doesNotMatch($('results').innerHTML,/Word match compares your recitation|Padanan perkataan membandingkan/)
 assert.match($('results').innerHTML,/Recording analysis .experimental./)
 assert.match($('results').innerHTML,/Background noise is high/)
 assert.match($('results').innerHTML,/Not calibrated and not a pronunciation score/)
