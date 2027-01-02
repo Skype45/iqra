@@ -129,6 +129,23 @@ function prepareRecall(n,i){
  configureMic()
  window.scrollTo(0,0)
 }
+function recitationTips(words,detail){
+ const tips=['',
+   'Listen to this word, then repeat it slowly with the words around it.',
+   'Check the letters in this word. Listen and repeat it before trying the whole ayah.',
+   'This word was not detected. Repeat the phrase without skipping it.',
+   'An extra word was detected. Try again without repeating or adding words.']
+ const items=[]
+ for(let kind=1;kind<=4;kind++){
+   const target=words.find(w=>w.kind===kind)
+   if(target)items.push(`<li><bdi lang="ar" dir="rtl">${esc(target.text)}</bdi><span>${tips[kind]}</span></li>`)
+ }
+ if(detail&&detail.sequence!==100)items.push('<li>Review the ayah order, then recite the surah from the beginning.</li>')
+ if(!items.length)return '<p>All words matched. Keep practising at a steady pace.</p>'
+ return `<section class="recTips"><strong>How to reach 100%</strong>
+ <p>Match every word in order, without skipping or adding words.</p><ul>${items.join('')}</ul>
+ <p>If the recording seems inaccurate, try a quiet place and wait until the last word ends before stopping.</p></section>`
+}
 function recallResult(score,words,detail,persist=true,evidence=null){
  const n=+$('surah').value,i=+$('verse').value
  const passed=score>=80 && (!detail || detail.sequence===100),already=!detail && $('recBar').children[i-1].classList.contains('passed')
@@ -141,12 +158,13 @@ function recallResult(score,words,detail,persist=true,evidence=null){
  $('results').innerHTML=`<div class="recPanel scorePanel">
  <div class="recRing" style="--score:${score}%"><div>${icon(passed?'Cup':'Check')}<strong>${score}%</strong>Word match</div></div>
  <h2>${passed?'MashaAllah!':'Keep practising'}</h2>
- ${!persist?'Practice only - Result not saved.':passed?(detail?'Passed · Full surah completed.':already?'Passed · This ayah was already counted.':'Passed · Ayah '+i+' completed.'):'Review the missed words and try again.'}</div>
+ ${!persist?'Practice only - Result not saved.':passed?(detail?'Passed · Full surah completed.':already?'Passed · This ayah was already counted.':'Passed · Ayah '+i+' completed.'):'Review the highlighted words and try again.'}</div>
+ ${recitationTips(words,detail)}
  ${testFeedback(detail,words)}
  <div class="recBreak"><strong>Recitation breakdown</strong><div class="recStats">
  ${labels.map((label,k)=>`<div class="r${k}"><b>${['✓','•','×','−','+'][k]}</b><span>${words.filter(w=>w.kind===k).length}</span>${label}</div>`).join('')}</div>
  <h4>Answer revealed</h4><div class="recWords" dir="rtl">${words.map(w=>`<div class="r${w.kind}"><span lang="ar">${esc(w.text)}</span>${w.heard?`<br>← ${esc(w.heard)}`:''}<br>${labels[w.kind].toLowerCase()}</div>`).join('')}</div>
- <small>${evidence?'Word match compares your recitation with the selected Quran text. It is not a tajwid or pronunciation score.':'Word match compares your recitation with the selected Quran text.'}</small></div>
+ </div>
  ${evidence?evidencePanel(evidence):''}
  ${passed && !detail?($('testType').value==='random'?'<button onclick="changeTest()">Shuffle again</button>':i<Q.text[n-1].length?`<button onclick="moveAyah(1)">→ Continue to Ayah ${i+1}</button>`:'<button onclick="nextChallenge()">Next challenge →</button>'):''}
  <button class="retry" onclick="choose(false)">↻ &nbsp; Try again</button>`

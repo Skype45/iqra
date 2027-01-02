@@ -52,11 +52,11 @@ function prepareTest(n,i){
 function sequenceReport(n,heard){
  const tokens=norm(heard).split(' '),used=new Set(),positions=[],missing=[],uncertain=[]
  Q.text[n-1].forEach((_,k)=>{
-   const line=norm(learnVerse(n,k+1)).split(' ')
-   const start=tokens.findIndex((_,j)=>line.every((word,t)=>!used.has(j+t)&&tokens[j+t]===word))
+   const line=learnVerse(n,k+1).split(/\s+/).filter(w=>norm(w)).map(recitationMatcher)
+   const start=tokens.findIndex((_,j)=>line.every((matches,t)=>!used.has(j+t)&&matches(tokens[j+t])))
    if(start<0){
      positions.push(-1)
-     if(line.some(w=>tokens.includes(w)))uncertain.push(k+1)
+     if(line.some(matches=>tokens.some(matches)))uncertain.push(k+1)
      else missing.push(k+1)
    }else{
      positions.push(start)

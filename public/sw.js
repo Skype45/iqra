@@ -1,4 +1,4 @@
-const cacheName='iqra-shell-v59'
+const cacheName='iqra-shell-v61'
 const files=['/companion.css','/language.js','/study-sky.svg','/academy.js','/assessment.js','/academy.css','/recall.css','/recall.js','/words.js','/pages.js','/corner.svg','/tabler-LICENSE.txt','/app-state.js','/quran-reader.js','/page-renderer.js','/speech-practice.js','/recitation-service.js','/microphone-settings.js','/app-startup.js','/account.js','/study-goals.js','/memorization-review.js','/daily-progress.js','/guided-lessons.js','/daily-flashcards.js','/quran-quiz.js','/garden-achievements.js','/install.js','/appearance.js','/journey.js','/dashboard.js','/studio.js','/motion.js','/theme.css','/sky.svg','/arabic-pattern.jpg','/AmiriQuran.ttf','/quran-data','/manifest.webmanifest','/iqra-192.png','/iqra-512.png']
 files.push('/iqra.svg','/audio-clip.js','/notifications.js','/notifications.css')
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -24,7 +24,7 @@ self.addEventListener('fetch',event=>{
    event.respondWith((async()=>{
      const cache=await caches.open(cacheName)
      try{
-       const response=await fetch(event.request)
+       const response=await fetch(event.request,{cache:'no-cache'})
        if(response.ok){await cache.put(url.pathname,response.clone());return response}
        return await cache.match(url.pathname)||response
      }catch{return cache.match(url.pathname)}

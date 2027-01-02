@@ -108,6 +108,8 @@
 .recWords{flex-wrap:wrap;gap:7px;margin-bottom:12px}
 .recWords div{padding:8px 12px;text-align:center;font-size:11px;border-radius:13px;border:1px solid var(--tone);background:color-mix(in srgb,var(--tone) 12%,transparent);max-width:100%;overflow-wrap:anywhere}
 .recWords span{font:20px/1.8 Amiri,serif}
+/* Older offline result templates placed a caption directly after the answer. */
+.recall .recBreak > .recWords + small{display:none}
 .recall #results>button{margin-top:14px}
 @media(max-width:800px){
  main:has(.recall){padding:0 0 110px}
@@ -144,3 +146,10 @@
 .recall .scanChoices{display:grid;gap:10px;text-align:center}
 .recall .scanChoices button{display:grid;gap:4px;width:100%;padding:12px;border-radius:16px}
 .recall .scanChoices .arabic{font-size:20px;line-height:1.8}
+
+.recall .recTips{margin:14px 0;padding:16px;border-radius:20px;background:var(--panel);border:1px solid var(--edge);text-align:left;font-size:15px;line-height:1.5}
+.recTips strong{color:var(--ink);font-size:17px}
+.recTips ul{list-style:none;padding:0;margin:10px 0}
+.recTips li{background:var(--wash);padding:12px;border-radius:14px;margin-top:8px}
+.recTips bdi{display:block;text-align:center;font:30px/2 Amiri,serif;overflow-wrap:anywhere}
+.recTips p{margin:6px 0 0}

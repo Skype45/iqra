@@ -250,13 +250,21 @@ close|hampir
 wrong|salah
 missed|tertinggal
 extra|tambahan
-Word match compares your recitation with the selected Quran text.|Padanan perkataan membandingkan bacaan anda dengan teks Al-Quran yang dipilih.
+How to reach 100%|Cara mencapai 100%
+Match every word in order, without skipping or adding words.|Baca setiap perkataan mengikut urutan tanpa tertinggal atau menambah perkataan.
+Listen to this word, then repeat it slowly with the words around it.|Dengar bacaan perkataan ini. Kemudian ulang perlahan-lahan bersama perkataan di sekitarnya.
+Check the letters in this word. Listen and repeat it before trying the whole ayah.|Semak huruf dalam perkataan ini. Dengar dan ulang sebelum membaca semula seluruh ayat.
+This word was not detected. Repeat the phrase without skipping it.|Sistem tidak mengesan perkataan ini. Ulang bahagian ayat ini dan pastikan perkataan ini disebut.
+An extra word was detected. Try again without repeating or adding words.|Sistem mengesan perkataan tambahan. Cuba lagi tanpa mengulang atau menambah perkataan.
+Review the ayah order, then recite the surah from the beginning.|Semak urutan ayat, kemudian baca semula surah dari awal.
+If the recording seems inaccurate, try a quiet place and wait until the last word ends before stopping.|Jika rakaman kurang jelas, cuba di tempat yang sunyi. Selesai sebut perkataan terakhir dahulu sebelum menekan Henti.
+All words matched. Keep practising at a steady pace.|Semua perkataan sepadan. Teruskan berlatih dengan tempo yang sekata.
 → Continue to Ayah #|→ Teruskan ke ayat #
 ↻ Try again|↻ Cuba lagi
 Completed today|Selesai hari ini
 # ayat checked|# ayat disemak
 Keep practising|Teruskan latihan
-Review the missed words and try again.|Semak perkataan yang tertinggal dan cuba lagi.
+Review the highlighted words and try again.|Semak perkataan yang ditandakan dan cuba lagi.
 Practice only|Latihan sahaja
 Result not saved.|Keputusan tidak disimpan.
 Stop|Berhenti
@@ -753,7 +761,6 @@ uncertain|tidak pasti
 possible substitution|mungkin tertukar
 possibly missed|mungkin tertinggal
 possible extra|mungkin tambahan
-Word match compares your recitation with the selected Quran text. It is not a tajwid or pronunciation score.|Padanan perkataan membandingkan bacaan anda dengan teks Al-Quran yang dipilih. Ia bukan skor tajwid atau sebutan.
 Recording analysis (experimental)|Analisis rakaman (percubaan)
 Word results are automatic and can mishear correct recitation. Treat them as prompts to listen again, not as a judgement of your tajwid.|Keputusan perkataan dibuat secara automatik dan boleh tersilap mendengar bacaan yang betul. Anggap ia sebagai peringatan untuk mendengar semula, bukan penilaian tajwid anda.
 Your recording (kept on this device only)|Rakaman anda (disimpan pada peranti ini sahaja)

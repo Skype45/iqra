@@ -245,7 +245,9 @@ function showServiceResult(result,persist,extra={}){
  if(!result.word_alignment || !norm(result.transcript?.text||''))
    throw Error('No Arabic speech recognized. Try again with a clearer recording.')
  const summary=result.word_summary
- const score=Math.round(100*summary.match/Math.max(1,summary.expected_words))
+ const additions=result.word_alignment.filter(row=>row.status==='possible_addition').length
+ const total=Math.max(1,summary.expected_words+additions)
+ const score=summary.match===total?100:Math.min(99,Math.round(100*summary.match/total))
  $('heard').value=result.transcript.text
  recordWords(score,serviceWords(result.word_alignment),null,persist,
    {source:'service',ayah_id:result.ayah_id,model_version:result.model_version,asr_model:result.models?.asr||null,...extra},result)
